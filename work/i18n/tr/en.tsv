@@ -976,3 +976,5 @@
 974|{0|delivery within {0} hours, and
 975|{0|within {0} hours
 976|在庫|Your order includes items that are not in stock. We'll have them ready for delivery within {0} hours.
+977|他の|Want a different colour or condition? Choose it below and add it to your cart (delivered within {0} hours of your order).
+978|他の|Want a different colour or condition? Choose it below and add it to your cart (delivered within {0} days of your order).
