@@ -241,3 +241,7 @@ Setup (once):
 3. Printer: Epson TM-m30II / TM-m30III / TM-T88VII (Japanese model, network). In Epson TM Utility / the printer's web page set **Server Direct Print**: URL = the address from step 2, interval 10–30 s, enable.
 4. Open `…/print/<PRINT_KEY>/test` once: a test receipt prints at the next poll.
 To stop printing: delete the `PRINT_KEY` property.
+
+### Brother QL-820NWB(c) instead of Epson
+Not Server Direct Print: a PC at the office runs `printer/brother_bridge.py` (see `printer/README.md`). It reads the same queue
+(`?print=next` / `?print=done` with the PRINT_KEY) and prints on 62 mm tape. Use one printer type per key.

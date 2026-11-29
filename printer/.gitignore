@@ -1,0 +1,5 @@
+config.json
+bridge.log
+bridge.log.old
+preview.png
+__pycache__/
