@@ -2487,7 +2487,7 @@ let ready=false, booted=false;
   let ti=0; stopScroll();
   const FILL=1300, t0=performance.now();
   const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-  function ticks(){ return site.products.filter(p=>p.featured&&p.cat!=='Nintendoゲーム機').slice(0,4).map(p=>`${p.n.slice(0,20)} ${yen(p.new)}`); }
+  function ticks(){ return site.products.filter(p=>p.featured&&!['Nintendoゲーム機','ゲームソフトSwitch'].includes(p.cat)).slice(0,4).map(p=>`${p.n.slice(0,20)} ${yen(p.new)}`); }
   function frame(now){ const t=clamp((now-t0)/FILL,0,1); const p=Math.round(ease(t)*100); fill.style.width=p+'%'; num.textContent=String(p).padStart(3,'0')+'%';
     const tk=ticks(); while(ti<4&&p>=(ti+1)*25){ const txt=tk[ti]||''; tick.classList.add('swap'); setTimeout(()=>{tick.textContent=txt||' ';tick.classList.remove('swap')},120); ti++; }
     if(t<1) requestAnimationFrame(frame); else siteReady.then(()=>setTimeout(exit,120)); }
@@ -2649,7 +2649,7 @@ const heroCard=(function(){
   function go(step){ const n=items.length; if(n<2) return; const next=(i+step+n)%n; const dir=step>0?'out-up':'out-down';
     item.classList.add(dir); artEl.classList.add('swap');
     setTimeout(()=>{ i=next; paint(); item.classList.remove(dir); item.classList.add(step>0?'out-down':'out-up'); void item.offsetWidth; item.classList.remove('out-down','out-up'); artEl.classList.remove('swap'); countTo(shownP(items[i].new,items[i])); }, reduced?0:220); }
-  function refresh(){ items=P().filter(p=>p.featured&&p.cat!=='Nintendoゲーム機'); card.style.display=items.length?'':'none'; i=Math.min(i,Math.max(0,items.length-1)); dots.innerHTML=items.map(()=>'<i></i>').join(''); if(items[i]) shown=shownP(items[i].new,items[i]); paint(); }
+  function refresh(){ items=P().filter(p=>p.featured&&!['Nintendoゲーム機','ゲームソフトSwitch'].includes(p.cat)); card.style.display=items.length?'':'none'; i=Math.min(i,Math.max(0,items.length-1)); dots.innerHTML=items.map(()=>'<i></i>').join(''); if(items[i]) shown=shownP(items[i].new,items[i]); paint(); }
   $('#hcRow').addEventListener('click',e=>{ if(e.target.closest('#hcPrev')) go(-1); else go(1); });
   card.addEventListener('mouseenter',()=>paused=true); card.addEventListener('mouseleave',()=>paused=false);
   document.addEventListener('intro:ready',()=>{ setInterval(()=>{ if(!paused&&!document.hidden) go(1); },4000); });
@@ -3005,7 +3005,7 @@ let priceMode='buy'; try{ if(localStorage.getItem('kaitori-mode')==='sell') pric
 const SELL=()=>priceMode==='sell';
 /* Nintendo consoles are not bought by price list: in 買取 mode the price is hidden and the customer is asked to come to a shop */
 const CONSULT_TXT='価格相談ご来店のみ';
-const consult=p=>!SELL()&&!!p&&p.cat==='Nintendoゲーム機';
+const consult=p=>!SELL()&&!!p&&['Nintendoゲーム機','ゲームソフトSwitch'].includes(p.cat);
 function sellOf(v,p){ const S=site.sell||{}; const pct=has(p&&p.sellPct)?+p.sellPct:(has(S.pct)?+S.pct:20); const r=Math.max(1,+S.round||100); return Math.ceil(v*(1+pct/100)/r)*r; }
 /* p.sell = {new, opened, used}: fixed selling prices per condition; they win over the markup */
 const fixedSell=(p,type)=>{ const f=p&&p.sell; return f&&has(f[type])&&+f[type]>0?+f[type]:null; };

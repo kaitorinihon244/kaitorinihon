@@ -78,7 +78,7 @@ function priced(p, px) {
   return { rjp: p[0], name: p[1], storage: p[2], new: nn, used: uu, g, opened: op, id: p[7] };
 }
 // Nintendo consoles: no price list, the customer comes to a shop
-const CONSULT = '価格相談ご来店のみ', consultM = m => m.c === 'nintendo';
+const CONSULT = '価格相談ご来店のみ', consultM = m => m.c === 'nintendo' || m.c === 'switch-soft';
 const modelRows = (m, px) => m.r.map(p => consultM(m) ? { rjp: p[0], name: p[1], storage: p[2], new: 0, used: 0, g: {}, opened: 0, id: p[7] } : priced(p, px));
 const modelMax = rows => Math.max(0, ...rows.map(r => Math.max(r.new || 0, r.used || 0, r.opened || 0)));
 let STK = null, STKAT = 0;
