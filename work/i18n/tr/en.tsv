@@ -978,3 +978,6 @@
 976|在庫|Your order includes items that are not in stock. We'll have them ready for delivery within {0} hours.
 977|他の|Want a different colour or condition? Choose it below and add it to your cart (delivered within {0} hours of your order).
 978|他の|Want a different colour or condition? Choose it below and add it to your cart (delivered within {0} days of your order).
+979|{0|Delivered within {0} hours
+980|他の|Order another colour or condition (delivered within {0} hours)
+981|他の|Order another colour or condition (delivered within {0} days)

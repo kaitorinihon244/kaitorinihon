@@ -2918,9 +2918,9 @@ const saveFavs=()=>{ if(!consentAll()) return; try{ localStorage.setItem('kaitor
 /* 在庫あり = the model/storage is in the stock system (Supabase web_products_for_sale) right now; otherwise 7日以内にお届け at the site price.
    Only if the stock system cannot be reached does the old rule apply. */
 const hasStock=p=>sbState==='ok'&&stockFor(p).length>0;
-const WAIT_TXT='7日以内にお届け', WAIT_IP='ご注文後48時間以内にお届け';
-const ALT_IP='他のカラー・状態をご希望の方は、下から選んで購入カートに追加してください（ご注文後48時間以内にお届け）';
-const ALT_OT='他のカラー・状態をご希望の方は、下から選んで購入カートに追加してください（ご注文後7日以内にお届け）';
+const WAIT_TXT='7日以内にお届け', WAIT_IP='48時間以内にお届け';
+const ALT_IP='他のカラー・状態を注文する（48時間以内にお届け）';
+const ALT_OT='他のカラー・状態を注文する（7日以内にお届け）';
 const isIP=p=>!!p&&(p.t==='iphone'||p.cat==='iPhone');
 const waitTxt=p=>isIP(p)?WAIT_IP:WAIT_TXT;
 /* the cart's wait: 48時間以内 when every out-of-stock line is an iPhone, otherwise 7日以内 */
