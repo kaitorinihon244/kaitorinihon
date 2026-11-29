@@ -223,3 +223,7 @@ The mail-in buyback confirmation, the sale order confirmation and the sale payme
 
 - Default link: the Ikebukuro store listing. To use another link (for example the direct review link from Google Business Profile > Get more reviews), add the Script property `REVIEW_URL` (Project Settings > Script properties).
 - To leave the request out, set `REVIEW_URL` to `off`.
+
+## Telegram buttons on new buyback applications (Version 22)
+
+Every new 買取申込 (mail-in or store visit) message in Telegram has three buttons under it: **✅ 確認** (status 確認済), **📦 商品到着** (mail-in) or **🚶 ご来店** (store visit) (status 到着済), and **🏁 完了** (status 完了). A press is read by `pollTelegram` (it runs every minute, so allow up to a minute), updates the 状態 column of the 注文 tab, answers the press and marks the pressed button with ✔ on the message. Only registered chats can use the buttons. `到着済` is a new status in `ORDER_STATUSES`, so `/status KT-… 到着済` works too. The buttons only change the status; they do not email the customer.

@@ -19,7 +19,7 @@
  * (ADMIN_KEY is a Script property, created on first use; it is not part of any receipt link).
  */
 
-const ORDER_STATUSES = ['受付', '確認済', '来店待ち', '到着待ち', '査定中', '査定済', '支払済', '完了', 'キャンセル'];
+const ORDER_STATUSES = ['受付', '確認済', '来店待ち', '到着待ち', '到着済', '査定中', '査定済', '支払済', '完了', 'キャンセル'];
 const CLOSED = ['完了', 'キャンセル', '販売済', '削除', '受取済', '発送済'];
 
 /* ---------- sheets ---------- */
@@ -125,7 +125,7 @@ function handleOrder_(b) {
     if (to) GmailApp.sendEmail(to, '【' + shop + '】買取申込 ' + id + ' / ' + o.name + ' / ' + yen_(total), lines.join('\n'), { name: shop + ' 受付' });
   } catch (err) { console.error('order mail', err); }
   const mailNote = o.way === '郵送買取' ? '\n\nお客様への受付メール: ' + (orderMail_(o, id, itemText, total, count) ? '送信済み' : '⚠️ 未送信（お客様へ連絡してください）') : '';
-  try { tgSend_('🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n状態を変える: /status ' + id + ' 確認済'); } catch (err) { console.error('order tg', err); }
+  try { tgSend_('🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n下のボタンで状態を変えられます（確認・' + (o.way === '郵送買取' ? '商品到着' : 'ご来店') + '・完了）。または /status ' + id + ' 確認済', undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('order tg', err); }
   return { ok: true, id: id };
 }
 
@@ -198,15 +198,40 @@ function stockJson_() {
 
 /* ---------- Telegram plumbing ---------- */
 function chats_() { return prop_('TELEGRAM_CHAT_ID').split(',').map(function (x) { return x.trim(); }).filter(String); }
-function tgSend_(text, chatId) {
+function tgSend_(text, chatId, markup) {
   if (!prop_('TELEGRAM_TOKEN')) return;
   const targets = chatId ? [String(chatId)] : chats_();
   targets.forEach(function (c) {
     for (let i = 0; i < text.length; i += 3900) {
-      const r = tg_('sendMessage', { chat_id: c, text: text.slice(i, i + 3900), disable_web_page_preview: 'true' });
+      const p = { chat_id: c, text: text.slice(i, i + 3900), disable_web_page_preview: 'true' };
+      if (markup && i + 3900 >= text.length) p.reply_markup = JSON.stringify(markup);
+      const r = tg_('sendMessage', p);
       if (r.getResponseCode() !== 200) console.error('Order bot reply failed: ' + r.getContentText().slice(0, 200));
     }
   });
+}
+
+/* Buttons under a new buyback application (mail-in or store visit): 確認 -> 確認済, 商品到着 / ご来店 -> 到着済, 完了 -> 完了.
+   A press is read by pollTelegram (every minute), sets the order's status in the sheet and marks the pressed button. */
+const CB_STATUS = { c: '確認済', a: '到着済', f: '完了' };
+function orderKeyboard_(id, way, current) {
+  const arrive = way === '郵送買取' ? '📦 商品到着' : '🚶 ご来店';
+  const b = function (code, label) { return { text: (current === CB_STATUS[code] ? '✔ ' : '') + label, callback_data: 'st|' + id + '|' + code }; };
+  return { inline_keyboard: [[b('c', '✅ 確認'), b('a', arrive), b('f', '🏁 完了')]] };
+}
+function handleCallback_(q) {
+  const chat = String((q.message && q.message.chat && q.message.chat.id) || '');
+  const answer = function (t) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: String(t).slice(0, 190) }); };
+  if (chats_().indexOf(chat) < 0) return answer('このチャットは未登録です');
+  const m = String(q.data || '').match(/^st\|([A-Za-z0-9-]+)\|([caf])$/);
+  if (!m) return answer('不明な操作です');
+  const status = CB_STATUS[m[2]];
+  const msg = setStatus_(m[1] + ' ' + status);
+  answer(msg.replace(/^✅ /, ''));
+  if (msg.charAt(0) !== '✅') return;
+  const f = findById_(m[1]), way = f ? String(f.values[2]) : '';
+  const base = String((q.message && q.message.text) || '').replace(/\n\n▶ 状態:[^\n]*$/, '');
+  tg_('editMessageText', { chat_id: chat, message_id: String(q.message.message_id), text: (base + '\n\n▶ 状態: ' + status + '（' + now_() + '）').slice(0, 4000), reply_markup: JSON.stringify(orderKeyboard_(m[1], way, status)), disable_web_page_preview: 'true' });
 }
 
 /** Runs every minute (installTriggers): reads new Telegram messages and answers commands. */
@@ -216,11 +241,12 @@ function pollTelegram() {
   if (!lock.tryLock(5000)) return;
   try {
     const offset = Number(prop_('TG_OFFSET', '0')) || 0;
-    const res = JSON.parse(tg_('getUpdates', { offset: String(offset), timeout: '0', allowed_updates: '["message"]' }).getContentText());
+    const res = JSON.parse(tg_('getUpdates', { offset: String(offset), timeout: '0', allowed_updates: '["message","callback_query"]' }).getContentText());
     if (!res.ok) { console.log('Telegram error: ' + res.description); return; }
     let next = offset;
     (res.result || []).forEach(function (u) {
       next = Math.max(next, u.update_id + 1);
+      if (u.callback_query) { try { handleCallback_(u.callback_query); } catch (err) { console.error('button', err); } return; }
       const m = u.message; if (!m || !m.text) return;
       const chat = String(m.chat.id);
       console.log('Order bot got: ' + commandLog_(m.text) + ' / registered chat: ' + (chats_().indexOf(chat) >= 0));
