@@ -124,6 +124,10 @@ function handleOrder_(b) {
     const to = prop_('NOTIFY_EMAIL'); const shop = prop_('SHOP_NAME', '買取日本');
     if (to) GmailApp.sendEmail(to, '【' + shop + '】買取申込 ' + id + ' / ' + o.name + ' / ' + yen_(total), lines.join('\n'), { name: shop + ' 受付' });
   } catch (err) { console.error('order mail', err); }
+  queuePrint_({ kind: 'buyback', id: id, at: now_(), title: o.way === '郵送買取' ? '買取申込（郵送）' : '買取申込（店頭）',
+    info: [['お名前', o.name], ['電話', o.tel], [o.way === '店頭買取' ? 'ご来店予定' : '発送予定', o.when], o.addr ? [o.way === '店頭買取' ? '店舗' : 'ご住所', o.addr] : null].filter(Boolean),
+    items: items.map(function (it) { return { n: it.name + (it.label ? '（' + it.label + '）' : ''), q: it.qty, a: it.unit * it.qty }; }), total: total, count: count, totalLabel: '買取予定合計（上限）',
+    notes: ['※金額は上限です。検品後に確定します。'].concat(o.note ? ['備考: ' + o.note] : []) });
   const mailNote = o.way === '郵送買取' ? '\n\nお客様への受付メール: ' + (orderMail_(o, id, itemText, total, count) ? '送信済み' : '⚠️ 未送信（お客様へ連絡してください）') : '';
   try { tgSend_('🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n下のボタンで状態を変えられます（確認・' + (o.way === '郵送買取' ? '商品到着' : 'ご来店') + '・完了）。または /status ' + id + ' 確認済', undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('order tg', err); }
   return { ok: true, id: id };
@@ -194,6 +198,49 @@ function stockJson_() {
     items.push({ id: v[i][0], name: v[i][2], cond: v[i][3], price: Number(v[i][5]) || 0 });
   }
   return json_({ ok: true, updated: now_(), items: items });
+}
+
+/* ---------- receipt printer at the main office ----------
+   Every new order (buyback application or purchase order) is added to the プリント tab. The printer (Epson Server Direct Print)
+   asks the Cloudflare worker https://kaitorinihon.jp/print/<PRINT_KEY>, the worker asks this script (doGet ?print=next&key=PRINT_KEY),
+   prints the receipt and reports back (?print=done). Printing is off until the Script property PRINT_KEY exists: run createPrintKey once. */
+function printTab_() { return tab_('プリント', ['ジョブ', '作成', '受付番号', '状態', '送信', '内容', '回数']); }
+function printOn_() { return !!prop_('PRINT_KEY'); }
+function queuePrint_(receipt) {
+  if (!printOn_()) return;
+  try { printTab_().appendRow([ 'P' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyMMddHHmmss') + Math.floor(100 + Math.random() * 900), now_(), receipt.id, '待機', '', JSON.stringify(receipt), 0 ]); } catch (err) { console.error('print queue', err); }
+}
+function printApi_(p) {
+  const want = prop_('PRINT_KEY'), key = String(p.key || '');
+  if (!want || key.length !== want.length) return { ok: false, error: 'key' };
+  let diff = 0; for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ want.charCodeAt(i);
+  if (diff) return { ok: false, error: 'key' };
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(8000)) return { ok: false, error: 'busy' };
+  try {
+    if (p.print === 'test') { queuePrint_({ kind: 'test', id: 'TEST', at: now_(), title: '印字テスト', info: [['内容', 'この伝票が出れば、プリンターの設定は完了です。']], items: [], total: 0, notes: [] }); return { ok: true }; }
+    const sh = printTab_(), v = sh.getDataRange().getValues();
+    if (p.print === 'done') {
+      for (let i = 1; i < v.length; i++) if (String(v[i][0]) === String(p.job || '')) { sh.getRange(i + 1, 4).setValue(p.ok === '1' ? '印刷済' : '失敗'); return { ok: true }; }
+      return { ok: false, error: 'job' };
+    }
+    // next: the oldest waiting job; a job sent more than 2 minutes ago and never confirmed is sent again (3 tries at most)
+    for (let i = 1; i < v.length; i++) {
+      const st = String(v[i][3]), sent = v[i][4] ? Date.parse(String(v[i][4])) : 0, tries = Number(v[i][6]) || 0;
+      if (st === '待機' || (st === '送信済' && Date.now() - sent > 120000)) {
+        if (tries >= 3) { sh.getRange(i + 1, 4).setValue('失敗'); continue; }
+        sh.getRange(i + 1, 4, 1, 1).setValue('送信済'); sh.getRange(i + 1, 5).setValue(new Date().toISOString()); sh.getRange(i + 1, 7).setValue(tries + 1);
+        return { ok: true, job: { id: String(v[i][0]), receipt: JSON.parse(String(v[i][5])) } };
+      }
+    }
+    return { ok: true, job: null };
+  } finally { lock.releaseLock(); }
+}
+/** Run once in the editor: makes the secret printer key and writes the printer's address in the log. */
+function createPrintKey() {
+  let k = prop_('PRINT_KEY');
+  if (!k) { k = 'pr' + Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 12); props_().setProperty('PRINT_KEY', k); }
+  console.log('プリンターのサーバーURL（秘密にしてください）: https://kaitorinihon.jp/print/' + k);
+  console.log('印字テスト: https://kaitorinihon.jp/print/' + k + '/test');
 }
 
 /* ---------- Telegram plumbing ---------- */
@@ -519,6 +566,10 @@ function handleSale_(b) {
     const opt = { name: shop }; if (prop_('NOTIFY_EMAIL')) opt.replyTo = prop_('NOTIFY_EMAIL');
     if (limit_('cm:' + idKey_(o.email), 3, 21600) && limit_('cm:all', 60, 3600)) GmailApp.sendEmail(o.email, '【' + shop + '】ご注文ありがとうございます（' + id + '）', body, opt);
   } catch (err) { console.error('sale customer mail', err); }
+  queuePrint_({ kind: 'sale', id: id, at: now_(), title: '販売注文（' + (pickup ? '店頭受取' : '配送') + '）',
+    info: [['お名前', o.name], ['電話', o.tel], pickup ? ['受取店舗', o.store] : ['お届け先', '〒' + o.zip + ' ' + o.addr], ['お支払い期限', due]],
+    items: items.map(function (it) { return { n: it.name + (it.label ? '（' + it.label + '）' : ''), q: it.qty, a: it.unit * it.qty }; }), total: total, count: count, totalLabel: '合計（税込）',
+    notes: (back ? ['お取り寄せ: ご用意まで' + wait] : []).concat(o.note ? ['備考: ' + o.note] : []) });
   try { tgSend_('🛍 新しい販売注文（' + (pickup ? '来店待ち' : '入金待ち') + '）\n' + lines.join('\n') + PRICE_NOTE + (back ? '\n\n⚠️ 取り寄せ商品あり。入荷したらお客様へ連絡してください。' : '') + '\n\n' + (pickup ? '店頭でお支払い後、お渡ししたら: /status ' + id + ' 受取済' : '入金を確認したら: /paid ' + id)); } catch (err) { console.error('sale tg', err); }
   return { ok: true, id: id, due: due, total: total };
 }

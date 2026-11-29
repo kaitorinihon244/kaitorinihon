@@ -469,6 +469,55 @@ async function sitemap(env, onlyShop) {
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=0, s-maxage=900' } });
 }
 
+/* ---------- receipt printer (Epson Server Direct Print) ----------
+   The printer is set to POST to https://kaitorinihon.jp/print/<PRINT_KEY> every few seconds.
+   GetRequest  -> ask the relay for the next job and answer with ePOS-Print XML (an empty answer when nothing is waiting)
+   SetResponse -> the printer reports the result; tell the relay (printed / failed)
+   The key is only forwarded to the relay, which checks it; nothing is stored here. */
+const px2 = (s, n) => String(s == null ? '' : s).slice(0, n || 200);
+const xe = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+function eposXml(job) {
+  const r = job.receipt || {}, T = (s, o) => `<text${o || ''}>${xe(s)}&#10;</text>`, A = a => `<text align="${a}"/>`, rule = '<text>------------------------------------------------&#10;</text>';
+  const L = ['<text lang="ja" smooth="true"/>', A('center'), '<text width="2" height="2"/>', T('買取日本'), '<text width="1" height="1"/>', T('Kaitori Nihon / Royal Japan'), '<feed line="1"/>', '<text em="true"/>', T(r.title || ''), '<text em="false"/>', A('left'), rule];
+  L.push(T('受付番号: ' + (r.id || '')), T('受付日時: ' + (r.at || '')));
+  (r.info || []).forEach(x => L.push(T(x[0] + ': ' + x[1])));
+  if ((r.items || []).length) {
+    L.push(rule, T('【商品】'));
+    r.items.forEach(it => { L.push(T(it.n)); L.push(A('right'), T('x' + it.q + '   ' + (it.a ? yen(it.a) : '—')), A('left')); });
+  }
+  L.push(rule, A('right'), '<text em="true" width="1" height="2"/>', T((r.totalLabel || '合計') + ' ' + yen(r.total || 0)), '<text em="false" width="1" height="1"/>', A('left'));
+  (r.notes || []).forEach(n => L.push(T(n)));
+  L.push(A('center'), '<feed line="1"/>', `<barcode type="code39" hri="true" font="font_a" width="2" height="60">${xe(String(r.id || 'X').toUpperCase().replace(/[^A-Z0-9 .$/+%-]/g, ''))}</barcode>`, '<feed line="1"/>', T('株式会社ROYAL JAPAN'), '<feed line="3"/>', '<cut type="feed"/>');
+  return `<?xml version="1.0" encoding="utf-8"?><PrintRequestInfo Version="2.00"><ePOSPrint><Parameter><devid>local_printer</devid><timeout>10000</timeout><printjobid>${xe(job.id)}</printjobid></Parameter><PrintData><epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">${L.join('')}</epos-print></PrintData></ePOSPrint></PrintRequestInfo>`;
+}
+async function relayPrint(cat, params) {
+  const u = cat.relay + (cat.relay.includes('?') ? '&' : '?') + new URLSearchParams(params).toString();
+  const r = await fetch(u, { redirect: 'follow' });
+  return r.json();
+}
+const XML_H = { 'content-type': 'text/xml; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+async function printEndpoint(req, env, token, test) {
+  const cat = await catalog(env);
+  if (!cat.relay) return new Response('not configured', { status: 503, headers: { 'cache-control': 'no-store' } });
+  if (test) {   // GET /print/<key>/test : puts a test receipt in the queue
+    const o = await relayPrint(cat, { print: 'test', key: token });
+    return new Response(o && o.ok ? '<!doctype html><meta charset="utf-8"><title>印字テスト</title><p>テスト伝票をキューに入れました。プリンターが次に確認した時に印字されます。</p>' : '<!doctype html><meta charset="utf-8"><p>キーが正しくありません。</p>', { status: o && o.ok ? 200 : 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+  }
+  let form = new URLSearchParams();
+  if (req.method === 'POST') { try { form = new URLSearchParams(await req.text()); } catch (e) { /* empty body */ } }
+  const kind = form.get('ConnectionType') || 'GetRequest';
+  if (kind === 'SetResponse') {
+    const resp = form.get('ResponseFile') || '', job = (/<printjobid>([^<]{1,60})<\/printjobid>/.exec(resp) || [])[1] || '';
+    const ok = /success="true"/.test(resp) ? '1' : '0';
+    if (job) { try { await relayPrint(cat, { print: 'done', key: token, job, ok }); } catch (e) { console.error('print done', e); } }
+    return new Response('', { status: 200, headers: XML_H });
+  }
+  const o = await relayPrint(cat, { print: 'next', key: token });
+  if (!o || !o.ok) return new Response('forbidden', { status: 403, headers: { 'cache-control': 'no-store' } });
+  if (!o.job) return new Response('', { status: 200, headers: XML_H });
+  return new Response(eposXml(o.job), { status: 200, headers: XML_H });
+}
+
 /* ---------- router ---------- */
 async function route(path, env) {
   let m;
@@ -490,8 +539,10 @@ async function route(path, env) {
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (req.method !== 'GET' && req.method !== 'HEAD') return env.ASSETS.fetch(req);
     let path = u.pathname;
+    { const pm = /^\/print\/([A-Za-z0-9_-]{16,100})(\/test)?\/?$/.exec(path);
+      if (pm) { try { return await printEndpoint(req, env, pm[1], !!pm[2]); } catch (e) { console.error(String(e && e.stack || e)); return new Response('error', { status: 502, headers: { 'cache-control': 'no-store' } }); } } }
+    if (req.method !== 'GET' && req.method !== 'HEAD') return env.ASSETS.fetch(req);
     // paths that need a closing slash get one (301); the product page /shop/<no.> keeps its address without one
     if (/^\/(kaitori|shops|company|faq|contact|terms|privacy|cookie)(\/[a-z0-9-]+)*$/.test(path) && !path.endsWith('/') && !/\.[a-z0-9]+$/.test(path)) return Response.redirect(SITE + path + '/' + u.search, 301);
     const cache = caches.default, ck = new Request(SITE + path);

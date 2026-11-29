@@ -227,3 +227,17 @@ The mail-in buyback confirmation, the sale order confirmation and the sale payme
 ## Telegram buttons on new buyback applications (Version 22)
 
 Every new 買取申込 (mail-in or store visit) message in Telegram has three buttons under it: **✅ 確認** (status 確認済), **📦 商品到着** (mail-in) or **🚶 ご来店** (store visit) (status 到着済), and **🏁 完了** (status 完了). A press is read by `pollTelegram` (it runs every minute, so allow up to a minute), updates the 状態 column of the 注文 tab, answers the press and marks the pressed button with ✔ on the message. Only registered chats can use the buttons. `到着済` is a new status in `ORDER_STATUSES`, so `/status KT-… 到着済` works too. The buttons only change the status; they do not email the customer.
+
+## Receipt printer at the main office (Version 22)
+Every new order (buyback application, mail-in or store visit, and online purchase order) is added to the **プリント** tab and printed on the printer at the main office (池袋). Nothing prints until the key exists.
+
+How it works: the printer (Epson **Server Direct Print**) asks `https://kaitorinihon.jp/print/<PRINT_KEY>` every few seconds → the Cloudflare worker asks this script (`?print=next&key=…`) → the next receipt is returned as ePOS-Print XML → the printer reports back (`?print=done`). Rows: 待機 → 送信済 → 印刷済 (または 失敗; a job not confirmed after 2 minutes is sent again, 3 tries at most).
+
+Receipt: 受付番号, 日時, type (買取申込（郵送/店頭）or 販売注文), name, phone, shop/address, items × qty × amount, total, notes, Code 39 barcode of the order number. No bank details, no ID photos.
+
+Setup (once):
+1. Deploy the relay (new version) with the updated `Bot.gs` and `Code.gs`.
+2. In the editor run **createPrintKey** → the log shows the printer URL (secret; anyone with it can read the queue). Script property `PRINT_KEY` holds it.
+3. Printer: Epson TM-m30II / TM-m30III / TM-T88VII (Japanese model, network). In Epson TM Utility / the printer's web page set **Server Direct Print**: URL = the address from step 2, interval 10–30 s, enable.
+4. Open `…/print/<PRINT_KEY>/test` once: a test receipt prints at the next poll.
+To stop printing: delete the `PRINT_KEY` property.

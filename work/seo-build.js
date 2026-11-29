@@ -93,6 +93,7 @@ Allow: /
 Disallow: /cart
 Disallow: /login
 Disallow: /api/
+Disallow: /print/
 Disallow: /*?
 Allow: /*?lang=
 
