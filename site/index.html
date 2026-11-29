@@ -3058,7 +3058,7 @@ function cardHTML(p,i){
    <button class="fav" aria-pressed="${favs.has(p.id)}" aria-label="お気に入り">${favs.has(p.id)?ICON.heart:ICON.heartO}</button>
    <button class="cimg" data-pd aria-label="${esc(p.n)}の詳細"><span class="art pic">${pic(p.img,p.a,p.n)}</span><span class="share">${ICON.share}</span></button>
    <h3><button class="pname" data-pd>${esc(p.n)}</button></h3><div class="jan">${esc(p.rjp||'—')}</div><div class="memo">${hl(p.memo||'')}</div>
-   <div class="psum">${inStock.length&&sbState==='ok'?stockPsum(inStock):sp.length?sp.map(psumRow).join(''):'<p class="nopt">価格はお問い合わせください</p>'}</div>
+   <div class="psum">${(inStock.length&&sbState==='ok'?stockPsum(inStock):'')+(sp.length?sp.map(psumRow).join(''):(inStock.length&&sbState==='ok'?'':'<p class="nopt">価格はお問い合わせください</p>'))}</div>
    <button class="open" data-pd>${SELL()?'詳細・購入':'詳細・カートに追加'}</button></article>`;
 }
 function items(){ const qq=q.trim().toLowerCase(); return onlyFav?P().filter(p=>favs.has(p.id)):qq?P().filter(p=>(p.n+' '+p.rjp+' '+p.jan+' '+(p.cat||'')+' '+(p.memo||'')+' '+(p.carriers.length?offers(p).map(o=>o.label).join(' '):'')).toLowerCase().includes(qq)):P().filter(p=>p.t===tab); }
