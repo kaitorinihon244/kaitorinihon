@@ -758,6 +758,8 @@ button.cimg{cursor:pointer;width:auto}
 .card .open{width:100%;min-height:2.375rem;border-radius:.5rem;background:var(--brand);color:#fff;font-weight:700;font-size:.8125rem;transition:background .2s}
 .card .open:hover{background:var(--brand-strong)}
 .card .nopt{font-size:.6875rem;color:var(--muted)}
+.card .nopt.ask{font-size:.8125rem;font-weight:700;padding:.25rem 0}
+#pdAdd:disabled{opacity:.4;pointer-events:none}
 .grid.list .psum{grid-column:3;grid-row:1 / span 2;border:0;margin:0;padding:0}
 .grid.list .card .open{grid-column:3;grid-row:3}
 @media (max-width:768px){.grid.list .psum,.grid.list .card .open{grid-column:1 / -1;grid-row:auto}}
@@ -2500,7 +2502,7 @@ let ready=false, booted=false;
   let ti=0; stopScroll();
   const FILL=1300, t0=performance.now();
   const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-  function ticks(){ return site.products.filter(p=>p.featured).slice(0,4).map(p=>`${p.n.slice(0,20)} ${yen(p.new)}`); }
+  function ticks(){ return site.products.filter(p=>p.featured&&p.cat!=='Nintendoゲーム機').slice(0,4).map(p=>`${p.n.slice(0,20)} ${yen(p.new)}`); }
   function frame(now){ const t=clamp((now-t0)/FILL,0,1); const p=Math.round(ease(t)*100); fill.style.width=p+'%'; num.textContent=String(p).padStart(3,'0')+'%';
     const tk=ticks(); while(ti<4&&p>=(ti+1)*25){ const txt=tk[ti]||''; tick.classList.add('swap'); setTimeout(()=>{tick.textContent=txt||' ';tick.classList.remove('swap')},120); ti++; }
     if(t<1) requestAnimationFrame(frame); else siteReady.then(()=>setTimeout(exit,120)); }
@@ -2662,7 +2664,7 @@ const heroCard=(function(){
   function go(step){ const n=items.length; if(n<2) return; const next=(i+step+n)%n; const dir=step>0?'out-up':'out-down';
     item.classList.add(dir); artEl.classList.add('swap');
     setTimeout(()=>{ i=next; paint(); item.classList.remove(dir); item.classList.add(step>0?'out-down':'out-up'); void item.offsetWidth; item.classList.remove('out-down','out-up'); artEl.classList.remove('swap'); countTo(shownP(items[i].new,items[i])); }, reduced?0:220); }
-  function refresh(){ items=P().filter(p=>p.featured); card.style.display=items.length?'':'none'; i=Math.min(i,Math.max(0,items.length-1)); dots.innerHTML=items.map(()=>'<i></i>').join(''); if(items[i]) shown=shownP(items[i].new,items[i]); paint(); }
+  function refresh(){ items=P().filter(p=>p.featured&&p.cat!=='Nintendoゲーム機'); card.style.display=items.length?'':'none'; i=Math.min(i,Math.max(0,items.length-1)); dots.innerHTML=items.map(()=>'<i></i>').join(''); if(items[i]) shown=shownP(items[i].new,items[i]); paint(); }
   $('#hcRow').addEventListener('click',e=>{ if(e.target.closest('#hcPrev')) go(-1); else go(1); });
   card.addEventListener('mouseenter',()=>paused=true); card.addEventListener('mouseleave',()=>paused=false);
   document.addEventListener('intro:ready',()=>{ setInterval(()=>{ if(!paused&&!document.hidden) go(1); },4000); });
@@ -3016,12 +3018,15 @@ const priced=c=>c.options.filter(o=>+o.price>0);
    The 査定カート uses buy prices; the 購入カート uses 販売 prices. */
 let priceMode='buy'; try{ if(localStorage.getItem('kaitori-mode')==='sell') priceMode='sell'; }catch(e){}
 const SELL=()=>priceMode==='sell';
+/* Nintendo consoles are not bought by price list: in 買取 mode the price is hidden and the customer is asked to come to a shop */
+const CONSULT_TXT='価格相談ご来店のみ';
+const consult=p=>!SELL()&&!!p&&p.cat==='Nintendoゲーム機';
 function sellOf(v,p){ const S=site.sell||{}; const pct=has(p&&p.sellPct)?+p.sellPct:(has(S.pct)?+S.pct:20); const r=Math.max(1,+S.round||100); return Math.ceil(v*(1+pct/100)/r)*r; }
 /* p.sell = {new, opened, used}: fixed selling prices per condition; they win over the markup */
 const fixedSell=(p,type)=>{ const f=p&&p.sell; return f&&has(f[type])&&+f[type]>0?+f[type]:null; };
 const shownP=(v,p)=>SELL()&&+v>0?(fixedSell(p,'new')||sellOf(+v,p)):+v;
 /* spec with prices in the current mode — for display only */
-function specView(p){ const sp=specOf(p); return SELL()?sp.map(c=>{ const fx=fixedSell(p,c.type); return {...c,options:c.options.map(o=>({...o,price:+o.price>0?(fx||sellOf(+o.price,p)):o.price}))}; }):sp; }
+function specView(p){ if(consult(p)) return []; const sp=specOf(p); return SELL()?sp.map(c=>{ const fx=fixedSell(p,c.type); return {...c,options:c.options.map(o=>({...o,price:+o.price>0?(fx||sellOf(+o.price,p)):o.price}))}; }):sp; }
 /* in-stock items from the shop's stock sheet (via the relay); shown only in 販売 mode */
 /* phones in stock, read from the stock system (Supabase view web_products_for_sale; the publishable key is public by design and only the view is readable) */
 const SB_URL='https://vqfreyiveytlolsaaypy.supabase.co', SB_KEY='sb_publishable_yqJcfi5QUeOzV7f8eucjFA_A9cVHAvH';
@@ -3115,7 +3120,7 @@ function cardHTML(p,i){
    <button class="fav" aria-pressed="${favs.has(p.id)}" aria-label="お気に入り">${favs.has(p.id)?ICON.heart:ICON.heartO}</button>
    <button class="cimg" data-pd aria-label="${esc(p.n)}の詳細"><span class="art pic">${pic(p.img,p.a,p.n)}</span><span class="share">${ICON.share}</span></button>
    <h3><button class="pname" data-pd>${esc(p.n)}</button></h3><div class="jan">${esc(p.rjp||'—')}</div><div class="memo">${hl(p.memo||'')}</div>
-   <div class="psum">${(inStock.length&&sbState==='ok'?stockPsum(inStock):'')+(sp.length?sp.map(psumRow).join(''):(inStock.length&&sbState==='ok'?'':'<p class="nopt">価格はお問い合わせください</p>'))}</div>
+   <div class="psum">${(inStock.length&&sbState==='ok'?stockPsum(inStock):'')+(sp.length?sp.map(psumRow).join(''):(inStock.length&&sbState==='ok'?'':consult(p)?`<p class="nopt ask">${CONSULT_TXT}</p>`:'<p class="nopt">価格はお問い合わせください</p>'))}</div>
    <button class="open" data-pd>${SELL()?'詳細・購入':'詳細・カートに追加'}</button></article>`;
 }
 function items(){ const qq=q.trim().toLowerCase(); return onlyFav?P().filter(p=>favs.has(p.id)):qq?P().filter(p=>(p.n+' '+p.rjp+' '+p.jan+' '+(p.cat||'')+' '+(p.memo||'')+' '+(p.carriers.length?offers(p).map(o=>o.label).join(' '):'')).toLowerCase().includes(qq)):P().filter(p=>p.t===tab); }
@@ -3224,15 +3229,15 @@ function drawPD(){ const p=findP(pd.id); const sp=specView(p); const cd=sp[pd.ci
   const stk=SELL()&&sbState==='ok'?stockFor(p).slice().sort((a,b)=>a.price-b.price):[]; pdm.classList.toggle('stk',stk.length>0); $('#pdStock').hidden=!stk.length; $('#pdAlt').hidden=!stk.length;
   if(stk.length){ drawStock(p,stk); $('#pdAlt').textContent=isIP(p)?ALT_IP:ALT_OT; }
   $('#pdAdd span').textContent=SELL()?'購入カートに追加':'カートに追加する';
-  $('#pdConds').innerHTML=sp.length?sp.map((c,i)=>`<button class="chip" data-ci="${i}" aria-pressed="${i===pd.ci}" ${priced(c).length?'':'disabled'}>${esc(c.label)}</button>`).join(''):'<p class="nopt">価格はお問い合わせください</p>';
+  $('#pdConds').innerHTML=sp.length?sp.map((c,i)=>`<button class="chip" data-ci="${i}" aria-pressed="${i===pd.ci}" ${priced(c).length?'':'disabled'}>${esc(c.label)}</button>`).join(''):(consult(p)?`<p class="nopt ask">${CONSULT_TXT}</p>`:'<p class="nopt">価格はお問い合わせください</p>');
   $('#pdOptWrap').hidden=!cd;
   if(cd){ $('#pdOptK').textContent='2. '+(cd.type==='used'?'ランク・判定':cd.type==='opened'?'開封状態・判定':'カラー・仕様'); $('#pdOpts').setAttribute('aria-label',$('#pdOptK').textContent);
     $('#pdOpts').innerHTML=cd.options.map((o,i)=>`<button class="chip" data-oi="${i}" aria-pressed="${i===pd.oi}" ${+o.price>0?'':'disabled'}>${esc(o.label==='通常'?cd.label:o.label)}<small>${+o.price>0?yen(o.price):'要問い合わせ'}</small></button>`).join(''); }
   const pr=$('#pdPrice'); pr.classList.toggle('ask',false);
   if(op){ $('#pdPriceLbl').textContent=`${cd.label}・${o2l(cd,op)}`; pr.textContent=yen(op.price*pd.qty); }
   else if(stk.length){ $('#pdPriceLbl').textContent='販売価格（在庫あり）'; pr.textContent=yen(stk[0].price)+(stk.length>1?'〜':''); }
-  else { const all=sp.flatMap(priced); if(all.length){ const mx=Math.max(...all.map(o=>+o.price)); $('#pdPriceLbl').textContent=(SELL()?'販売価格（目安）':'最高買取価格'); pr.textContent=(SELL()?(()=>{ const mn=Math.min(...all.map(o=>+o.price)); return '¥'+mn.toLocaleString()+(mn<mx?'〜':''); })():yen(mx)); } else { $('#pdPriceLbl').textContent=KIND+'価格'; pr.textContent='要問い合わせ'; pr.classList.add('ask'); } }
-  $('#pdQty').textContent=pd.qty; $('#pdMsg').textContent=op||SELL()?'':'商品の仕様を選んでください。'; }
+  else { const all=sp.flatMap(priced); if(all.length){ const mx=Math.max(...all.map(o=>+o.price)); $('#pdPriceLbl').textContent=(SELL()?'販売価格（目安）':'最高買取価格'); pr.textContent=(SELL()?(()=>{ const mn=Math.min(...all.map(o=>+o.price)); return '¥'+mn.toLocaleString()+(mn<mx?'〜':''); })():yen(mx)); } else { $('#pdPriceLbl').textContent=KIND+'価格'; pr.textContent=consult(p)?CONSULT_TXT:'要問い合わせ'; pr.classList.add('ask'); } }
+  $('#pdQty').textContent=pd.qty; $('#pdMsg').textContent=consult(p)?'この商品はご来店のうえ、店頭でご相談ください。':op||SELL()?'':'商品の仕様を選んでください。'; $('#pdAdd').disabled=consult(p); }
 const o2l=(cd,o)=>o.label==='通常'?'通常':o.label;
 pdm.addEventListener('click',e=>{ if(e.target===pdm){ closePD(); return; } const c=e.target.closest('.chip'); if(!c) return;
   if(c.dataset.ci!=null){ pd.ci=+c.dataset.ci; pd.oi=-1; const cd=specOf(findP(pd.id))[pd.ci]; const ps=cd.options.filter(o=>+o.price>0); if(ps.length===1) pd.oi=cd.options.indexOf(ps[0]); drawPD(); }

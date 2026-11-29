@@ -77,7 +77,9 @@ function priced(p, px) {
   }
   return { rjp: p[0], name: p[1], storage: p[2], new: nn, used: uu, g, opened: op, id: p[7] };
 }
-const modelRows = (m, px) => m.r.map(p => priced(p, px));
+// Nintendo consoles: no price list, the customer comes to a shop
+const CONSULT = '価格相談ご来店のみ', consultM = m => m.c === 'nintendo';
+const modelRows = (m, px) => m.r.map(p => consultM(m) ? { rjp: p[0], name: p[1], storage: p[2], new: 0, used: 0, g: {}, opened: 0, id: p[7] } : priced(p, px));
 const modelMax = rows => Math.max(0, ...rows.map(r => Math.max(r.new || 0, r.used || 0, r.opened || 0)));
 let STK = null, STKAT = 0;
 async function stock(env) {
@@ -187,7 +189,7 @@ async function categoryPage(env, slug) {
   const heads = Object.keys(groups).sort(seriesOrder);
   const body = heads.map(h => `<h2>${esc(h)}の買取価格</h2><div class="tw"><table><thead><tr><th>機種</th><th>新品・未使用 上限</th><th>中古 上限</th></tr></thead><tbody>${groups[h].sort((a, b) => modelMax(b.rows) - modelMax(a.rows)).map(x => {
     const nn = Math.max(0, ...x.rows.map(r => r.new || 0)), uu = Math.max(0, ...x.rows.map(r => r.used || 0));
-    return `<tr><td>${x.m.i ? `<img src="/${esc(x.m.i)}" alt="" width="40" height="40" loading="lazy">` : ''}<a href="/kaitori/${slug}/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${nn ? yen(nn) : 'お問い合わせ'}</td><td class="p u">${uu ? yen(uu) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`).join('');
+    return `<tr><td>${x.m.i ? `<img src="/${esc(x.m.i)}" alt="" width="40" height="40" loading="lazy">` : ''}<a href="/kaitori/${slug}/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${nn ? yen(nn) : consultM(x.m) ? CONSULT : 'お問い合わせ'}</td><td class="p u">${uu ? yen(uu) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`).join('');
   const top = ms.slice().sort((a, b) => modelMax(b.rows) - modelMax(a.rows)).slice(0, 3).map(x => x.m.n).join('、');
   return frame(cat, { title: `${c.label}の買取価格一覧【${ja(px.at)}更新】｜池袋・新宿・鶴見・郵送OK｜${BRAND}`, desc: `${c.label}の買取価格を${ms.length}機種掲載。${top ? top + 'など、' : ''}毎日更新。店頭なら即日現金、郵送買取は全国対応。`,
     canon: `/kaitori/${slug}/`, h1: `${c.label} 買取価格一覧`, bc: [{ name: 'トップ', url: '/' }, { name: '買取価格一覧', url: '/kaitori/' }, { name: c.label, url: `/kaitori/${slug}/` }],
@@ -196,6 +198,11 @@ async function categoryPage(env, slug) {
 }
 function modelFaq(m, c, rows, px) {
   const nn = Math.max(0, ...rows.map(r => r.new || 0)), uu = Math.max(0, ...rows.map(r => r.used || 0));
+  if (consultM(m)) return [
+    { q: `${m.n}の買取価格はいくらですか？`, a: '価格相談・ご来店のみです。商品をお持ちのうえ、店頭でご相談ください。状態・付属品を確認して査定します。' },
+    { q: `${m.n}の買取に必要なものは？`, a: 'お売りいただく商品と、顔写真付きの本人確認書類をお持ちください。' },
+    { q: `店頭ですぐに現金をもらえますか？`, a: '店舗・オフィスにお持ち込みいただければ、査定金額にご納得いただいた後、その場で現金をお支払いします。予約は不要です。' }
+  ];
   const price = [nn ? `新品・未使用は最大${yen(nn)}` : '', uu ? `中古は最大${yen(uu)}` : ''].filter(Boolean).join('、');
   return [
     { q: `${m.n}の買取価格はいくらですか？`, a: `${ja(px.at)}時点の上限価格は、${price || 'お問い合わせください'}です。容量・状態・付属品によって変わります。価格は毎日更新しています。` },
@@ -213,21 +220,21 @@ async function modelPage(env, cslug, mslug) {
   const px = await prices(cat), rows = modelRows(m, px), max = modelMax(rows);
   const hasOpen = rows.some(r => r.opened), gk = ['S', 'A', 'B', 'C'].filter(k => rows.some(r => r.g[k]));
   const th = `<th>容量・型番</th><th>新品・未使用</th>${hasOpen ? '<th>開封未使用</th>' : ''}<th>中古</th>${gk.map(k => `<th>中古${k}</th>`).join('')}`;
-  const tr = rows.map(r => `<tr><td>${esc(r.storage || r.name.replace(m.n, '').trim() || r.name)}</td><td class="p">${r.new ? yen(r.new) : 'お問い合わせ'}</td>${hasOpen ? `<td class="p u">${r.opened ? yen(r.opened) : '—'}</td>` : ''}<td class="p u">${r.used ? yen(r.used) : '—'}</td>${gk.map(k => `<td class="p u">${r.g[k] ? yen(r.g[k]) : '—'}</td>`).join('')}</tr>`).join('');
+  const cons = consultM(m);
+  const tr = cons ? rows.map(r => `<tr><td>${esc(r.storage || r.name.replace(m.n, '').trim() || r.name)}</td><td class="p" colspan="${th.split('<th>').length - 2}">${CONSULT}</td></tr>`).join('') : rows.map(r => `<tr><td>${esc(r.storage || r.name.replace(m.n, '').trim() || r.name)}</td><td class="p">${r.new ? yen(r.new) : 'お問い合わせ'}</td>${hasOpen ? `<td class="p u">${r.opened ? yen(r.opened) : '—'}</td>` : ''}<td class="p u">${r.used ? yen(r.used) : '—'}</td>${gk.map(k => `<td class="p u">${r.g[k] ? yen(r.g[k]) : '—'}</td>`).join('')}</tr>`).join('');
   const faq = modelFaq(m, c, rows, px);
   let stockBlock = '';
   try {
     const items = (await stock(env)).filter(p => sameModel(m.n, p.model));
     if (items.length) stockBlock = `<h2>${esc(m.n)}の中古在庫</h2><p>${esc(m.n)}の中古スマホは現在${items.length}台の在庫があります。</p><ul class="grid">${items.slice(0, 12).map(p => `<li><a href="/shop/${esc(p.product_code)}">${esc(itemName(p))}</a><br><span class="tag">在庫あり</span> <b style="color:#E0475F">${yen(p.selling_price)}</b></li>`).join('')}</ul><p><a href="/shop/${slugify(m.n)}/">${esc(m.n)}の在庫をすべて見る</a></p>`;
   } catch (e) { /* stock unavailable: block stays hidden */ }
-  const title = `${m.n} 買取価格・相場【${ja(px.at)}更新】上限${yen(max)}｜池袋・新宿・鶴見・郵送OK｜${SHORT}`;
-  return frame(cat, { title, desc: `${m.n}の買取価格・相場を容量別・状態別に毎日更新（${ja(px.at)}時点の上限${yen(max)}）。未使用・中古・画面割れなどの故障品も査定。店頭なら即日現金、郵送買取は全国対応。`, canon: `/kaitori/${cslug}/${mslug}/`, h1: `${m.n} 買取価格`,
+  const title = cons ? `${m.n} 買取｜${CONSULT}｜池袋・新宿・新大久保・鶴見｜${SHORT}` : `${m.n} 買取価格・相場【${ja(px.at)}更新】上限${yen(max)}｜池袋・新宿・鶴見・郵送OK｜${SHORT}`;
+  return frame(cat, { title, desc: cons ? `${m.n}の買取は${CONSULT}。店舗にお持ち込みください。状態を確認して査定し、ご納得いただければその場で現金でお支払いします。` : `${m.n}の買取価格・相場を容量別・状態別に毎日更新（${ja(px.at)}時点の上限${yen(max)}）。未使用・中古・画面割れなどの故障品も査定。店頭なら即日現金、郵送買取は全国対応。`, canon: `/kaitori/${cslug}/${mslug}/`, h1: `${m.n} 買取価格`,
     bc: [{ name: 'トップ', url: '/' }, { name: '買取価格一覧', url: '/kaitori/' }, { name: c.label, url: `/kaitori/${cslug}/` }, { name: m.n, url: `/kaitori/${cslug}/${mslug}/` }], apply: `/?sell=${rows[0].rjp}`,
     ld: [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }],
-    body: `<p class="lead">${esc(m.n)}の買取価格です。${ja(px.at)} ${jaTime(px.at)}時点（日本時間）。価格は毎日更新しています。</p>
+    body: `<p class="lead">${cons ? esc(m.n) + 'の買取は' + CONSULT + 'です。店舗にお持ち込みのうえ、スタッフにご相談ください。' : esc(m.n) + 'の買取価格です。' + ja(px.at) + ' ' + jaTime(px.at) + '時点（日本時間）。価格は毎日更新しています。'}</p>
 ${m.i ? `<p><img src="/${esc(m.i)}" alt="${esc(m.n)}" width="${m.iw}" height="${m.ih}" style="max-width:200px;max-height:200px;width:auto;height:auto;object-fit:contain"></p>` : ''}
-<div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div><p class="note">※上限価格。状態・付属品により変動します。</p>
-<p><a class="cta" href="/?sell=${esc(rows[0].rjp)}">査定を申し込む</a></p>${stockBlock}
+<div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>${cons ? '<p class="note">※店頭でのご相談となります。</p><p><a class="cta" href="/shops/">店舗を見る</a></p>' : '<p class="note">※上限価格。状態・付属品により変動します。</p><p><a class="cta" href="/?sell=' + esc(rows[0].rjp) + '">査定を申し込む</a></p>'}${stockBlock}
 <h2>${esc(m.n)}の買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
 ${moreLinks('')}<h2>${esc(m.n)}を売れる店舗</h2>${shopCols(cat)}<p><a href="/kaitori/${cslug}/">${esc(c.label)}の買取価格一覧に戻る</a></p>` });
 }
