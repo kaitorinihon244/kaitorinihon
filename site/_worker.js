@@ -150,9 +150,9 @@ async function topBlock(cat, px) {
   const ip = cat.models.filter(m => m.c === 'iphone').map(m => { const rows = modelRows(m, px); return { m, max: modelMax(rows), rows }; }).filter(x => x.max > 0).sort((a, b) => b.max - a.max).slice(0, 10);
   const rowsHtml = ip.map(x => `<tr><td><a href="/kaitori/iphone/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${yen(Math.max(0, ...x.rows.map(r => r.new || 0)) || x.max)}</td><td class="p u">${Math.max(0, ...x.rows.map(r => r.used || 0)) ? yen(Math.max(...x.rows.map(r => r.used || 0))) : '—'}</td></tr>`).join('');
   return `<div class="seo-top"><h2>本日のiPhone買取価格ランキング（${ja(px.at)} ${jaTime(px.at)}更新）</h2>
-<p class="seo-note">${esc(SHORT)}の買取価格の上位10機種です。新品・未使用と中古の上限価格を2時間ごとに自動更新しています（日本時間）。</p>
+<p class="seo-note">買取日本の買取価格の上位10機種です。新品・未使用と中古の上限価格を2時間ごとに自動更新しています（日本時間）。</p>
 <div class="seo-tw"><table><thead><tr><th>機種</th><th>新品・未使用 上限</th><th>中古 上限</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
-<p class="seo-note">※上限価格。状態・付属品により変動します。すべての機種は<a href="/kaitori/">買取価格一覧</a>、<a href="/kaitori/iphone/">iPhone買取価格一覧</a>をご覧ください。</p></div>`;
+<p class="seo-note">※上限価格。状態・付属品により変動します。</p><p class="seo-note seo-links"><a href="/kaitori/">買取価格一覧</a><a href="/kaitori/iphone/">iPhone買取価格一覧</a></p></div>`;
 }
 async function home(env) {
   const r = await env.ASSETS.fetch(new Request(SITE + '/'));

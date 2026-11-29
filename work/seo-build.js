@@ -146,9 +146,9 @@ html = html.replace('</head>', head + '</head>');
   const slugs = {}; cb.build(root).models.filter(m => m.c === 'iphone').forEach(m => { slugs[m.n] = m.s; });
   const stamp = jpDate + ' ' + String(now.getUTCHours()).padStart(2, '0') + ':' + String(now.getUTCMinutes()).padStart(2, '0');
   const topHtml = `<div class="seo-top"><h2>本日のiPhone買取価格ランキング（${stamp}更新）</h2>
-<p class="seo-note">${esc('買取日本')}の買取価格の上位10機種です。新品・未使用と中古の上限価格を2時間ごとに自動更新しています（日本時間）。</p>
+<p class="seo-note">買取日本の買取価格の上位10機種です。新品・未使用と中古の上限価格を2時間ごとに自動更新しています（日本時間）。</p>
 <div class="seo-tw"><table><thead><tr><th>機種</th><th>新品・未使用 上限</th><th>中古 上限</th></tr></thead><tbody>${rows.map(x => `<tr><td><a href="/kaitori/iphone/${slugs[x.m] || ''}/">${esc(x.m)}</a></td><td class="p">${x.nn ? yen(x.nn) : '—'}</td><td class="p u">${x.uu ? yen(x.uu) : '—'}</td></tr>`).join('')}</tbody></table></div>
-<p class="seo-note">※上限価格。状態・付属品により変動します。すべての機種は<a href="/kaitori/">買取価格一覧</a>、<a href="/kaitori/iphone/">iPhone買取価格一覧</a>をご覧ください。</p></div>`;
+<p class="seo-note">※上限価格。状態・付属品により変動します。</p><p class="seo-note seo-links"><a href="/kaitori/">買取価格一覧</a><a href="/kaitori/iphone/">iPhone買取価格一覧</a></p></div>`;
   const lic = String(T.license || '').replace(/^古物商許可\s*/, '');
   const footHtml = `<p class="fs-co"><b>${esc(T.legalName || '株式会社ROYAL JAPAN')}</b>　古物商許可 ${esc(lic)}</p><div class="fs-shops">${stores.map(s => `<div><b>${esc(s.name)}</b>${esc(s.addr)}<br>TEL <a href="tel:${esc(String(s.tel || '').replace(/[^0-9+]/g, ''))}">${esc(s.tel || '')}</a></div>`).join('')}</div>
 <nav aria-label="フッターリンク"><a href="/company/">会社概要</a><a href="/shops/">店舗一覧</a><a href="/kaitori/flow/">買取の流れ</a><a href="/faq/">よくある質問</a><a href="/terms/">利用規約</a><a href="/privacy/">プライバシーポリシー</a><a href="/cookie/">Cookieポリシー</a><a href="/kaitori/notes/">買取時のご注意</a><a href="/contact/">お問い合わせ</a><a href="/kaitori/">買取価格一覧</a><a href="/shop/">在庫一覧</a></nav>`;
