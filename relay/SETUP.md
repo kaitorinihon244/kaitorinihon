@@ -254,3 +254,8 @@ Not Server Direct Print: a PC at the office runs `printer/brother_bridge.py` (se
 
 ### iPhone 18 Pro / Pro Max 1TB and 2TB −¥2,000 (Version 26)
 `icCut_` in Prices.gs lowers new, 開封未使用 and 中古 of these four models by `IC_CUT_PRO_BIG` (¥2,000). Because every iPhone's used price is also +¥2,000, their used price ends up equal to 1-chome's.
+
+## Price bot (Version 27)
+A separate Telegram bot for the buying prices. The amounts (Android −, iPad −, Apple Watch −, iPhone Duo −, iPhone 18 Pro/Pro Max 1TB·2TB −, used iPhone +, used MacBook +) are no longer fixed in code: they live in the Script property `PRICE_RULES` (JSON; defaults in `IC_RULE_DEFAULTS` in Prices.gs) and are changed from Telegram.
+Setup once: 1) in Telegram talk to @BotFather → `/newbot` → copy the token. 2) Apps Script → Project Settings → Script properties → add `PRICE_BOT_TOKEN` = that token (never paste it anywhere else). 3) Run `setupPriceBot` in the editor: the log shows the registration key (`prc-…`) and installs the one-minute timer `pollPriceBot`. 4) In the new bot send `/register prc-…`.
+Commands: `/rules`, `/cut android|ipad|watch|duo|pro <yen>`, `/up iphone|mac <yen>`, `/update` (run the 1-chome update now), `/status`, `/auto on|off`, `/help`. Changing an amount runs the update at once (1–2 min) and reports the result. Update summaries go to the price bot once it has a registered chat (otherwise to the order bot as before).
