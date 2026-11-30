@@ -20,13 +20,14 @@ const IC_OPEN = /開封済|開封品|開封未使用|開封新品/;
    The 中古 (used) price of every iPhone and MacBook is the opposite: ¥2,000 HIGHER than 1-chome (new prices unchanged).
    The type comes from the 3rd column of the 商品マスタ tab, which holds the site's tab id (iphone / phone / google / samsung / tablet ...). Change the amounts here. */
 const IC_ANDROID_TABS = ['phone', 'google', 'samsung'];
-const IC_CUT_ANDROID = 3000, IC_CUT_IPAD = 2000, IC_CUT_WATCH = 2000, IC_CUT_DUO = 2000, IC_CUT_MIN = 100;
+const IC_CUT_ANDROID = 3000, IC_CUT_IPAD = 2000, IC_CUT_WATCH = 2000, IC_CUT_DUO = 2000, IC_CUT_PRO_BIG = 2000, IC_CUT_MIN = 100;
 function icCut_(tab, name) {
   tab = String(tab || ''); name = String(name || '');
   if (IC_ANDROID_TABS.indexOf(tab) >= 0 && !/iphone|ipad|apple/i.test(name)) return IC_CUT_ANDROID;
   if (tab === 'tablet' && /ipad/i.test(name)) return IC_CUT_IPAD;
   if (tab === 'tablet' && /apple\s*watch/i.test(name)) return IC_CUT_WATCH;
   if (tab === 'iphone' && /iphone\s*duo/i.test(name)) return IC_CUT_DUO;
+  if (tab === 'iphone' && /iphone\s*18\s*pro(\s*max)?\s+(1|2)tb/i.test(name)) return IC_CUT_PRO_BIG;   // iPhone 18 Pro / Pro Max 1TB and 2TB
   return 0;
 }
 const IC_UP_USED = 2000, IC_UP_TABS = ['iphone', 'pc'];   // pc = MacBook

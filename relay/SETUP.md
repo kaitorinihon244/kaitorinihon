@@ -251,3 +251,6 @@ Not Server Direct Print: a PC at the office runs `printer/brother_bridge.py` (se
 
 ### Used (中古) prices of iPhones and MacBooks +¥2,000 (Version 25)
 `autoPrices` writes the 中古 price of every iPhone and MacBook ¥2,000 higher than 1-chome's (`IC_UP_USED`, `IC_UP_TABS` in Prices.gs). New prices are unchanged. The 買取価格 tab has a new last column 中古（加算前） with the price before the raise, so the raise never compounds when 1-chome has no used price and the value is derived.
+
+### iPhone 18 Pro / Pro Max 1TB and 2TB −¥2,000 (Version 26)
+`icCut_` in Prices.gs lowers new, 開封未使用 and 中古 of these four models by `IC_CUT_PRO_BIG` (¥2,000). Because every iPhone's used price is also +¥2,000, their used price ends up equal to 1-chome's.
