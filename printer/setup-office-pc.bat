@@ -1,14 +1,24 @@
 @echo off
 rem One-time setup for the receipt printer bridge on the office PC. Double-click this file.
 cd /d "%~dp0"
+set "PYDIR=%LOCALAPPDATA%\Programs\Python\Python312"
 echo === 1/4 Python ===
-where python >nul 2>nul
+python --version >nul 2>nul
 if errorlevel 1 (
-  echo Installing Python for this user...
+  if exist "%PYDIR%\python.exe" goto :havepy
+  echo Python is missing. Installing Python 3.12 for this user ^(about 25 MB^)...
   winget install --id Python.Python.3.12 -e --scope user --accept-package-agreements --accept-source-agreements --silent
-  set "PATH=%LOCALAPPDATA%\Programs\Python\Python312;%LOCALAPPDATA%\Programs\Python\Python312\Scripts;%PATH%"
 )
-python --version || (echo Python is not available. Install it from python.org ^(tick Add to PATH^) and run this file again. & pause & exit /b 1)
+:havepy
+if exist "%PYDIR%\python.exe" set "PATH=%PYDIR%;%PYDIR%\Scripts;%PATH%"
+python --version
+if errorlevel 1 (
+  echo.
+  echo Python could not be installed automatically.
+  echo Install it by hand: open https://www.python.org/downloads/ , download Python 3.12, run it and TICK "Add python.exe to PATH", then run this file again.
+  pause
+  exit /b 1
+)
 echo === 2/4 Libraries ===
 python -m pip install --quiet -r requirements.txt
 echo === 3/4 Settings file ===
