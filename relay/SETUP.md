@@ -248,3 +248,6 @@ Not Server Direct Print: a PC at the office runs `printer/brother_bridge.py` (se
 
 ## Our buying prices stay below 1-chome (Versions 23–24)
 `autoPrices` (Prices.gs) now writes a lower price than 1-chome's on every update: Android phones −¥3,000, iPads −¥2,000, Apple Watches −¥2,000, iPhone Duo −¥2,000; all other iPhones and other products are unchanged. New, 開封未使用 and 中古 prices are all lowered (never below ¥100). The type comes from the 3rd column of 商品マスタ (the site tab id: iphone, phone, google, samsung, tablet). The amounts are constants at the top of Prices.gs (`IC_CUT_*`). The site and worker read the feed, so they follow automatically. After deploying, run `autoPrices` once in the editor to apply it at once. The prices baked into `site.json` (fallback if the feed is down) are still 1-chome's.
+
+### Used (中古) prices of iPhones and MacBooks +¥2,000 (Version 25)
+`autoPrices` writes the 中古 price of every iPhone and MacBook ¥2,000 higher than 1-chome's (`IC_UP_USED`, `IC_UP_TABS` in Prices.gs). New prices are unchanged. The 買取価格 tab has a new last column 中古（加算前） with the price before the raise, so the raise never compounds when 1-chome has no used price and the value is derived.

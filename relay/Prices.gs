@@ -9,7 +9,7 @@
  * property AUTO_PRICES = off.
  */
 
-const PRICE_HEAD = ['RJPコード', '機種名', '買取（新品）', '買取（中古）', '開封未使用', 'カラー差額', '1丁目の商品名', '照合', '更新日時'];
+const PRICE_HEAD = ['RJPコード', '機種名', '買取（新品）', '買取（中古）', '開封未使用', 'カラー差額', '1丁目の商品名', '照合', '更新日時', '中古（加算前）'];
 const PRICE_EVERY_HOURS = 2;   // how often autoPrices runs (1, 2, 4, 6, 8 or 12); run setupAutoPrices after changing
 const IC_LISTS = [['goods', 'R0000002'], ['keitai', 'R0000001'], ['goods', 'R0000004']];
 const IC_NEW_EX = /開封済|開封品|開封未使用|開封新品|使用感|傷|ジャンク|来店|難あり|欠品|中古|箱なし|本体のみ/;
@@ -17,6 +17,7 @@ const IC_OPEN = /開封済|開封品|開封未使用|開封新品/;
 
 /* Our buying price is always lower than 1-chome's, by a fixed amount per product type (applied on every update):
    Android phones ¥3,000, iPads ¥2,000, Apple Watches ¥2,000, iPhone Duo ¥2,000. All other iPhones and everything else stay equal to 1-chome.
+   The 中古 (used) price of every iPhone and MacBook is the opposite: ¥2,000 HIGHER than 1-chome (new prices unchanged).
    The type comes from the 3rd column of the 商品マスタ tab, which holds the site's tab id (iphone / phone / google / samsung / tablet ...). Change the amounts here. */
 const IC_ANDROID_TABS = ['phone', 'google', 'samsung'];
 const IC_CUT_ANDROID = 3000, IC_CUT_IPAD = 2000, IC_CUT_WATCH = 2000, IC_CUT_DUO = 2000, IC_CUT_MIN = 100;
@@ -27,6 +28,14 @@ function icCut_(tab, name) {
   if (tab === 'tablet' && /apple\s*watch/i.test(name)) return IC_CUT_WATCH;
   if (tab === 'iphone' && /iphone\s*duo/i.test(name)) return IC_CUT_DUO;
   return 0;
+}
+const IC_UP_USED = 2000, IC_UP_TABS = ['iphone', 'pc'];   // pc = MacBook
+function icUp_(tab) { return IC_UP_TABS.indexOf(String(tab || '')) >= 0 ? IC_UP_USED : 0; }
+function icRaise_(v, up) { return (v > 0 && up > 0) ? v + up : v; }
+// The used price before the raise: from 1-chome (lowered by cut), else the last stored base scaled with the new price. Never compounds.
+function icUsedBase_(r, lowUsed, baseUsed, baseNew, newP) {
+  if (r.used > 0) return lowUsed;
+  return (baseUsed > 0 && r.new > 0 && baseNew > 0) ? icRound100_(baseUsed * newP / baseNew) : (baseUsed || '');
 }
 function icLower_(v, cut) { return (v > 0 && cut > 0) ? Math.max(v - cut, IC_CUT_MIN) : v; }
 
@@ -138,7 +147,7 @@ function autoPrices() {
   }
   const cat = icCatalogue_(got.items);
   const master = masterTab_(); const mv = master.getDataRange().getValues();
-  const prev = {}; priceTab_().getDataRange().getValues().slice(1).forEach(function (r) { prev[r[0]] = [Number(r[2]) || 0, Number(r[3]) || 0]; });
+  const prev = {}; priceTab_().getDataRange().getValues().slice(1).forEach(function (r) { prev[r[0]] = [Number(r[2]) || 0, Number(r[3]) || 0, Number(r[9]) || 0]; });
   const ok = function (o, n) { if (o <= 0 || n <= 0) return true; const q = n / o; return q >= 0.4 && q <= 2.5; };
   const rows = [], skipped = [], changes = [], stamp = now_();
   for (let i = 1; i < mv.length; i++) {
@@ -148,14 +157,16 @@ function autoPrices() {
     if (!r && cat.theirs[icNorm_(name)]) { r = cat.theirs[icNorm_(name)]; how = '名称'; }
     if (!r) { const codes = icCodes_(name); for (let c = 0; c < codes.length; c++) { const cand = cat.byCode[codes[c]]; if (cand && cand !== 'AMBIG' && icSame_(name, cand.title)) { r = cand; how = '型番'; break; } } }
     if (!r || (r.new <= 0 && r.used <= 0)) continue;
-    const cut = icCut_(mv[i][2], name), lowNew = icLower_(r.new, cut), lowUsed = icLower_(r.used, cut);
+    const cut = icCut_(mv[i][2], name), up = icUp_(mv[i][2]), pv = prev[rjp];
+    const baseNew = pv && pv[0] > 0 ? pv[0] : oldNew, baseUsed = pv ? (pv[2] > 0 ? pv[2] : pv[1]) : oldUsed;   // what we stored last time (without the raise)
+    const lowNew = icLower_(r.new, cut), lowUsed = icLower_(r.used, cut);
     const bad = [];   // the check accepts a move to 1-chome's price or to our lowered price (the first run after a change still compares with the old, unlowered price)
     if (r.new > 0 && !ok(oldNew, lowNew) && !ok(oldNew, r.new)) bad.push('新品 ' + oldNew + '→' + lowNew);
     if (r.used > 0 && oldUsed > 0 && !ok(oldUsed, lowUsed) && !ok(oldUsed, r.used)) bad.push('中古 ' + oldUsed + '→' + lowUsed);
     if (bad.length) { skipped.push(rjp + ' ' + name.slice(0, 30) + ' ' + bad.join(', ')); continue; }
     const newP = r.new > 0 ? lowNew : oldNew;
-    const usedP = r.used > 0 ? lowUsed : (oldUsed > 0 && r.new > 0 && oldNew > 0 ? icRound100_(oldUsed * newP / oldNew) : (oldUsed || ''));
-    rows.push([rjp, name, newP, usedP, r.opened ? icLower_(r.opened, cut) : '', JSON.stringify(r.colors), r.title, how, stamp]);
+    const usedBase = icUsedBase_(r, lowUsed, baseUsed, baseNew, newP), usedP = usedBase === '' ? '' : icRaise_(usedBase, up);
+    rows.push([rjp, name, newP, usedP, r.opened ? icLower_(r.opened, cut) : '', JSON.stringify(r.colors), r.title, how, stamp, usedBase]);
     const before = prev[rjp] || [oldNew, oldUsed];
     if (newP !== before[0] || (usedP !== '' && usedP !== before[1])) changes.push({ rjp: rjp, name: name, from: before[0], to: newP });
     master.getRange(i + 1, 5, 1, 2).setValues([[newP, usedP]]);   // the bots' listed price follows
