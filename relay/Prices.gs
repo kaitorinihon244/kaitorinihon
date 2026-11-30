@@ -17,15 +17,15 @@ const IC_OPEN = /開封済|開封品|開封未使用|開封新品/;
 
 /* Our buying price is always lower than 1-chome's, by a fixed amount per product type (applied on every update):
    Android phones ¥3,000, iPads ¥2,000, Apple Watches ¥2,000, iPhone Duo ¥2,000. All other iPhones and everything else stay equal to 1-chome.
-   The type comes from the カテゴリー column of the 商品マスタ tab. Change the amounts here. */
-const IC_ANDROID_CATS = ['SIMフリースマホ', 'AU・UQ', 'SoftBank・Y!mobile', 'Docomo', '格安SIMキャリア', '楽天モバイル'];
+   The type comes from the 3rd column of the 商品マスタ tab, which holds the site's tab id (iphone / phone / google / samsung / tablet ...). Change the amounts here. */
+const IC_ANDROID_TABS = ['phone', 'google', 'samsung'];
 const IC_CUT_ANDROID = 3000, IC_CUT_IPAD = 2000, IC_CUT_WATCH = 2000, IC_CUT_DUO = 2000, IC_CUT_MIN = 100;
-function icCut_(cat, name) {
-  cat = String(cat || ''); name = String(name || '');
-  if (IC_ANDROID_CATS.indexOf(cat) >= 0 && !/iphone|ipad|apple/i.test(name)) return IC_CUT_ANDROID;
-  if (cat === 'iPad・アクセサリ' && /ipad/i.test(name)) return IC_CUT_IPAD;
-  if (cat === 'スマートウォッチ' && /apple\s*watch/i.test(name)) return IC_CUT_WATCH;
-  if (cat === 'iPhone' && /iphone\s*duo/i.test(name)) return IC_CUT_DUO;
+function icCut_(tab, name) {
+  tab = String(tab || ''); name = String(name || '');
+  if (IC_ANDROID_TABS.indexOf(tab) >= 0 && !/iphone|ipad|apple/i.test(name)) return IC_CUT_ANDROID;
+  if (tab === 'tablet' && /ipad/i.test(name)) return IC_CUT_IPAD;
+  if (tab === 'tablet' && /apple\s*watch/i.test(name)) return IC_CUT_WATCH;
+  if (tab === 'iphone' && /iphone\s*duo/i.test(name)) return IC_CUT_DUO;
   return 0;
 }
 function icLower_(v, cut) { return (v > 0 && cut > 0) ? Math.max(v - cut, IC_CUT_MIN) : v; }
