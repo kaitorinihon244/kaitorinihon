@@ -3020,7 +3020,10 @@ function sellOf(v,p){ const S=site.sell||{}; const pct=has(p&&p.sellPct)?+p.sell
 /* p.sell = {new, opened, used}: fixed selling prices per condition; they win over the markup */
 const fixedSell=(p,type)=>{ const f=p&&p.sell; return f&&has(f[type])&&+f[type]>0?+f[type]:null; };
 /* a fixed selling price belongs to the best option of its condition (the highest buying price); the other options (grades, colours) keep their buying-price ratio to it */
-function sellOpt(p,cond,price){ const fx=fixedSell(p,cond.type); if(!fx) return sellOf(price,p); const top=Math.max(...cond.options.map(o=>+o.price||0)), r=Math.max(1,+((site.sell||{}).round)||100); return top>0&&price<top?Math.ceil(fx*price/top/r)*r:fx; }
+function sellRaw(p,cond,price){ const fx=fixedSell(p,cond.type); if(!fx) return sellOf(price,p); const top=Math.max(...cond.options.map(o=>+o.price||0)), r=Math.max(1,+((site.sell||{}).round)||100); return cond.type=='used'&&top>0&&price<top?Math.ceil(fx*price/top/r)*r:fx; }
+/* a better condition never sells for less than a worse one: 開封未使用 is capped at the highest 新品 price, 中古 at the highest 開封未使用 (else 新品) price */
+function sellOpt(p,cond,price){ const v=sellRaw(p,cond,price); if(cond.type==='new') return v; const sp=specOf(p), top=t=>{ const c=sp.find(x=>x.type===t); return c?Math.max(0,...c.options.filter(o=>+o.price>0).map(o=>sellRaw(p,c,+o.price))):0; };
+  const cap=cond.type==='opened'?top('new'):(top('opened')||top('new')); return cap>0&&v>cap?cap:v; }
 const shownP=(v,p)=>SELL()&&+v>0?(fixedSell(p,'new')||sellOf(+v,p)):+v;
 /* spec with prices in the current mode — for display only */
 function specView(p){ if(consult(p)) return []; const sp=specOf(p); return SELL()?sp.map(c=>{ return {...c,options:c.options.map(o=>({...o,price:+o.price>0?sellOpt(p,c,+o.price):o.price}))}; }):sp; }
