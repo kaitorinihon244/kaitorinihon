@@ -45,7 +45,7 @@ async function prices(cat) {
 }
 async function prices_(cat) {
   try {
-    const r = await fetch(SB + 'web_buyback_prices?select=brand,model,category,storage,grade,price,updated_at&limit=5000', { headers: { apikey: KEY }, cf: { cacheTtl: 300, cacheEverything: true } });
+    const r = await fetch(SB + 'web_buyback_prices?select=brand,model,category,storage,grade,price,updated_at&limit=5000', { headers: { apikey: KEY }, cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(8000) });
     const rows = r.ok ? await r.json() : [];
     if (Array.isArray(rows) && rows.length > 20) {
       const by = {}; let newest = 0;
@@ -57,7 +57,7 @@ async function prices_(cat) {
   } catch (e) { /* fall through */ }
   try {
     if (cat.relay) {
-      const r = await fetch(cat.relay + '?prices=1', { redirect: 'follow', cf: { cacheTtl: 600, cacheEverything: true } });
+      const r = await fetch(cat.relay + '?prices=1', { redirect: 'follow', cf: { cacheTtl: 600, cacheEverything: true }, signal: AbortSignal.timeout(10000) });
       const o = await r.json();
       if (o && o.ok && o.items && Object.keys(o.items).length > 50) {
         const map = {}; for (const k in o.items) map[k] = [o.items[k][0], o.items[k][1]];
@@ -84,10 +84,12 @@ const modelMax = rows => Math.max(0, ...rows.map(r => Math.max(r.new || 0, r.use
 let STK = null, STKAT = 0;
 async function stock(env) {
   if (STK && Date.now() - STKAT < 180e3) return STK;
-  STK = await stock_(env); STKAT = Date.now(); return STK;
+  try { STK = await stock_(env); STKAT = Date.now(); }
+  catch (e) { if (!STK) throw e; STKAT = Date.now() - 120e3; }   // database slow or down: keep the last list, try again in a minute
+  return STK;
 }
 async function stock_(env) {
-  const r = await fetch(SB + 'web_products_for_sale?select=*&limit=5000', { headers: { apikey: KEY }, cf: { cacheTtl: 300, cacheEverything: true } });
+  const r = await fetch(SB + 'web_products_for_sale?select=*&limit=5000', { headers: { apikey: KEY }, cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error('stock ' + r.status);
   return (await r.json()).filter(p => Number(p.selling_price) >= MIN && Number(p.selling_price) <= MAX);
 }
@@ -553,15 +555,24 @@ export default {
     // paths that need a closing slash get one (301); the product page /shop/<no.> keeps its address without one
     if (/^\/(kaitori|shops|company|faq|contact|terms|privacy|cookie)(\/[a-z0-9-]+)*$/.test(path) && !path.endsWith('/') && !/\.[a-z0-9]+$/.test(path)) return Response.redirect(SITE + path + '/' + u.search, 301);
     const cache = caches.default, ck = new Request(SITE + path);
+    const sk = new Request(SITE + '/__stale' + path);   // last good copy of each page, kept 7 days, served if making the page fails
     const hit = await cache.match(ck); if (hit) return hit;
     try {
       const r = await route(path, env);
       if (r === undefined) return env.ASSETS.fetch(req);
       if (r === null) { const cat = await catalog(env); return notFound(cat); }
-      if (r.status === 200) ctx.waitUntil(cache.put(ck, r.clone()));
+      if (r.status === 200) {
+        ctx.waitUntil(cache.put(ck, r.clone()));
+        const h = new Headers(r.headers); h.set('cache-control', 'public, max-age=0, s-maxage=604800');
+        ctx.waitUntil(r.clone().arrayBuffer().then(b => cache.put(sk, new Response(b, { status: 200, headers: h }))));
+      }
       return r;
     } catch (e) {
       console.error(String(e && e.stack || e));
+      try {
+        const old = await cache.match(sk);
+        if (old) { const h = new Headers(old.headers); h.set('cache-control', 'public, max-age=0, s-maxage=60'); return new Response(old.body, { status: 200, headers: h }); }
+      } catch (e2) { /* ignore */ }
       try { const a = await env.ASSETS.fetch(req); if (a.status !== 404) return a; } catch (e2) { /* ignore */ }
       return new Response('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>ただいま混み合っています</title><p>時間をおいてもう一度お試しください。</p><p><a href="/">トップページ</a></p>', { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
     }
