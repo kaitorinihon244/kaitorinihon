@@ -1311,6 +1311,11 @@ html:not([data-mode="sell"]) .pm-l[data-m="buy"],html[data-mode="sell"] .pm-l[da
 html[data-mode="sell"] .pm-k{transform:translateX(100%);--c:var(--sell)}
 .pmode:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 @media (max-width:640px){.pmode{width:6.25rem;height:2rem;font-size:.75rem}.top .shell{gap:.625rem}}
+/* other languages: longer labels, so the switch grows to fit and the labels never overlap */
+html:not([lang="ja"]) .pmode{width:auto;min-width:7.25rem;grid-template-columns:1fr 1fr}
+html:not([lang="ja"]) .pm-l{padding:0 .625rem;white-space:nowrap;letter-spacing:0}
+html:not([lang="ja"]) .pm-k{width:calc(50% - .1875rem)}
+html[lang="bn"] .kyo-b,html[lang="si"] .kyo-b,html[lang="ne"] .kyo-b{white-space:nowrap;line-height:1.6}
 /* sell mode: green prices, sell-only messaging */
 html[data-mode="sell"] body{--price:var(--sell)}
 .sell-only{display:none}
@@ -1688,7 +1693,7 @@ img{max-width:100%}
       </ul>
     </nav>
     <div class="hright">
-      <div class="clock" aria-label="本日の相場 時刻"><span class="lbl">本日の相場</span><span class="t num" data-clock="t">14:39</span><span class="sep">•</span><span data-clock="d">2026年11月29日</span><i class="live" aria-hidden="true"></i></div>
+      <div class="clock" aria-label="本日の相場 時刻"><span class="lbl">本日の相場</span><span class="t num" data-clock="t">18:39</span><span class="sep">•</span><span data-clock="d">2026年12月1日</span><i class="live" aria-hidden="true"></i></div>
       <button class="ibtn" id="favBtn" aria-label="お気に入りを表示"><svg class="ic" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3 1.7-1.8 3.2-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg><span class="badge" id="favCount" hidden>0</span></button>
       <button class="ibtn" id="cartBtn" aria-label="査定カートを開く"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11l2-8H6.3"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span class="badge" id="cartCount">0</span></button>
       <button class="login" id="loginBtn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg><span id="loginLbl">会員登録・ログイン</span><span class="login-short" id="loginShort">ログイン</span></button>
@@ -1707,7 +1712,7 @@ img{max-width:100%}
   <div class="shell hgrid">
     <div class="hleft">
       <h1 class="hseo" data-reveal data-gate data-y="10" data-d="150">iPhone・スマホ買取｜池袋・新宿・新大久保・鶴見の買取日本</h1>
-      <div class="eyebrow" data-reveal data-gate data-y="10" data-d="200"><span data-t="texts.heroEyebrow">東京相場・毎朝更新</span> <span class="datechip num" data-t="texts.updated">2026/11/29 14:39</span></div>
+      <div class="eyebrow" data-reveal data-gate data-y="10" data-d="200"><span data-t="texts.heroEyebrow">東京相場・毎朝更新</span> <span class="datechip num" data-t="texts.updated">2026/12/01 18:39</span></div>
       <p class="h1" role="doc-subtitle" data-lines data-gate data-d="250" data-stagger="120"><span class="ln"><span data-t="texts.h1a" data-hl>スマホも、ゲームも、</span></span><span class="ln"><span data-t="texts.h1b" data-hl>お酒も。</span></span><span class="ln"><span data-t="texts.h1c" data-hl>いまが、<em>買取日本</em>。</span></span></p>
       <p class="lead" data-reveal data-gate data-d="550" data-t="texts.lead">毎朝更新する東京相場で、店舗・オフィスへのお持ち込みならその場で現金即払い。郵送なら全国どこからでも同じ価格で買い取ります。</p>
       <div class="rating" data-reveal data-gate data-d="650" hidden><span class="stars" id="stars"></span><b class="num" data-t="texts.ratingScore"></b><span data-t="texts.ratingText"></span></div>
@@ -1772,7 +1777,7 @@ img{max-width:100%}
   <div class="shell">
     <div class="sechead">
       <div><span class="eyebrow bordered" data-reveal data-t="texts.pricesEyebrow">買取価格表</span><h2 class="h2" data-lines data-d="120"><span class="ln"><span data-t="texts.pricesTitle" data-hl>本日の強化買取</span></span></h2></div>
-      <span class="upd num">更新日 <span data-t="texts.updated">2026/11/29 14:39</span></span>
+      <span class="upd num">更新日 <span data-t="texts.updated">2026/12/01 18:39</span></span>
     </div>
     <div class="shop">
       <aside class="side">
@@ -1807,9 +1812,9 @@ img{max-width:100%}
 </section>
 
 <!-- ============ TODAY'S PRICES (server HTML) ============ -->
-<section class="shell seo-sec" id="seoTop"><!--seo:top--><div class="seo-top"><h2>本日のiPhone買取価格ランキング（2026年11月29日 14:39更新）</h2>
+<section class="shell seo-sec" id="seoTop"><!--seo:top--><div class="seo-top"><h2>本日のiPhone買取価格ランキング（2026年12月1日 18:39更新）</h2>
 <p class="seo-note">買取日本の買取価格の上位10機種です。新品・未使用と中古の上限価格を2時間ごとに自動更新しています（日本時間）。</p>
-<div class="seo-tw"><table><thead><tr><th>機種</th><th>新品・未使用 上限</th><th>中古 上限</th></tr></thead><tbody><tr><td><a href="/kaitori/iphone/iphone-duo/">iPhone Duo</a></td><td class="p">¥550,000</td><td class="p u">¥464,700</td></tr><tr><td><a href="/kaitori/iphone/iphone-18-pro-max/">iPhone 18 Pro Max</a></td><td class="p">¥390,000</td><td class="p u">¥290,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-18-pro/">iPhone 18 Pro</a></td><td class="p">¥375,000</td><td class="p u">¥260,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-17-pro-max/">iPhone 17 Pro Max</a></td><td class="p">¥270,000</td><td class="p u">¥223,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-16-pro-max/">iPhone 16 Pro Max</a></td><td class="p">¥220,000</td><td class="p u">¥150,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-17-pro/">iPhone 17 Pro</a></td><td class="p">¥205,000</td><td class="p u">¥180,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-16-pro/">iPhone 16 Pro</a></td><td class="p">¥185,000</td><td class="p u">¥136,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-15-pro-max/">iPhone 15 Pro Max</a></td><td class="p">¥169,000</td><td class="p u">¥120,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-15-pro/">iPhone 15 Pro</a></td><td class="p">¥158,000</td><td class="p u">¥103,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-17/">iPhone 17</a></td><td class="p">¥152,000</td><td class="p u">¥127,000</td></tr></tbody></table></div>
+<div class="seo-tw"><table><thead><tr><th>機種</th><th>新品・未使用 上限</th><th>中古 上限</th></tr></thead><tbody><tr><td><a href="/kaitori/iphone/iphone-duo/">iPhone Duo</a></td><td class="p">¥548,000</td><td class="p u">¥465,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-18-pro-max/">iPhone 18 Pro Max</a></td><td class="p">¥388,000</td><td class="p u">¥290,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-18-pro/">iPhone 18 Pro</a></td><td class="p">¥373,000</td><td class="p u">¥260,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-17-pro-max/">iPhone 17 Pro Max</a></td><td class="p">¥270,000</td><td class="p u">¥225,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-16-pro-max/">iPhone 16 Pro Max</a></td><td class="p">¥220,000</td><td class="p u">¥152,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-17-pro/">iPhone 17 Pro</a></td><td class="p">¥205,000</td><td class="p u">¥182,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-16-pro/">iPhone 16 Pro</a></td><td class="p">¥185,000</td><td class="p u">¥138,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-15-pro-max/">iPhone 15 Pro Max</a></td><td class="p">¥169,000</td><td class="p u">¥122,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-15-pro/">iPhone 15 Pro</a></td><td class="p">¥158,000</td><td class="p u">¥105,000</td></tr><tr><td><a href="/kaitori/iphone/iphone-17/">iPhone 17</a></td><td class="p">¥152,000</td><td class="p u">¥129,000</td></tr></tbody></table></div>
 <p class="seo-note">※上限価格。状態・付属品により変動します。</p><p class="seo-note seo-links"><a href="/kaitori/">買取価格一覧</a><a href="/kaitori/iphone/">iPhone買取価格一覧</a></p></div><!--/seo:top--></section>
 
 <!-- ============ CAMPAIGNS ============ -->
@@ -1936,7 +1941,7 @@ img{max-width:100%}
 <div class="nav" id="nav" role="dialog" aria-modal="true" aria-label="メニュー" hidden>
   <div class="shell nav-top"><span class="nb"><svg class="ltag" data-logo-svg viewBox="5 5 40 38" aria-hidden="true" focusable="false"><path fill="var(--tag-fg)" d="M6 9a3 3 0 0 1 3-3h16.2a4 4 0 0 1 2.83 1.17l14.8 14.8a4 4 0 0 1 0 5.66L29.63 40.83a4 4 0 0 1-5.66 0L7.17 24.03A4 4 0 0 1 6 21.2Z"/><circle fill="var(--tag-dot)" cx="15.6" cy="15.6" r="3.9"/><path fill="var(--tag-cut)" transform="translate(22.095 34.949) scale(0.021163)" d="M216,0L216,-166 41,-166 41,-250 216,-250 216,-311 41,-311 41,-396 177,-396 12,-726 195,-726 249,-580C258.333312988281,-555.333312988281 267.5,-530.333312988281 276.5,-505 285.5,-479.666656494141 295,-454.666656494141 305,-430L309,-430C318.333312988281,-455.333312988281 327.666656494141,-480.499969482422 337,-505.5 346.333312988281,-530.5 355.666656494141,-555.333312988281 365,-580L418,-726 597,-726 431,-396 568,-396 568,-311 393,-311 393,-250 568,-250 568,-166 393,-166 393,0z"/></svg><span data-t="texts.brand" data-no-i18n>買取日本</span></span><button class="closebtn" id="navClose"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l16 16M20 4 4 20"/></svg>閉じる</button></div>
   <nav class="shell nav-mid" aria-label="メニュー"><ul id="navList"><li><a href="/kaitori/" data-nav="prices"><span class="ni">01</span><span class="nl">買取価格</span></a></li><li><a href="/kaitori/flow/" data-nav="flow"><span class="ni">03</span><span class="nl">買取の流れ</span></a></li><li><a href="/faq/" data-nav="faq"><span class="ni">04</span><span class="nl">よくあるご質問</span></a></li><li><a href="/shops/" data-nav="stores"><span class="ni">05</span><span class="nl">店舗一覧</span></a></li><li><a href="/contact/" data-nav="#modal"><span class="ni">08</span><span class="nl">お問い合わせ</span></a></li></ul></nav>
-  <div class="shell nav-bot"><span>本日の相場 — <span class="num" data-clock="t">14:39</span></span><div class="sns-icons" data-sns-icons></div><button id="navCta">無料で査定する →</button></div>
+  <div class="shell nav-bot"><span>本日の相場 — <span class="num" data-clock="t">18:39</span></span><div class="sns-icons" data-sns-icons></div><button id="navCta">無料で査定する →</button></div>
 </div>
 
 <!-- ============ CART ============ -->

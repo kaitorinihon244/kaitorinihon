@@ -1300,6 +1300,11 @@ html:not([data-mode="sell"]) .pm-l[data-m="buy"],html[data-mode="sell"] .pm-l[da
 html[data-mode="sell"] .pm-k{transform:translateX(100%);--c:var(--sell)}
 .pmode:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 @media (max-width:640px){.pmode{width:6.25rem;height:2rem;font-size:.75rem}.top .shell{gap:.625rem}}
+/* other languages: longer labels, so the switch grows to fit and the labels never overlap */
+html:not([lang="ja"]) .pmode{width:auto;min-width:7.25rem;grid-template-columns:1fr 1fr}
+html:not([lang="ja"]) .pm-l{padding:0 .625rem;white-space:nowrap;letter-spacing:0}
+html:not([lang="ja"]) .pm-k{width:calc(50% - .1875rem)}
+html[lang="bn"] .kyo-b,html[lang="si"] .kyo-b,html[lang="ne"] .kyo-b{white-space:nowrap;line-height:1.6}
 /* sell mode: green prices, sell-only messaging */
 html[data-mode="sell"] body{--price:var(--sell)}
 .sell-only{display:none}
