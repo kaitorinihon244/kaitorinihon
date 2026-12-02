@@ -169,6 +169,11 @@ async function home(env) {
     .replace(/(<span class="t num" data-clock="t">)[^<]*/, (m, a) => a + jaTime(now))
     .replace(/(<span class="num" data-clock="t">)[^<]*/, (m, a) => a + jaTime(now))
     .replace(/(data-t="texts\.updated">)[^<]*/g, (m, a) => a + `${iso(px.at).replace(/-/g, '/')} ${jaTime(px.at)}`);
+  // footer: each store name links to its store page, plus area links ("池袋のiPhone買取" …) for local search
+  html = html.replace(/<!--seo:foot-->[\s\S]*?<!--\/seo:foot-->/, foot => {
+    cat.stores.forEach(st => { foot = foot.replace(`<b>${esc(st.name)}</b>`, `<b><a href="/shops/${st.slug}/">${esc(st.name)}</a></b>`); });
+    return foot.replace('<!--/seo:foot-->', `<p class="seo-note seo-links">${cat.stores.map(st => `<a href="/shops/${st.slug}/">${esc(st.area)}のiPhone買取</a>`).join('')}</p><!--/seo:foot-->`);
+  });
   const h = new Headers(r.headers); h.delete('content-length'); h.set('cache-control', `public, max-age=0, s-maxage=300`);
   return new Response(html, { status: 200, headers: h });
 }
@@ -552,6 +557,11 @@ export default {
     { const pm = /^\/print\/([A-Za-z0-9_-]{16,100})(\/test)?\/?$/.exec(path);
       if (pm) { try { return await printEndpoint(req, env, pm[1], !!pm[2]); } catch (e) { console.error(String(e && e.stack || e)); return new Response('error', { status: 502, headers: { 'cache-control': 'no-store' } }); } } }
     if (req.method !== 'GET' && req.method !== 'HEAD') return env.ASSETS.fetch(req);
+    // pages of an old, unrelated site that used this domain: tell Google they are gone for good (410) so they leave the index faster
+    if (path === '/index.php' || /^\/product\/[0-9]+\.html?$/.test(path) || /^\/(lite|sustainability|kokuyo)\/?$/.test(path)) {
+      return new Response('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>このページはありません｜買取日本</title><p>このページは削除されました。</p><p><a href="/">買取日本 トップページ</a> ・ <a href="/kaitori/">買取価格一覧</a></p>', { status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'public, max-age=86400' } });
+    }
+    if (path === '/faqs' || path === '/faqs/') return Response.redirect(SITE + '/faq/', 301);
     // paths that need a closing slash get one (301); the product page /shop/<no.> keeps its address without one
     if (/^\/(kaitori|shops|company|faq|contact|terms|privacy|cookie)(\/[a-z0-9-]+)*$/.test(path) && !path.endsWith('/') && !/\.[a-z0-9]+$/.test(path)) return Response.redirect(SITE + path + '/' + u.search, 301);
     const cache = caches.default, ck = new Request(SITE + path);
