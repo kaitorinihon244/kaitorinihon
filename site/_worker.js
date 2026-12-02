@@ -172,7 +172,7 @@ async function home(env) {
   // footer: each store name links to its store page, plus area links ("池袋のiPhone買取" …) for local search
   html = html.replace(/<!--seo:foot-->[\s\S]*?<!--\/seo:foot-->/, foot => {
     cat.stores.forEach(st => { foot = foot.replace(`<b>${esc(st.name)}</b>`, `<b><a href="/shops/${st.slug}/">${esc(st.name)}</a></b>`); });
-    return foot.replace('<!--/seo:foot-->', `<p class="seo-note seo-links">${cat.stores.map(st => `<a href="/shops/${st.slug}/">${esc(st.area)}のiPhone買取</a>`).join('')}</p><!--/seo:foot-->`);
+    return foot.replace('<!--/seo:foot-->', `<nav aria-label="エリア別のiPhone買取">${cat.stores.map(st => `<a href="/shops/${st.slug}/">${esc(st.area)}のiPhone買取</a>`).join('')}</nav><!--/seo:foot-->`);
   });
   const h = new Headers(r.headers); h.delete('content-length'); h.set('cache-control', `public, max-age=0, s-maxage=300`);
   return new Response(html, { status: 200, headers: h });
