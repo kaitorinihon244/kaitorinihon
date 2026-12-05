@@ -378,6 +378,7 @@ html[data-mode="sell"] .signin-opt button{background:var(--sell);color:#06281b}
 .card h3{font-size:.8125rem;font-weight:700;line-height:1.5;min-height:4.5em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .jan{font-size:.6875rem;color:var(--muted)}
 .memo{font-size:.6875rem;color:var(--muted);min-height:1.6em}
+.memo.spec{font-size:.75rem;font-weight:700;color:var(--ink)}
 .memo em{font-style:normal;color:var(--price)}
 .carrier-sel{display:flex;align-items:center;gap:.5rem;font-size:.6875rem;font-weight:700;color:var(--muted)}
 .carrier-sel select{flex:1;min-width:0;border:1px solid var(--line);border-radius:.5rem;padding:.375rem .5rem;font-size:.75rem;font-weight:700;background:var(--brand-tint);color:var(--foreground);cursor:pointer}
@@ -3162,7 +3163,7 @@ function cardHTML(p,i){
   return `<article class="card" data-id="${p.id}" style="animation-delay:${i*40}ms">${p.kyo&&!SELL()?'<span class="kyo-b">強化</span>':''}${SELL()?(sbState==='load'?'':hasStock(p)?`<span class="instock">在庫あり${inStock.length>1?' '+inStock.length+'点':''}</span>`:(sbState==="load"?"":`<span class="instock out">${waitTxt(p)}</span>`)):''}
    <button class="fav" aria-pressed="${favs.has(p.id)}" aria-label="お気に入り">${favs.has(p.id)?ICON.heart:ICON.heartO}</button>
    <button class="cimg" data-pd aria-label="${esc(p.n)}の詳細"><span class="art pic">${pic(p.img,p.a,p.n)}</span><span class="share">${ICON.share}</span></button>
-   <h3><button class="pname" data-pd>${esc(p.n)}</button></h3><div class="jan">${esc(p.rjp||'—')}</div><div class="memo">${hl(p.memo||'')}</div>
+   <h3><button class="pname" data-pd>${esc(p.n)}</button></h3><div class="jan">${esc(p.rjp||'—')}</div><div class="memo${/RAM /.test(p.memo||'')?' spec':''}">${hl(p.memo||'')}</div>
    <div class="psum">${(inStock.length&&sbState==='ok'?stockPsum(inStock):'')+(sp.length?sp.map(psumRow).join(''):(inStock.length&&sbState==='ok'?'':consult(p)?`<p class="nopt ask">${CONSULT_TXT}</p>`:'<p class="nopt">価格はお問い合わせください</p>'))}</div>
    <button class="open" data-pd>${SELL()?'詳細・購入':'詳細・カートに追加'}</button></article>`;
 }
