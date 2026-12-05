@@ -139,3 +139,43 @@ function installNewsTrigger() {
   ScriptApp.newTrigger('youtubeSync').timeBased().everyMinutes(30).create();
   console.log('YouTube sync every 30 minutes: added ' + youtubeSync());
 }
+
+/* ---------- Instagram: new posts are added by themselves (Instagram API, needs the Script property IG_TOKEN) ---------- */
+const IG_API = 'https://graph.instagram.com';
+function igWarn_(msg) {   // at most one warning a day
+  if (prop_('IG_WARN') === today_()) return;
+  props_().setProperty('IG_WARN', today_());
+  tgSend_('⚠️ Instagramの自動取得でエラー: ' + msg + '\nトークンの期限切れの可能性があります（SETUP.mdを参照）。');
+}
+/** every 30 minutes (installInstagramTrigger): posts from the last 14 days that are not in the tab yet are added to the news */
+function instagramSync() {
+  const tok = prop_('IG_TOKEN'); if (!tok) { console.log('IG_TOKEN is not set'); return 0; }
+  const r = UrlFetchApp.fetch(IG_API + '/me/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=10&access_token=' + encodeURIComponent(tok), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) { igWarn_(r.getResponseCode() + ' ' + r.getContentText().slice(0, 150)); return 0; }
+  const list = (JSON.parse(r.getContentText()).data || []), tab = snsTab_(), have = {};
+  tab.getDataRange().getValues().slice(1).forEach(function (x) { have[String(x[2])] = 1; });
+  const rows = [];
+  list.forEach(function (m) {
+    const t = new Date(m.timestamp), link = String(m.permalink || '');
+    if (!link || have[link] || Date.now() - t.getTime() > 14 * 86400000) return;
+    const cap = String(m.caption || '').trim(), first = cap.split(String.fromCharCode(10))[0];
+    const img = snsSaveImage_(m.media_type === 'VIDEO' ? (m.thumbnail_url || '') : (m.media_url || ''), 'ig-' + m.id);
+    rows.push([Utilities.formatDate(t, 'Asia/Tokyo', 'yyyy/MM/dd'), 'instagram', link, snsOneLine_(first || 'Instagramの新着投稿', 60), snsOneLine_(cap.split(String.fromCharCode(10)).slice(1).join(' '), 300), img]);
+  });
+  rows.reverse().forEach(function (row) { tab.appendRow(row); });
+  if (rows.length) { CacheService.getScriptCache().remove('news'); tgSend_('📷 Instagramの新着投稿をニュースに追加しました（' + rows.length + '件）\n' + rows.map(function (x) { return x[3]; }).join(String.fromCharCode(10))); }
+  return rows.length;
+}
+/** the token lasts 60 days; every refresh makes it last 60 days again (needs a token that is at least a day old) */
+function instagramRefreshToken() {
+  const tok = prop_('IG_TOKEN'); if (!tok) return;
+  const r = UrlFetchApp.fetch(IG_API + '/refresh_access_token?grant_type=ig_refresh_token&access_token=' + encodeURIComponent(tok), { muteHttpExceptions: true });
+  if (r.getResponseCode() === 200) { const n = JSON.parse(r.getContentText()).access_token; if (n) props_().setProperty('IG_TOKEN', n); } else igWarn_('refresh ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 150));
+}
+/** run once from the editor after IG_TOKEN is saved in Project Settings > Script properties */
+function installInstagramTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (['instagramSync', 'instagramRefreshToken'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('instagramSync').timeBased().everyMinutes(30).create();
+  ScriptApp.newTrigger('instagramRefreshToken').timeBased().everyDays(7).create();
+  console.log('Instagram sync every 30 minutes: added ' + instagramSync());
+}
