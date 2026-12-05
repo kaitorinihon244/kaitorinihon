@@ -325,7 +325,10 @@ function handleCommand_(text, chat) {
     return tgSend_('登録キーが違います。', chat);
   }
   if (chats_().indexOf(chat) < 0) return tgSend_('このチャットは未登録です。管理者は /register 登録キー を送ってください。', chat);
+  if (!cmd) { const sn = snsFromText_(text); if (sn) return tgSend_(sn, chat); }   // a pasted Instagram / TikTok / X / YouTube link goes to the news (News.gs)
   switch (cmd) {
+    case 'sns': return tgSend_(snsList_(), chat);
+    case 'snsdel': return tgSend_(snsDelete_(arg), chat);
     case 'start': case 'help': return tgSend_(helpText_(), chat);
     case 'orders': return tgSend_(ordersText_(), chat);
     case 'order': return tgSend_(orderDetail_(arg), chat);
@@ -359,6 +362,9 @@ function helpText_() {
     '/sold 在庫ID [販売価格] — 販売済みにする',
     '/stock [検索語] — 在庫一覧（例: /stock iPhone 15）',
     '/del 在庫ID — 間違えて登録した在庫を削除',
+    '【SNS投稿をニュースに載せる】',
+    '投稿のリンク（Instagram / TikTok / X / YouTube）をそのまま送る',
+    '/sns — 最近の投稿の一覧　/snsdel 番号 — ニュースから削除',
     '【その他】',
     '/summary — 今日のまとめ'].join('\n');
 }

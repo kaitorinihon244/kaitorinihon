@@ -2724,6 +2724,13 @@ function renderNewsGrid(){
   $('#nMoreWrap').hidden=list.length<=nShow;
 }
 $('#nMore').onclick=()=>{ nShow+=6; renderNewsGrid(); };
+/* posts sent to the Telegram bot (Instagram / TikTok / X / YouTube links) come from the relay (?news=1) and are shown with the news */
+function loadSnsNews(){ const relay=rqRelay(); if(!relay) return;
+  fetch(relay+'?news=1').then(r=>r.json()).then(o=>{ if(!o||!o.ok||!Array.isArray(o.items)) return;
+    const keep=site.news.filter(n=>!n.auto), have=new Set(keep.map(n=>n.link).filter(Boolean));
+    const add=o.items.filter(n=>safeUrl(n.link)&&NPLAT[n.platform]&&!have.has(n.link)).map(n=>({date:String(n.date||''),type:'sns',platform:n.platform,title:String(n.title||''),text:String(n.text||''),link:n.link,linkLabel:'',img:/^https:[/][/](drive[.]google[.]com|i[.]ytimg[.]com)[/]/.test(n.img||'')?n.img:'',auto:1}));
+    site.news=keep.concat(add); renderNews(); }).catch(()=>{}); }
+setTimeout(loadSnsNews,1500); setInterval(()=>{ if(!document.hidden) loadSnsNews(); },600000);
 const ndm=$('#ndm'); let ndOpen=false;
 function mapUrl(addr){ return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(String(addr||'').trim()); }
 function openND(i){ const n=site.news[i]; if(!n) return; lastFocus=document.activeElement; const url=safeUrl(n.link);

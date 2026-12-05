@@ -97,6 +97,7 @@ function doPost(e) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.stock === '1') return stockJson_();                          // site 販売 mode → Bot.gs
+  if (p.news === '1') return newsJson_();                            // SNS posts shown in the site's news → News.gs
   if (p.prices === '1') return pricesJson_();                        // automatic buying prices → Prices.gs
   if (p.print) return json_(printApi_(p));                           // receipt printer queue → Bot.gs (needs the secret PRINT_KEY)
   if (!p.receipt) return HtmlService.createHtmlOutput('<p>受付リレーは動作しています。</p>');
