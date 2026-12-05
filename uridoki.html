@@ -340,6 +340,8 @@ html[data-mode="sell"] .signin-opt button{background:var(--sell);color:#06281b}
 .toolbar{display:flex;justify-content:flex-end;align-items:center;gap:.75rem;margin:.875rem 0;flex-wrap:wrap}
 .fmsg{margin-right:auto;font-size:.8125rem;color:var(--muted);display:flex;gap:.5rem;align-items:center}
 .fmsg button{background:var(--band);border-radius:9999px;padding:.125rem .625rem;font-size:.75rem}
+.sortsel{margin-right:auto;display:flex;align-items:center;gap:.4rem;font-size:.8125rem;color:var(--muted)}
+.sortsel select{font:inherit;color:var(--ink,inherit);background:var(--band);border:1px solid var(--line,transparent);border-radius:9999px;padding:.35rem .8rem;cursor:pointer}
 .views{display:flex;background:var(--band);border-radius:.5rem;padding:.1875rem}
 .views button{width:2rem;height:1.75rem;border-radius:.375rem;display:grid;place-items:center;color:var(--muted);font-size:.9375rem}
 .views button[aria-pressed="true"]{background:var(--brand);color:#fff}
@@ -1781,6 +1783,7 @@ img{max-width:100%}
         <div class="tabs" role="tablist" id="tabs" aria-label="買取強化カテゴリー"><span class="ind"></span></div>
         <div class="toolbar">
           <div class="fmsg" id="fmsg" hidden></div>
+          <label class="sortsel"><span>並び替え</span><select id="sortSel" aria-label="並び替え"><option value="">おすすめ順</option><option value="new">新しい順</option><option value="old">古い順</option><option value="hi">価格が高い順</option><option value="lo">価格が低い順</option></select></label>
           <div class="views">
             <button id="vList" aria-pressed="false" aria-label="リスト表示"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
             <button id="vGrid" aria-pressed="true" aria-label="グリッド表示"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button>
@@ -2986,7 +2989,7 @@ function segInd(seg){ const ind=$('.ind',seg); let first=true; const sp=makeSpri
 /* =========================================================
    Price list
    ========================================================= */
-let tab=null, q='', page=1, onlyFav=false; const PER=matchMedia('(max-width:767px)').matches?6:12;
+let tab=null, q='', page=1, onlyFav=false, sortMode=''; const PER=matchMedia('(max-width:767px)').matches?6:12;
 function pageList(cur,n){ const s=new Set([1,n,cur-1,cur,cur+1,cur-2,cur+2].filter(x=>x>=1&&x<=n)); const a=[...s].sort((x,y)=>x-y); const out=[]; a.forEach((x,i)=>{ if(i&&x-a[i-1]>1) out.push('…'); out.push(x); }); return out; } const state={};
 let favs=new Set(); try{ favs=new Set(JSON.parse(localStorage.getItem('kaitori-favs')||localStorage.getItem('uridoki-favs')||'[]')); }catch(e){}
 const saveFavs=()=>{ if(!consentAll()) return; try{ localStorage.setItem('kaitori-favs',JSON.stringify([...favs])); }catch(e){} };
@@ -3136,7 +3139,13 @@ function cardHTML(p,i){
    <div class="psum">${(inStock.length&&sbState==='ok'?stockPsum(inStock):'')+(sp.length?sp.map(psumRow).join(''):(inStock.length&&sbState==='ok'?'':consult(p)?`<p class="nopt ask">${CONSULT_TXT}</p>`:'<p class="nopt">価格はお問い合わせください</p>'))}</div>
    <button class="open" data-pd>${SELL()?'詳細・購入':'詳細・カートに追加'}</button></article>`;
 }
-function items(){ const qq=q.trim().toLowerCase(); return onlyFav?P().filter(p=>favs.has(p.id)):qq?P().filter(p=>(p.n+' '+p.rjp+' '+p.jan+' '+(p.cat||'')+' '+(p.memo||'')+' '+(p.carriers.length?offers(p).map(o=>o.label).join(' '):'')).toLowerCase().includes(qq)):P().filter(p=>p.t===tab); }
+function sortKey(p){ const v=specView(p).flatMap(c=>priced(c).map(o=>+o.price)); return v.length?Math.max(...v):null; }
+function sortItems(l){ if(!sortMode) return l; const a=l.map((p,i)=>({p,i}));
+  if(sortMode==='new') a.sort((x,y)=>String(y.p.rel||'').localeCompare(String(x.p.rel||''))||x.i-y.i); else if(sortMode==='old') a.sort((x,y)=>String(x.p.rel||'').localeCompare(String(y.p.rel||''))||y.i-x.i);
+  else { const d=sortMode==='hi'?-1:1; a.sort((x,y)=>{ const kx=sortKey(x.p), ky=sortKey(y.p); if(kx==null&&ky==null) return x.i-y.i; if(kx==null) return 1; if(ky==null) return -1; return (kx-ky)*d||x.i-y.i; }); }
+  return a.map(x=>x.p); }
+function items(){ return sortItems(items0()); }
+function items0(){ const qq=q.trim().toLowerCase(); return onlyFav?P().filter(p=>favs.has(p.id)):qq?P().filter(p=>(p.n+' '+p.rjp+' '+p.jan+' '+(p.cat||'')+' '+(p.memo||'')+' '+(p.carriers.length?offers(p).map(o=>o.label).join(' '):'')).toLowerCase().includes(qq)):P().filter(p=>p.t===tab); }
 function bindCard(card){ hover(card,card,{y:0},{y:-4},{tension:260,friction:22},v=>card.style.transform=v.y?`translateY(${v.y}px)`:''); }
 function render(animate=true){
   const grid=$('#grid');
@@ -3161,6 +3170,7 @@ $('#grid').addEventListener('click',e=>{
     if(on&&!reduced) for(let k=0;k<6;k++){ const d=document.createElement('i'); d.className='burst'; const ang=k/6*Math.PI*2; d.style.setProperty('--bx',Math.cos(ang)*14+'px'); d.style.setProperty('--by',Math.sin(ang)*14+'px'); b.appendChild(d); setTimeout(()=>d.remove(),420); }
     const fc=$('#favCount'); fc.hidden=!favs.size; fc.textContent=favs.size; if(onlyFav&&!on) render(); return; }
 });
+$('#sortSel').onchange=e=>{ sortMode=e.target.value; page=1; render(false); };
 $('#vGrid').onclick=()=>{ $('#grid').classList.remove('list'); $('#vGrid').setAttribute('aria-pressed',true); $('#vList').setAttribute('aria-pressed',false); };
 $('#vList').onclick=()=>{ $('#grid').classList.add('list'); $('#vList').setAttribute('aria-pressed',true); $('#vGrid').setAttribute('aria-pressed',false); };
 function search(term){ q=term; onlyFav=false; page=1; $('#q').value=term; render(); }
