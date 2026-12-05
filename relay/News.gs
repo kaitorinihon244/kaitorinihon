@@ -113,3 +113,29 @@ function newsJson_() {
   if (out.length < 90000) c.put('news', out, 300);
   return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
 }
+
+/* ---------- YouTube: new videos are added by themselves (public channel feed, no key needed) ---------- */
+const YT_CHANNEL = 'UCRWNjXZ9fgmllsKm0hanB3g';
+/** every 30 minutes (installNewsTrigger): videos from the last 14 days that are not in the tab yet are added to the news */
+function youtubeSync() {
+  const xml = snsGet_('https://www.youtube.com/feeds/videos.xml?channel_id=' + YT_CHANNEL);
+  if (!xml) { console.log('YouTube feed unavailable'); return 0; }
+  const tab = snsTab_(), have = {}; tab.getDataRange().getValues().slice(1).forEach(function (r) { have[String(r[2])] = 1; });
+  const added = [];
+  xml.split('<entry>').slice(1).forEach(function (e) {
+    const id = (/<yt:videoId>([^<]+)</.exec(e) || [])[1], title = snsDecode_((/<title>([^<]*)</.exec(e) || [])[1] || ''), pub = (/<published>([^<]+)</.exec(e) || [])[1];
+    if (!id || !pub) return;
+    const link = 'https://www.youtube.com/watch?v=' + id, t = new Date(pub);
+    if (have[link] || have['https://www.youtube.com/shorts/' + id] || Date.now() - t.getTime() > 14 * 86400000) return;
+    added.push([Utilities.formatDate(t, 'Asia/Tokyo', 'yyyy/MM/dd'), 'youtube', link, snsOneLine_(title, 60), '', 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg']);
+  });
+  added.reverse().forEach(function (row) { tab.appendRow(row); });
+  if (added.length) { CacheService.getScriptCache().remove('news'); tgSend_('📺 YouTubeの新着動画をニュースに追加しました（' + added.length + '件）\n' + added.map(function (r) { return r[3]; }).join('\n')); }
+  return added.length;
+}
+/** run once from the editor */
+function installNewsTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'youtubeSync') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('youtubeSync').timeBased().everyMinutes(30).create();
+  console.log('YouTube sync every 30 minutes: added ' + youtubeSync());
+}
