@@ -1,6 +1,7 @@
 /**
  * 買取日本 — automatic buying prices from 1-chome.com (same Apps Script project as Code.gs / Bot.gs)
  *
+ * MacBooks (商品マスタ category pc) are priced from Amemoba (amemoba.com) instead: their buying price + AM_PLUS yen (new and used).
  * autoPrices() runs every 2 hours (setupAutoPrices installs the timer). It downloads 1-chome's
  * price list, matches it to our products with the same rules as work/ichome-match.ps1 (JAN, then
  * normalised name, then model number with matching specs), and writes the result to the 買取価格 tab.
@@ -22,8 +23,8 @@ const IC_OPEN = /開封済|開封品|開封未使用|開封新品/;
 const IC_ANDROID_TABS = ['phone', 'google', 'samsung'];
 const IC_CUT_MIN = 100;
 /* The amounts are kept in the Script property PRICE_RULES (JSON) and changed with the price bot (/cut, /up). These are the defaults. */
-const IC_RULE_DEFAULTS = { android: 3000, ipad: 2000, watch: 2000, duo: 2000, air: 2000, pro: 2000, usediphone: 2000, usedmac: 2000 };
-const IC_RULE_LABELS = { android: 'Androidスマホ（1丁目より安く）', ipad: 'iPad（安く）', watch: 'Apple Watch（安く）', duo: 'iPhone Duo（安く）', air: 'iPhone Air（安く）', pro: 'iPhone 18 Pro/Pro Max 1TB・2TB（安く）', usediphone: 'iPhone 中古（高く）', usedmac: 'MacBook 中古（高く）' };
+const IC_RULE_DEFAULTS = { android: 3000, ipad: 2000, watch: 2000, duo: 2000, air: 2000, pro: 2000, usediphone: 2000, usedmac: 2000, amemoba: 1000 };
+const IC_RULE_LABELS = { android: 'Androidスマホ（1丁目より安く）', ipad: 'iPad（安く）', watch: 'Apple Watch（安く）', duo: 'iPhone Duo（安く）', air: 'iPhone Air（安く）', pro: 'iPhone 18 Pro/Pro Max 1TB・2TB（安く）', usediphone: 'iPhone 中古（高く）', usedmac: 'MacBook 中古（高く・アメモバ外）', amemoba: 'MacBook（アメモバの価格に加算）' };
 function icRules_() {
   let o = {}; try { o = JSON.parse(prop_('PRICE_RULES', '{}')) || {}; } catch (err) { o = {}; }
   const r = {}; Object.keys(IC_RULE_DEFAULTS).forEach(function (k) { const v = Number(o[k]); r[k] = (isFinite(v) && v >= 0 && o[k] !== '' && o[k] != null) ? v : IC_RULE_DEFAULTS[k]; });
@@ -146,6 +147,80 @@ function icDownload_() {
   return { items: items, requests: requests };
 }
 
+/* ---------- MacBooks: Amemoba (amemoba.com) buying prices ----------
+   Every MacBook is matched by Apple model number (the J/A codes in its name). AM_MAP lists the products whose name has no matching
+   number: RJP code → Amemoba model numbers. New price = Amemoba 新品買取価格 + rules.amemoba, used = Amemoba's best 中古買取価格 + rules.amemoba.
+   If the pages cannot be read or look different, the MacBooks fall back to the 1-chome rules and nothing is written from a partial download. */
+const AM_BASE = 'https://amemoba.com';
+const AM_SECTIONS = ['macbook-air', 'macbook-pro', 'macbook-neo', 'macbook'];
+const AM_MAP = {
+  'RJP-000983': 'MHFH4J MHFA4J MHFD4J MHFF4J',
+  'RJP-000984': 'MHFG4J MHFC4J MHFE4J MHFJ4J',
+  'RJP-000962': 'MDH74J MDHE4J MDHA4J MDHH4J',
+  'RJP-000982': 'MDH74J MDHE4J MDHA4J MDHH4J',
+  'RJP-000961': 'MDHF4J MDHJ4J MDHC4J MDH84J',
+  'RJP-000981': 'MDHF4J MDHJ4J MDHC4J MDH84J',
+  'RJP-000980': 'MDH94J MDHG4J MDHD4J MDHK4J',
+  'RJP-000965': 'MDV94J MDVH4J MDVD4J MDVQ4J',
+  'RJP-000964': 'MDVE4J MDVK4J MDVA4J MDVT4J',
+  'RJP-000963': 'MDVU4J MDVN4J MDVF4J MDVC4J',
+  'RJP-000969': 'MC6T4J MW123J MW0Y3J MW0W3J',
+  'RJP-000968': 'MW133J MC6U4J MW103J MW0X3J',
+  'RJP-000971': 'MW1L3J MW1G3J MW1J3J MC7A4J',
+  'RJP-000970': 'MW1H3J MW1M3J MW1K3J MC7C4J',
+  'RJP-000978': 'MRXV3J MRXT3J MRXN3J MRXQ3J',
+  'RJP-000977': 'MRXW3J MRXU3J MRXP3J MRXR3J',
+  'RJP-000976': 'MXCV3J MXCU3J MXCR3J MXCT3J',
+  'RJP-000975': 'MRYU3J MRYR3J MRYM3J MRYP3J',
+  'RJP-000974': 'MRYV3J MRYT3J MRYN3J MRYQ3J',
+  'RJP-000973': 'MXD43J MXD33J MXD13J MXD23J',
+  'RJP-000986': 'MLXY3J MLY33J MLXW3J MLY13J',
+  'RJP-001022': 'MXK62J',
+  'RJP-001025': 'MXK72J',
+  'RJP-001031': 'MVVK2J',
+  'RJP-001034': 'MUHQ2J',
+  'RJP-001035': 'MV912J',
+  'RJP-001036': 'MV922J'
+};
+function amFetch_(path) {
+  for (let t = 0; t < 3; t++) {
+    try { const r = UrlFetchApp.fetch(AM_BASE + path, { muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; KaitoriPriceCheck/1.0)' } }); if (r.getResponseCode() === 200) return r.getContentText(); } catch (err) { }
+    Utilities.sleep(3000 * (t + 1));
+  }
+  throw new Error('アメモバのページを取得できませんでした: ' + path);
+}
+function amDownload_() {
+  const pages = [];
+  AM_SECTIONS.forEach(function (sec) {
+    const html = amFetch_('/pc/mac/' + sec + '/'), rx = new RegExp('href="(/pc/mac/' + sec + '/[^/"]+/)"', 'g'); let m;
+    while ((m = rx.exec(html))) if (pages.indexOf(m[1]) < 0 && !/-(2015|2016)\/$/.test(m[1])) pages.push(m[1]);
+    Utilities.sleep(400);
+  });
+  const byCode = {}; let rows = 0;
+  pages.forEach(function (p) {
+    amFetch_(p).split('p-purchaseArchive__tableRow').slice(1).forEach(function (c) {
+      const nm = /p-purchaseArchive__termName">\s*([^<]*?)\s*</.exec(c); if (!nm) return;
+      const code = /([A-Z0-9]{4,7}J)\/A/.exec(nm[1]); if (!code) return;
+      const old = c.split('p-purchaseArchive__priceOld'), nw = /content="(\d+)"/.exec((old[0].split('p-purchaseArchive__priceNew')[1]) || ''), us = /content="(\d+)"/.exec(old[1] || '');
+      const n = nw ? Number(nw[1]) : 0, u = us ? Number(us[1]) : 0; rows++;
+      const h = byCode[code[1]] || (byCode[code[1]] = { new: 0, used: 0, title: nm[1] });
+      h.new = Math.max(h.new, n); h.used = Math.max(h.used, u);
+    });
+    Utilities.sleep(400);
+  });
+  if (rows < 100) throw new Error('アメモバの価格表の形式が変わったようです（' + rows + '行）');
+  return { byCode: byCode, rows: rows, pages: pages.length };
+}
+function amMatch_(rjp, name, am) {
+  const codes = AM_MAP[rjp] ? AM_MAP[rjp].split(' ') : (String(name).normalize('NFKC').toUpperCase().match(/[A-Z0-9]{4,7}J(?=\/A)/g) || []);
+  let best = null;
+  codes.forEach(function (c) {
+    const h = am.byCode[c]; if (!h) return;
+    if (!best) best = { new: h.new, used: h.used, title: h.title }; else { best.new = Math.max(best.new, h.new); best.used = Math.max(best.used, h.used); }
+  });
+  return best && (best.new > 0 || best.used > 0) ? best : null;
+}
+
 /** Runs every 2 hours. Safe to run by hand; does nothing while AUTO_PRICES is off. */
 function autoPrices() {
   if (prop_('AUTO_PRICES', 'on') === 'off') { console.log('AUTO_PRICES is off'); return { off: true }; }
@@ -155,12 +230,26 @@ function autoPrices() {
     return { error: String(err && err.message || err) };   // keep the last good prices; nothing is written from a partial download
   }
   const cat = icCatalogue_(got.items);
+  let am = null; try { am = amDownload_(); props_().deleteProperty('AM_ERROR'); } catch (err) { console.error(err); props_().setProperty('AM_ERROR', now_() + ' ' + err.message); }   // MacBooks fall back to the 1-chome rules
   const master = masterTab_(); const mv = master.getDataRange().getValues();
   const prev = {}; priceTab_().getDataRange().getValues().slice(1).forEach(function (r) { prev[r[0]] = [Number(r[2]) || 0, Number(r[3]) || 0, Number(r[9]) || 0]; });
   const ok = function (o, n) { if (o <= 0 || n <= 0) return true; const q = n / o; return q >= 0.4 && q <= 2.5; };
   const rows = [], skipped = [], changes = [], stamp = now_(), rules = icRules_();
   for (let i = 1; i < mv.length; i++) {
     const rjp = mv[i][0], name = String(mv[i][1]), jan = String(mv[i][3] || ''), oldNew = Number(mv[i][4]) || 0, oldUsed = Number(mv[i][5]) || 0;
+    const amHit = (am && String(mv[i][2]) === 'pc') ? amMatch_(rjp, name, am) : null;
+    if (amHit) {   // MacBook: Amemoba's price + rules.amemoba
+      const pvA = prev[rjp], plus = rules.amemoba;
+      const hasNew = oldNew > 0 || (pvA && pvA[0] > 0) || !(oldUsed > 0);   // used-only models (older Intel Macs) stay used-only
+      const newA = hasNew ? (amHit.new > 0 ? amHit.new + plus : oldNew) : 0;
+      const baseA = amHit.used > 0 ? amHit.used : '', usedA = baseA === '' ? (oldUsed > 0 ? oldUsed : '') : baseA + plus;
+      if ((newA > 0 && oldNew > 0 && !ok(oldNew, newA)) || (usedA !== '' && oldUsed > 0 && !ok(oldUsed, usedA))) { skipped.push(rjp + ' ' + name.slice(0, 30) + ' 新品 ' + oldNew + '→' + newA + ' 中古 ' + oldUsed + '→' + usedA); continue; }
+      rows.push([rjp, name, newA || 0, usedA, '', '{}', amHit.title, 'アメモバ', stamp, baseA]);
+      const beforeA = pvA || [oldNew, oldUsed];
+      if (newA !== beforeA[0] || (usedA !== '' && usedA !== beforeA[1])) changes.push({ rjp: rjp, name: name, from: beforeA[0] || beforeA[1], to: newA || usedA });
+      master.getRange(i + 1, 5, 1, 2).setValues([[newA || '', usedA]]);
+      continue;
+    }
     let r = null, how = '';
     if (/^\d{13}$/.test(jan) && cat.byJan[jan] && icSame_(name, cat.byJan[jan].title)) { r = cat.byJan[jan]; how = 'JAN'; }
     if (!r && cat.theirs[icNorm_(name)]) { r = cat.theirs[icNorm_(name)]; how = '名称'; }
@@ -186,14 +275,15 @@ function autoPrices() {
   sh.setFrozenRows(1);
   CacheService.getScriptCache().remove('prices');
   props_().setProperty('AUTO_PRICES_LAST', stamp + ' ' + rows.length + '件'); props_().deleteProperty('AUTO_PRICES_ERROR');
-  console.log('downloaded ' + got.items.length + ' items in ' + got.requests + ' requests; matched ' + rows.length + '; changed ' + changes.length + '; skipped ' + skipped.length);
+  console.log('amemoba: ' + (am ? am.rows + ' rows, ' + am.pages + ' pages' : 'unavailable') + '; downloaded ' + got.items.length + ' items in ' + got.requests + ' requests; matched ' + rows.length + '; changed ' + changes.length + '; skipped ' + skipped.length);
   if (changes.length || skipped.length) {
     const up = changes.filter(function (c) { return c.to > c.from; }).length;
     const top = changes.slice().sort(function (a, b) { return Math.abs(b.to - b.from) - Math.abs(a.to - a.from); }).slice(0, 8)
       .map(function (c) { return c.rjp + ' ' + c.name.slice(0, 26) + ' ' + yen_(c.from) + '→' + yen_(c.to); });
-    priceNotify_(['💹 買取価格を自動更新しました（1丁目）', '変更 ' + changes.length + '件（↑' + up + ' ↓' + (changes.length - up) + '）'].concat(top)
+    priceNotify_(['💹 買取価格を自動更新しました（1丁目・MacBookはアメモバ）', '変更 ' + changes.length + '件（↑' + up + ' ↓' + (changes.length - up) + '）'].concat(top)
       .concat(skipped.length ? ['', '⚠️ 差が大きいため変更しなかった商品 ' + skipped.length + '件'].concat(skipped.slice(0, 5)) : []).join('\n'));
   }
+  if (!am) priceNotify_('⚠️ アメモバの価格を取得できなかったため、MacBookは1丁目の価格ルールで更新しました。\n' + prop_('AM_ERROR'));
   return { matched: rows.length, changed: changes.length, skipped: skipped.length, at: stamp };
 }
 
@@ -223,8 +313,8 @@ function priceRulesText_() {
 }
 function priceHelp_() {
   return ['💹 価格ボット', '',
-    '/rules  現在の金額を表示', '/cut グループ 金額  1丁目より安くする金額（android / ipad / watch / duo / air / pro）', '/up グループ 金額  中古を高くする金額（iphone / mac）',
-    '/update  今すぐ価格を更新', '/status  最終更新と設定', '/auto on|off  2時間ごとの自動更新を入/切', '', '例: /cut android 3000   /up iphone 2000   /cut air 2000   /cut duo 0（0で解除）',
+    '/rules  現在の金額を表示', '/cut グループ 金額  1丁目より安くする金額（android / ipad / watch / duo / air / pro）', '/up グループ 金額  中古を高くする金額（iphone / mac）／ MacBookのアメモバ加算額（amemoba）',
+    '/update  今すぐ価格を更新', '/status  最終更新と設定', '/auto on|off  2時間ごとの自動更新を入/切', '', '例: /cut android 3000   /up iphone 2000   /cut air 2000   /up amemoba 1000   /cut duo 0（0で解除）',
     '金額を変えるとすぐに価格更新を実行します（1〜2分）。', '', 'duo=iPhone Duo、air=iPhone Air、pro=iPhone 18 Pro/Pro Max 1TB・2TB。'].join('\n');
 }
 function priceYen_(t) { const n = Number(String(t || '').normalize('NFKC').replace(/[,\s¥円]/g, '')); return (isFinite(n) && n >= 0 && n <= 50000 && String(t || '').trim() !== '') ? Math.round(n / 100) * 100 : null; }
@@ -260,9 +350,9 @@ function priceCommand_(text, chat) {
     case 'cut': case 'up': {
       const alias = { iphone: 'usediphone', mac: 'usedmac', macbook: 'usedmac' };
       let g = (parts[0] || '').toLowerCase(); if (cmd === 'up') g = alias[g] || g;
-      const ok = cmd === 'cut' ? ['android', 'ipad', 'watch', 'duo', 'air', 'pro'] : ['usediphone', 'usedmac'];
+      const ok = cmd === 'cut' ? ['android', 'ipad', 'watch', 'duo', 'air', 'pro'] : ['usediphone', 'usedmac', 'amemoba'];
       const y = priceYen_(parts[1]);
-      if (ok.indexOf(g) < 0 || y === null) return { reply: '使い方: /' + cmd + ' ' + (cmd === 'cut' ? 'android|ipad|watch|duo|air|pro' : 'iphone|mac') + ' 金額（0〜50,000円。0で解除）\n例: /' + cmd + (cmd === 'cut' ? ' android 3000' : ' iphone 2000') };
+      if (ok.indexOf(g) < 0 || y === null) return { reply: '使い方: /' + cmd + ' ' + (cmd === 'cut' ? 'android|ipad|watch|duo|air|pro' : 'iphone|mac|amemoba') + ' 金額（0〜50,000円。0で解除）\n例: /' + cmd + (cmd === 'cut' ? ' android 3000' : ' iphone 2000') };
       const o = icRules_(); o[g] = y; props_().setProperty('PRICE_RULES', JSON.stringify(o));
       return { reply: '✅ ' + IC_RULE_LABELS[g] + ' を ' + (y ? yen_(y) : 'なし（0円）') + ' にしました。\nすぐに価格更新を実行します…', run: true };
     }
@@ -313,9 +403,9 @@ function pricesJson_() {
   if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
   const items = {}; let updated = '';
   priceTab_().getDataRange().getValues().slice(1).forEach(function (r) {
-    if (!r[0] || !(Number(r[2]) > 0)) return;
+    if (!r[0] || !(Number(r[2]) > 0 || Number(r[3]) > 0)) return;
     let colors = {}; try { colors = JSON.parse(r[5] || '{}'); } catch (err) { }
-    items[r[0]] = [Number(r[2]), r[3] === '' ? null : Number(r[3]), Number(r[4]) || 0, colors];
+    items[r[0]] = [Number(r[2]) || 0, r[3] === '' ? null : Number(r[3]), Number(r[4]) || 0, colors];
     updated = r[8] instanceof Date ? Utilities.formatDate(r[8], 'Asia/Tokyo', 'yyyy/MM/dd HH:mm') : String(r[8]);
   });
   const out = JSON.stringify({ ok: true, updated: updated, items: items });

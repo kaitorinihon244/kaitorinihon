@@ -3083,13 +3083,13 @@ const icNorm=t=>!t?'':String(t).normalize('NFKC').toLowerCase().replace(/[ã€\[ï
 const icRound100=v=>{ const x=v/100, f=Math.floor(x), d=x-f; return (d>0.5?f+1:d<0.5?f:(f%2===0?f:f+1))*100; };
 let pricesLoaded=false;
 function applyAutoPrices(items){ let n=0;
-  site.products.forEach(p=>{ const a=items[p.rjp]; if(!a||!(a[0]>0)) return; const [newP,usedP,openP,colors]=a, oldNew=+p.new||0;
+  site.products.forEach(p=>{ const a=items[p.rjp]; if(!a||!(a[0]>0||a[1]>0)) return; const [newP,usedP,openP,colors]=a, oldNew=+p.new||0;
     (p.opts||[]).forEach(c=>{ const max=Math.max(0,...c.options.map(o=>+o.price||0)); if(!max) return;
       const target=c.type==='new'?newP:c.type==='opened'?(openP>0?openP:(oldNew>0?icRound100(max*newP/oldNew):0)):c.type==='used'?(+usedP||0):0;
       if(!(target>0)) return;
       c.options.forEach(o=>{ if(!o.price) return; const cn=icNorm(o.label);
         o.price=(c.type==='new'&&colors&&Object.prototype.hasOwnProperty.call(colors,cn))?target+colors[cn]:icRound100(o.price*target/max); }); });
-    p.new=newP; if(usedP!=null) p.used=usedP; n++; });
+    if(newP>0) p.new=newP; if(usedP!=null) p.used=usedP; n++; });
   return n; }
 function loadPrices(){ const relay=rqRelay(); if(pricesLoaded) return; pricesLoaded=true; if(!relay){ loadBuyback(); return; }
   fetch(relay+'?prices=1').then(r=>r.json()).then(out=>{ if(!out||!out.ok||!out.items) return;
