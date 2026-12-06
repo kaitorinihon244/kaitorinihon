@@ -3253,7 +3253,7 @@ function openPD(id){ const p=findP(id); if(!p) return; lastFocus=document.active
 /* the phones in stock for this model: photo (tap to see the next one), colour, condition, battery, store, product number and own price */
 function drawStock(p,stk){ const el=$('#pdStock');
   el.innerHTML=stk.map(it=>`<div class="sk"><div class="sk-ph${it.photos.length>1?' multi':''}" data-paths="${esc(it.photos.join('|'))}"><span>${esc(it.model||p.n)}</span></div>
-   <div><div class="sk-t">${esc(it.color||'')}<i>${esc(COND_JA[it.cond]||it.cond)}</i></div><div class="sk-m">${it.battery!==''?`<span>バッテリー<b>${esc(it.battery)}%</b></span>`:''}${it.shop?`<span>在庫店舗<b>${esc(it.shop)}</b></span>`:''}<span>商品番号<b>${esc(it.id)}</b></span></div></div>
+   <div><div class="sk-t">${esc(it.color||'')}<i>${esc(COND_JA[it.cond]||it.cond)}</i></div><div class="sk-m">${it.battery!==''?`<span>バッテリー<b>${esc(it.battery)}%</b></span>`:''}<span>商品番号<b>${esc(it.id)}</b></span></div></div>
    <div class="sk-p"><span class="pr num">${yen(it.price)}<small>税込</small></span><button class="pill brand sk-add" data-code="${esc(it.id)}"><span>購入カートに追加</span></button></div></div>`).join('');
   const hs=$$('.sk-ph',el).filter(h=>h.dataset.paths), all=[...new Set(hs.flatMap(h=>h.dataset.paths.split('|')))]; if(!all.length) return;
   signPhotos(all).catch(()=>{}).then(()=>hs.forEach(h=>{ const urls=h.dataset.paths.split('|').map(x=>photoUrls[x]).filter(Boolean); if(!urls.length||!h.isConnected) return; const name=h.textContent; let i=0;
