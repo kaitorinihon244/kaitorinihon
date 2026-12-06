@@ -25,6 +25,22 @@ const IC_CUT_MIN = 100;
 /* The amounts are kept in the Script property PRICE_RULES (JSON) and changed with the price bot (/cut, /up). These are the defaults. */
 const IC_RULE_DEFAULTS = { android: 3000, ipad: 2000, watch: 2000, duo: 2000, air: 2000, pro: 2000, usediphone: 2000, usedmac: 2000, amemoba: 1000 };
 const IC_RULE_LABELS = { android: 'Androidスマホ（1丁目より安く）', ipad: 'iPad（安く）', watch: 'Apple Watch（安く）', duo: 'iPhone Duo（安く）', air: 'iPhone Air（安く）', pro: 'iPhone 18 Pro/Pro Max 1TB・2TB（安く）', usediphone: 'iPhone 中古（高く）', usedmac: 'MacBook 中古（高く・アメモバ外）', amemoba: 'MacBook（アメモバの価格に加算）' };
+// Products that 1-chome lists under a different wording (checked by hand): RJP -> their title
+const IC_ALIAS = {
+  'RJP-000123': 'Google Pixel 11 Pro Fold 512GB',
+  'RJP-000171': 'AQUOS sense10 SH-M33 256G SIMフリー',
+  'RJP-000172': 'AQUOS sense10 SH-M33 128GB SIMフリー',
+  'RJP-000173': 'POCO X7 Pro 8G+256G',
+  'RJP-000175': 'POCO X7 Pro 12G+512G',
+  'RJP-000180': 'Galaxy Z Fold7 SM-F966Q 12G+512G SIMフリー',
+  'RJP-000185': 'Redmi Note 14 Pro 5G 12G+512G',
+  'RJP-000216': 'Redmi Note 13 Pro+ 5G 12G+512G',
+  'RJP-000217': 'Redmi Note 13 Pro+ 5G 8G+256G',
+  'RJP-000596': '2026年 iPad Air (M4) 11インチ Wi-Fi 128GB',
+  'RJP-000597': '2026年 iPad Air (M4) 11インチ Wi-Fi 256GB',
+  'RJP-000599': '2026年 iPad Air (M4) 13インチ Wi-Fi 128GB',
+  'RJP-000600': '2026年 iPad Air (M4) 13インチ Wi-Fi 256GB'
+};
 function icRules_() {
   let o = {}; try { o = JSON.parse(prop_('PRICE_RULES', '{}')) || {}; } catch (err) { o = {}; }
   const r = {}; Object.keys(IC_RULE_DEFAULTS).forEach(function (k) { const v = Number(o[k]); r[k] = (isFinite(v) && v >= 0 && o[k] !== '' && o[k] != null) ? v : IC_RULE_DEFAULTS[k]; });
@@ -253,6 +269,7 @@ function autoPrices() {
     let r = null, how = '';
     if (/^\d{13}$/.test(jan) && cat.byJan[jan] && icSame_(name, cat.byJan[jan].title)) { r = cat.byJan[jan]; how = 'JAN'; }
     if (!r && cat.theirs[icNorm_(name)]) { r = cat.theirs[icNorm_(name)]; how = '名称'; }
+    if (!r && IC_ALIAS[rjp] && cat.theirs[icNorm_(IC_ALIAS[rjp])]) { r = cat.theirs[icNorm_(IC_ALIAS[rjp])]; how = '別名'; }   // checked by hand: same product, different wording
     if (!r) { const codes = icCodes_(name); for (let c = 0; c < codes.length; c++) { const cand = cat.byCode[codes[c]]; if (cand && cand !== 'AMBIG' && icSame_(name, cand.title)) { r = cand; how = '型番'; break; } } }
     if (!r || (r.new <= 0 && r.used <= 0)) continue;
     const cut = icCut_(mv[i][2], name, rules), up = icUp_(mv[i][2], rules), pv = prev[rjp];
