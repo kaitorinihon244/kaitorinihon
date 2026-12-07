@@ -3166,7 +3166,7 @@ function sortItems(l){ if(!sortMode) return recommend(l); const a=l.map((p,i)=>(
   else { const d=sortMode==='hi'?-1:1; a.sort((x,y)=>{ const kx=sortKey(x.p), ky=sortKey(y.p); if(kx==null&&ky==null) return x.i-y.i; if(kx==null) return 1; if(ky==null) return -1; return (kx-ky)*d||x.i-y.i; }); }
   return a.map(x=>x.p); }
 function items(){ return sortItems(items0()); }
-function items0(){ const qq=q.trim().toLowerCase(); return onlyFav?P().filter(p=>favs.has(p.id)):qq?P().filter(p=>(p.n+' '+p.rjp+' '+p.jan+' '+(p.cat||'')+' '+(p.memo||'')+' '+(p.carriers.length?offers(p).map(o=>o.label).join(' '):'')).toLowerCase().includes(qq)):P().filter(p=>p.t===tab); }
+function items0(){ const qq=q.trim().toLowerCase(); return onlyFav?P().filter(p=>favs.has(p.id)):qq?P().filter(p=>(p.n+' '+p.rjp+' '+p.jan+' '+(p.jans||[]).join(' ')+' '+(p.cat||'')+' '+(p.memo||'')+' '+(p.carriers.length?offers(p).map(o=>o.label).join(' '):'')).toLowerCase().includes(qq)):P().filter(p=>p.t===tab); }
 function bindCard(card){ hover(card,card,{y:0},{y:-4},{tension:260,friction:22},v=>card.style.transform=v.y?`translateY(${v.y}px)`:''); }
 function render(animate=true){
   const grid=$('#grid');
