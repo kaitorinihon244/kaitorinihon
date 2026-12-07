@@ -3153,7 +3153,15 @@ function cardHTML(p,i){
    <button class="open" data-pd>${SELL()?'詳細・購入':'詳細・カートに追加'}</button></article>`;
 }
 function sortKey(p){ const v=specView(p).flatMap(c=>priced(c).map(o=>+o.price)); return v.length?Math.max(...v):null; }
-function sortItems(l){ if(!sortMode) return l; const a=l.map((p,i)=>({p,i}));
+/* おすすめ順 for iPhones: newest generation first (18 → 8), Pro Max → Pro → others → mini → e → SE, small capacity first; 赤ロム last */
+function ipRank(p){ const n=String(p.n); const gb=/(\d+)\s*TB/i.test(n)?+RegExp.$1*1024:/(\d+)\s*GB/i.test(n)?+RegExp.$1:0;
+  const se=/SE\s*\(?第?3/.test(n)?13:/SE\s*2/.test(n)?11:0, num=/iPhone\s*(\d+)/.exec(n);
+  const gen=se||(num?+num[1]:/Duo/i.test(n)?18:/Air/.test(n)?17:/iPhone\s*X/i.test(n)?10:0);
+  const v=se?9:/Pro Max/i.test(n)?0:/Pro/i.test(n)?1:/Duo/i.test(n)?2:/Air/.test(n)?3:/Plus|Xs Max/i.test(n)?4:/mini/i.test(n)?7:/\d+e\b/.test(n)?8:/XR/i.test(n)?6:5;
+  const x=/Xs Max/i.test(n)?0:/Xs\b/i.test(n)?1:v;
+  return [/赤ロム/.test(n)?1:0,-gen,gen===10?x:v,gb]; }
+function recommend(l){ const ip=l.filter(p=>p.t==='iphone').map(p=>({p,k:ipRank(p)})).sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]||a.k[2]-b.k[2]||a.k[3]-b.k[3]); let j=0; return l.map(p=>p.t==='iphone'?ip[j++].p:p); }
+function sortItems(l){ if(!sortMode) return recommend(l); const a=l.map((p,i)=>({p,i}));
   if(sortMode==='new') a.sort((x,y)=>String(y.p.rel||'').localeCompare(String(x.p.rel||''))||x.i-y.i); else if(sortMode==='old') a.sort((x,y)=>String(x.p.rel||'').localeCompare(String(y.p.rel||''))||y.i-x.i);
   else { const d=sortMode==='hi'?-1:1; a.sort((x,y)=>{ const kx=sortKey(x.p), ky=sortKey(y.p); if(kx==null&&ky==null) return x.i-y.i; if(kx==null) return 1; if(ky==null) return -1; return (kx-ky)*d||x.i-y.i; }); }
   return a.map(x=>x.p); }
