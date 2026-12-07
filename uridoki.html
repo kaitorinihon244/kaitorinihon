@@ -3143,12 +3143,14 @@ $('#pmode').onclick=()=>{ setPriceMode(SELL()?'buy':'sell'); toast(SELL()?'販�
 function psumRow(c){ const ps=priced(c); if(!ps.length) return `<div class="ps"><span>${esc(c.label)}</span><b class="ask">要問い合わせ</b></div>`; const vs=ps.map(o=>+o.price); return SELL()?`<div class="ps"><span>${esc(c.label)}</span><b>${yen(Math.min(...vs))}${Math.min(...vs)<Math.max(...vs)?'<small>〜</small>':''}</b></div>`:`<div class="ps"><span>${esc(c.label)}</span><b>${ps.length>1?'<small>最高</small>':''}${yen(Math.max(...vs))}</b></div>`; }
 /* a model that is in stock shows the real selling price from the stock system: the lowest, with 〜 when there are several phones */
 function stockPsum(list){ const ps=list.map(x=>x.price), lo=Math.min(...ps), hi=Math.max(...ps); return `<div class="ps"><span>在庫あり</span><b>${yen(lo)}${list.length>1?'<small>〜</small>':''}</b></div>`; }
+/* real barcodes only: older data holds the product name in the jan field */
+const janList=p=>[...new Set([p.jan,...(p.jans||[])].map(String))].filter(v=>/^\d{12,13}$/.test(v));
 function cardHTML(p,i){
-  const sp=specView(p); const inStock=SELL()?stockFor(p):[];
+  const sp=specView(p); const inStock=SELL()?stockFor(p):[]; const jl=janList(p);
   return `<article class="card" data-id="${p.id}" style="animation-delay:${i*40}ms">${p.kyo&&!SELL()?'<span class="kyo-b">強化</span>':''}${SELL()?(sbState==='load'?'':hasStock(p)?`<span class="instock">在庫あり${inStock.length>1?' '+inStock.length+'点':''}</span>`:(sbState==="load"?"":`<span class="instock out">${waitTxt(p)}</span>`)):''}
    <button class="fav" aria-pressed="${favs.has(p.id)}" aria-label="お気に入り">${favs.has(p.id)?ICON.heart:ICON.heartO}</button>
    <button class="cimg" data-pd aria-label="${esc(p.n)}の詳細"><span class="art pic">${pic(p.img,p.a,p.n)}</span><span class="share">${ICON.share}</span></button>
-   <h3><button class="pname" data-pd>${esc(p.n)}</button></h3><div class="jan">${esc(p.rjp||'—')}</div><div class="memo${/RAM /.test(p.memo||'')?' spec':''}">${hl(p.memo||'')}</div>
+   <h3><button class="pname" data-pd>${esc(p.n)}</button></h3><div class="jan">${esc(p.rjp||'—')}</div>${jl.length?`<div class="jan">JAN ${jl[0]}${jl.length>1?' +'+(jl.length-1):''}</div>`:''}<div class="memo${/RAM /.test(p.memo||'')?' spec':''}">${hl(p.memo||'')}</div>
    <div class="psum">${(inStock.length&&sbState==='ok'?stockPsum(inStock):'')+(sp.length?sp.map(psumRow).join(''):(inStock.length&&sbState==='ok'?'':consult(p)?`<p class="nopt ask">${CONSULT_TXT}</p>`:'<p class="nopt">価格はお問い合わせください</p>'))}</div>
    <button class="open" data-pd>${SELL()?'詳細・購入':'詳細・カートに追加'}</button></article>`;
 }
@@ -3255,7 +3257,7 @@ $('#goBtn').onclick=()=>{ closeCart(); setTimeout(()=>SELL()?openBuy():openModal
 const pdm=$('#pdm'); let pdOpen=false, pd={id:null,ci:-1,oi:-1,qty:1,junk:false};
 function openPD(id){ const p=findP(id); if(!p) return; lastFocus=document.activeElement; pd={id,ci:-1,oi:-1,qty:1,junk:false};
   const sp=specOf(p); if(sp.length===1) pd.ci=0;
-  $('#pdImg').innerHTML=pic(p.img,p.a,p.n); $('#pdName').textContent=p.n; $('#pdJan').textContent=p.rjp||'—'; $('#pdMemo').innerHTML=hl(p.memo||'');
+  $('#pdImg').innerHTML=pic(p.img,p.a,p.n); $('#pdName').textContent=p.n; $('#pdJan').style.whiteSpace='pre-line'; $('#pdJan').textContent=[p.rjp||'—',janList(p).length?'JAN '+janList(p).join(' / '):''].filter(Boolean).join('\n'); $('#pdMemo').innerHTML=hl(p.memo||'');
   $('#pdCat').textContent=[(site.tabs.find(t=>t.id===p.t)||{}).side,p.cat].filter(Boolean).join(' › ');
   drawPD(); if(!pdOpen){ pdOpen=true; stopScroll(); showOverlay(pdm); } setTimeout(()=>$('#pdClose').focus(),60); }
 /* the phones in stock for this model: photo (tap to see the next one), colour, condition, battery, store, product number and own price */
@@ -3533,7 +3535,7 @@ function renderEd(){
         <div class="row2">${F('新品の買取価格（円）',P_+'.new','num')}${F('中古の買取価格（円）',P_+'.used','numOpt',{hint:'空欄にすると中古は表示しません'})}</div>
         ${F('販売の上乗せ率（％・この商品だけ）',P_+'.sellPct','numOpt',{hint:'空欄なら全体の上乗せ率を使います'})}
         <div class="row3">${F('販売価格・新品（円）',P_+'.sell.new','numOpt')}${F('販売価格・開封（円）',P_+'.sell.opened','numOpt')}${F('販売価格・中古（円）',P_+'.sell.used','numOpt')}</div><small class="help">入力した状態は「販売」表示でこの価格になります（上乗せ率より優先）。空欄は上乗せ率で計算します。</small>
-        ${F('RJPコード（自動で付きます）',P_+'.rjp')}${F('JANコード（非公開・価格照合用）',P_+'.jan')}${F('メモ（注意書き）',P_+'.memo','text',{hint:'[ ] で囲むと赤字になります（例: [*来店+200円]）'})}
+        ${F('RJPコード（自動で付きます）',P_+'.rjp')}${F('JANコード（商品に表示・価格照合用）',P_+'.jan')}${F('メモ（注意書き）',P_+'.memo','text',{hint:'[ ] で囲むと赤字になります（例: [*来店+200円]）'})}
         ${F('「強化」バッジを表示',P_+'.kyo','bool')}${F('トップの「本日の強化買取」に表示',P_+'.featured','bool')}${p.featured?F('前日比（円・マイナス可）',P_+'.delta','num'):''}</div>`;
       h+=`<h3>仕様（状態・カラー・ランク）</h3><div class="box"><div class="help">設定すると、商品の詳細画面で「状態 → カラー・ランク」を選んで価格が決まります（上の新品・中古価格やキャリア価格より優先）。価格を空欄にした項目は「要問い合わせ」になります。</div>`;
       if(Array.isArray(p.opts)&&p.opts.length){ p.opts.forEach((c,k)=>{ h+=`<div class="box"><div class="bh"><b>${esc(c.label)}</b><button class="ebtn danger" data-remove="${P_}.opts.${k}">状態を削除</button></div>${F('状態の名前',`${P_}.opts.${k}.label`)}`;
