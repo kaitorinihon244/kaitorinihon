@@ -7,7 +7,7 @@
  * The site POSTs {kind: ...}:
  *   auth_start  {email}                       → emails a code (valid 10 min, 5 tries)
  *   auth_verify {email, code}                 → {token, member}   (token valid 30 days)
- *   me          {token}                       → {member, orders, requests}
+ *   me          {token}                       → {member, orders, requests, points}
  *   profile     {token, name, kana, tel, zip, addr}
  *   logout      {token}
  */
@@ -94,7 +94,8 @@ function handleMember_(b) {
       .filter(function (r) { return String(r[9]).toLowerCase().indexOf(email) >= 0; })
       .slice(-20).reverse()
       .map(function (r) { return { id: r[0], date: String(r[1]), name: r[2], status: r[12] }; });
-    return { ok: true, member: memberOut_(m.v), orders: orders, requests: requests };
+    const points = pointsOf_(email); points.code = refCode_(m.v[0]); points.each = referralPoints_();
+    return { ok: true, member: memberOut_(m.v), orders: orders, requests: requests, points: points };
   }
 
   if (b.kind === 'profile') {
@@ -109,4 +110,64 @@ function handleMember_(b) {
     return { ok: true };
   }
   return { ok: false, error: 'kind' };
+}
+
+/* ---------- ポイント (1pt = 1円) ----------
+   Every member has a referral code (link https://kaitorinihon.jp/?ref=CODE). When someone orders through it, the member and
+   the friend each get POINT_REFERRAL points (Script property, default 500; 0 turns it off) as 保留, and they become 確定 only
+   when staff completes the order (買取: 支払済・完了 / 販売: 発送済・受取済). キャンセル voids them and gives used points back.
+   Points are kept by email address in the ポイント tab, so a friend who signs up later still finds theirs. */
+function pointsTab_() { return tab_('ポイント', ['日時', 'メール', 'ポイント', '種類', '注文番号', '状態', '更新日時']); }
+function referralPoints_() { const v = Number(prop_('POINT_REFERRAL', '500')); return v > 0 ? Math.floor(v) : 0; }
+function refCode_(memberId) {
+  let salt = prop_('REF_SALT'); if (!salt) { salt = Utilities.getUuid(); props_().setProperty('REF_SALT', salt); }
+  return 'KN' + sha_(salt + memberId).slice(0, 8).toUpperCase();
+}
+function memberByRef_(code) {
+  code = String(code || '').toUpperCase();
+  return /^KN[0-9A-F]{8}$/.test(code) ? findMember_(function (r) { return r[0] && refCode_(r[0]) === code; }) : null;
+}
+// balance: confirmed points less points already set aside for open orders; pending: points still waiting for a completed order
+function pointsOf_(email) {
+  email = normEmail_(email);
+  const rows = pointsTab_().getDataRange().getValues().slice(1).filter(function (r) { return normEmail_(r[1]) === email; });
+  let balance = 0, pending = 0;
+  rows.forEach(function (r) {
+    const n = Number(r[2]) || 0;
+    if (r[5] === '確定' || (r[5] === '保留' && n < 0)) balance += n; else if (r[5] === '保留') pending += n;
+  });
+  return { balance: Math.max(0, balance), pending: pending,
+    history: rows.slice(-10).reverse().map(function (r) { return { date: String(r[0]), points: Number(r[2]) || 0, kind: r[3], order: r[4], status: r[5] }; }) };
+}
+// Called once for each new order. Sets aside the points the signed-in member asked to use and records a referral.
+// max: the most that can be used (a purchase total); 0 means no limit (a 買取 bonus is added on top).
+function pointsForOrder_(id, b, email, tel, max) {
+  const out = { use: 0, notes: [] };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return out;
+  try {
+    const me = b.token ? byToken_(b.token) : null;
+    const add = function (to, n, kind) { pointsTab_().appendRow(safeRow_([now_(), normEmail_(to), n, kind, id, '保留', now_()])); };
+    if (me && b.usePoints) {
+      let n = pointsOf_(me.v[2]).balance; if (max) n = Math.min(n, max);
+      if (n > 0) { out.use = n; add(me.v[2], -n, '利用'); }
+    }
+    const pt = referralPoints_(), friend = normEmail_(email), ref = pt && validEmail_(friend) ? memberByRef_(b.ref) : null;
+    const digits = function (v) { return String(v || '').replace(/\D/g, '').replace(/^81/, '0'); };
+    if (ref) {
+      const owner = normEmail_(ref.v[2]);
+      const self = owner === friend || (me && normEmail_(me.v[2]) === owner) || (digits(tel) && digits(tel) === digits(ref.v[5]));
+      if (!self) { add(owner, pt, '紹介'); add(friend, pt, '紹介特典'); out.notes.push('紹介: ' + ref.v[0] + ' さんの紹介（完了すると双方に ' + pt + 'pt）'); }
+    }
+  } catch (err) { console.error('points', err); } finally { lock.releaseLock(); }
+  return out;
+}
+const POINT_DONE = { order: ['支払済', '完了'], sale: ['発送済', '受取済'] };
+function pointsSettle_(id, kind, status) {
+  const next = status === 'キャンセル' ? '取消' : (POINT_DONE[kind] || []).indexOf(status) >= 0 ? '確定' : '';
+  if (!next) return;
+  try {
+    const sh = pointsTab_(), v = sh.getDataRange().getValues();
+    for (let i = 1; i < v.length; i++) if (v[i][4] === id && v[i][5] !== next) sh.getRange(i + 1, 6, 1, 2).setValues([[next, now_()]]);
+  } catch (err) { console.error('points settle', err); }
 }

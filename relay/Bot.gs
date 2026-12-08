@@ -105,28 +105,30 @@ function handleOrder_(b) {
     return { name: s(it.name, 160), label: s(it.label, 80), qty: Math.max(1, Math.min(99, num_(it.qty) || 1)), unit: num_(it.unit), rjp: /^RJP-\d{6}$/.test(it.rjp) ? it.rjp : '' };
   }).filter(function (it) { return it.name; });
   if (!items.length && b.freeText) items.push({ name: s(b.freeText, 400), label: '', qty: 1, unit: 0 });
-  const total = items.reduce(function (a, it) { return a + it.unit * it.qty; }, 0);
+  let total = items.reduce(function (a, it) { return a + it.unit * it.qty; }, 0);
   const count = items.reduce(function (a, it) { return a + it.qty; }, 0);
   const id = clientId_(b.cid, 'KT') || 'KT-' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyMMdd') + '-' + Math.floor(1000 + Math.random() * 9000);
   if (findById_(id)) return { ok: true, id: id };   // the site resent an order it already sent
   if (!limit_('o:' + idKey_(o.email || o.tel), 5, 3600)) return { ok: false, error: 'busy' };
-  const itemText = items.map(function (it) { return (it.rjp ? '[' + it.rjp + '] ' : '') + it.name + (it.label ? '（' + it.label + '）' : '') + ' ×' + it.qty + (it.unit ? ' ' + yen_(it.unit) : ''); }).join('\n');
+  let itemText = items.map(function (it) { return (it.rjp ? '[' + it.rjp + '] ' : '') + it.name + (it.label ? '（' + it.label + '）' : '') + ' ×' + it.qty + (it.unit ? ' ' + yen_(it.unit) : ''); }).join('\n');
   o.idUrl = '';
   if (o.idDoc) { try { o.idUrl = saveIdPhotos_(id, o.idDoc); } catch (err) { console.error('id photos', err); return { ok: false, error: 'photo' }; } }   // photos first: a saved order always has its photos
+  const pts = pointsForOrder_(id, b, o.email, o.tel, 0);   // points used are added to the payout
+  if (pts.use) { total += pts.use; itemText += '\nポイント特典 +' + yen_(pts.use); }
   ordersTab_().appendRow(safeRow_([id, now_(), o.way, o.name, o.kana, o.email, o.tel, o.when, o.addr, itemText, count, total, o.note, '受付', now_()].concat(o.bank ? [o.bank.name, o.bank.branch, o.bank.type, "'" + o.bank.no, o.bank.holder] : [], o.idDoc ? [o.idDoc.type, o.idDoc.files.length + '枚', o.idUrl] : [])));
 
   const lines = ['注文番号: ' + id, '買取方法: ' + o.way, 'お名前: ' + o.name + (o.kana ? '（' + o.kana + '）' : ''), 'メール: ' + o.email, '電話: ' + o.tel,
     o.way === '店頭買取' ? 'ご来店予定: ' + o.when : '発送予定: ' + o.when, o.addr ? (o.way === '店頭買取' ? 'ご来店店舗: ' : 'ご住所: ') + o.addr : '', '', '【商品】', itemText,
     '合計（上限）: ' + yen_(total) + '　' + count + '点', o.bank ? '振込先: ' + bankMask_(o.bank) + '（全桁はシートの注文タブ）' : '',
     o.idDoc ? '本人確認書類: ' + o.idDoc.type + '　写真' + o.idDoc.files.length + '枚（Driveの非公開フォルダ。写真はメール・Telegramには載せません）\n' + o.idUrl : '',
-    o.kr ? '在庫システム受付番号: ' + o.kr : '', o.sbFail ? '⚠️ Supabase保存失敗: ' + o.sbFail : '', o.note ? '備考: ' + o.note : ''].filter(function (x) { return x !== ''; });
+    o.kr ? '在庫システム受付番号: ' + o.kr : '', o.sbFail ? '⚠️ Supabase保存失敗: ' + o.sbFail : '', o.note ? '備考: ' + o.note : ''].concat(pts.notes).filter(function (x) { return x !== ''; });
   try {
     const to = prop_('NOTIFY_EMAIL'); const shop = prop_('SHOP_NAME', '買取日本');
     if (to) GmailApp.sendEmail(to, '【' + shop + '】買取申込 ' + id + ' / ' + o.name + ' / ' + yen_(total), lines.join('\n'), { name: shop + ' 受付' });
   } catch (err) { console.error('order mail', err); }
   queuePrint_({ kind: 'buyback', id: id, at: now_(), title: o.way === '郵送買取' ? '買取申込（郵送）' : '買取申込（店頭）',
     info: [['お名前', o.name], ['電話', o.tel], [o.way === '店頭買取' ? 'ご来店予定' : '発送予定', o.when], o.addr ? [o.way === '店頭買取' ? '店舗' : 'ご住所', o.addr] : null].filter(Boolean),
-    items: items.map(function (it) { return { n: it.name + (it.label ? '（' + it.label + '）' : ''), q: it.qty, a: it.unit * it.qty }; }), total: total, count: count, totalLabel: '買取予定合計（上限）',
+    items: items.map(function (it) { return { n: it.name + (it.label ? '（' + it.label + '）' : ''), q: it.qty, a: it.unit * it.qty }; }).concat(pts.use ? [{ n: 'ポイント特典', q: 1, a: pts.use }] : []), total: total, count: count, totalLabel: '買取予定合計（上限）',
     notes: ['※金額は上限です。検品後に確定します。'].concat(o.note ? ['備考: ' + o.note] : []) });
   const mailNote = o.way === '郵送買取' ? '\n\nお客様への受付メール: ' + (orderMail_(o, id, itemText, total, count) ? '送信済み' : '⚠️ 未送信（お客様へ連絡してください）') : '';
   try { tgSend_('🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n下のボタンで状態を変えられます（確認・' + (o.way === '郵送買取' ? '商品到着' : 'ご来店') + '・完了）。または /status ' + id + ' 確認済', undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('order tg', err); }
@@ -406,6 +408,7 @@ function setStatus_(arg) {
   if (f.kind === 'sale' && status === '入金確認') return salePaid_(f, 0);
   if (f.kind === 'sale' && status === '発送済') return '追跡番号をお客様にお知らせするため、次のコマンドを使ってください。\n' + SHIP_USAGE;
   f.sh.getRange(f.row, f.statusCol).setValue(status);
+  pointsSettle_(f.values[0], f.kind, status);
   if (f.kind === 'order') f.sh.getRange(f.row, 15).setValue(now_());
   if (f.kind === 'sale') f.sh.getRange(f.row, 17).setValue(now_());
   if (f.kind === 'sale' && ['入金確認', '発送済', '受取済'].indexOf(status) >= 0) ledgerFromSale_(f.values);
@@ -535,7 +538,7 @@ function handleSale_(b) {
     return { name: s(it.name, 160), label: s(it.label, 80), qty: Math.max(1, Math.min(99, num_(it.qty) || 1)), unit: num_(it.unit), rjp: /^RJP-\d{6}$/.test(it.rjp) ? it.rjp : '' };
   }).filter(function (it) { return it.name; });
   if (!items.length) return { ok: false, error: 'empty' };
-  const total = items.reduce(function (a, it) { return a + it.unit * it.qty; }, 0);
+  let total = items.reduce(function (a, it) { return a + it.unit * it.qty; }, 0);
   const count = items.reduce(function (a, it) { return a + it.qty; }, 0);
   const id = clientId_(b.cid, 'S') || 'S-' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyMMdd') + '-' + Math.floor(1000 + Math.random() * 9000);
   // backorder: out-of-stock items take 1-2 weeks, so a pickup order's deadline moves out by 14 days
@@ -544,9 +547,11 @@ function handleSale_(b) {
   const waitIP = back && items.some(function (it) { return /48時間/.test(it.label || ''); }) && !items.some(function (it) { return /7日以内/.test(it.label || ''); });
   const wait = waitIP ? '48時間以内' : '7日以内';
   const due = Utilities.formatDate(new Date(Date.now() + (PAY_DAYS + (back && o.way === '店頭受取' ? 14 : 0)) * 864e5), 'Asia/Tokyo', 'yyyy/MM/dd');
-  if (findById_(id)) return { ok: true, id: id, due: due, total: total };   // resent by the site
+  const sent = findById_(id); if (sent) return { ok: true, id: id, due: due, total: Number(sent.values[12]) || total };   // resent by the site
   if (!limit_('s:' + idKey_(o.email), 5, 3600)) return { ok: false, error: 'busy' };
-  const itemText = items.map(function (it) { return (it.rjp ? '[' + it.rjp + '] ' : '') + it.name + (it.label ? '（' + it.label + '）' : '') + ' ×' + it.qty + ' ' + yen_(it.unit); }).join('\n');
+  let itemText = items.map(function (it) { return (it.rjp ? '[' + it.rjp + '] ' : '') + it.name + (it.label ? '（' + it.label + '）' : '') + ' ×' + it.qty + ' ' + yen_(it.unit); }).join('\n');
+  const pts = pointsForOrder_(id, b, o.email, o.tel, total);   // points used come off the amount to pay
+  if (pts.use) { total -= pts.use; itemText += '\nポイント利用 −' + yen_(pts.use); }
   // store pickup is paid at the store, so only delivery orders use the bank transfer
   const pickup = o.way === '店頭受取';
   salesTab_().appendRow(safeRow_([id, now_(), o.way, o.way === '店頭受取' ? o.store : '', o.name, o.kana, o.email, o.tel, o.zip, o.addr, itemText, count, total, o.note, due, pickup ? '来店待ち' : '入金待ち', now_()]));
@@ -554,10 +559,11 @@ function handleSale_(b) {
   const recv = o.way === '店頭受取' ? '店頭受取（' + o.store + '）' : '配送（〒' + o.zip + ' ' + o.addr + '）';
   const lines = ['注文番号: ' + id, '受け取り: ' + recv, 'お名前: ' + o.name + (o.kana ? '（' + o.kana + '）' : ''), 'メール: ' + o.email, '電話: ' + o.tel,
     '', '【商品】', itemText, '合計: ' + yen_(total) + (pickup ? '（税込）　' : '（税込・送料別）　') + count + '点', back ? 'お取り寄せ: 在庫切れの商品を含むため、ご用意まで' + wait : '', pickup ? 'お支払い: ご来店時に店舗で（' + STORE_PAY + '）' : '', (pickup ? (back ? 'お受け取り期限: ' : 'お取り置き期限: ') : 'お振込み期限: ') + due, o.note ? '備考: ' + o.note : ''].filter(function (x) { return x !== ''; });
+  const staffNote = pts.notes.length ? '\n' + pts.notes.join('\n') : '';
   const shop = prop_('SHOP_NAME', '買取日本');
   try {
     const to = prop_('NOTIFY_EMAIL');
-    if (to) GmailApp.sendEmail(to, '【' + shop + '】販売注文 ' + id + ' / ' + o.name + ' / ' + yen_(total), lines.join('\n') + PRICE_NOTE, { name: shop + ' 受付', replyTo: o.email });
+    if (to) GmailApp.sendEmail(to, '【' + shop + '】販売注文 ' + id + ' / ' + o.name + ' / ' + yen_(total), lines.join('\n') + staffNote + PRICE_NOTE, { name: shop + ' 受付', replyTo: o.email });
   } catch (err) { console.error('sale mail', err); }
   try {
     const bank = prop_('BANK_INFO');
@@ -574,9 +580,9 @@ function handleSale_(b) {
   } catch (err) { console.error('sale customer mail', err); }
   queuePrint_({ kind: 'sale', id: id, at: now_(), title: '販売注文（' + (pickup ? '店頭受取' : '配送') + '）',
     info: [['お名前', o.name], ['電話', o.tel], pickup ? ['受取店舗', o.store] : ['お届け先', '〒' + o.zip + ' ' + o.addr], ['お支払い期限', due]],
-    items: items.map(function (it) { return { n: it.name + (it.label ? '（' + it.label + '）' : ''), q: it.qty, a: it.unit * it.qty }; }), total: total, count: count, totalLabel: '合計（税込）',
+    items: items.map(function (it) { return { n: it.name + (it.label ? '（' + it.label + '）' : ''), q: it.qty, a: it.unit * it.qty }; }).concat(pts.use ? [{ n: 'ポイント利用', q: 1, a: -pts.use }] : []), total: total, count: count, totalLabel: '合計（税込）',
     notes: (back ? ['お取り寄せ: ご用意まで' + wait] : []).concat(o.note ? ['備考: ' + o.note] : []) });
-  try { tgSend_('🛍 新しい販売注文（' + (pickup ? '来店待ち' : '入金待ち') + '）\n' + lines.join('\n') + PRICE_NOTE + (back ? '\n\n⚠️ 取り寄せ商品あり。入荷したらお客様へ連絡してください。' : '') + '\n\n' + (pickup ? '店頭でお支払い後、お渡ししたら: /status ' + id + ' 受取済' : '入金を確認したら: /paid ' + id)); } catch (err) { console.error('sale tg', err); }
+  try { tgSend_('🛍 新しい販売注文（' + (pickup ? '来店待ち' : '入金待ち') + '）\n' + lines.join('\n') + staffNote + PRICE_NOTE + (back ? '\n\n⚠️ 取り寄せ商品あり。入荷したらお客様へ連絡してください。' : '') + '\n\n' + (pickup ? '店頭でお支払い後、お渡ししたら: /status ' + id + ' 受取済' : '入金を確認したら: /paid ' + id)); } catch (err) { console.error('sale tg', err); }
   return { ok: true, id: id, due: due, total: total };
 }
 
@@ -605,6 +611,7 @@ function saleMail_(v, subject, lines) {
 }
 function saleSetStatus_(f, status) {
   f.sh.getRange(f.row, 16, 1, 2).setValues([[status, now_()]]);
+  pointsSettle_(f.values[0], 'sale', status);
   ledgerFromSale_(f.values);
 }
 function salePaidCommand_(arg) {
@@ -738,7 +745,7 @@ function ledgerAdd_(kind, id, rjp, model, cond, qty, unit, cost, memo) {
 // an online order counts as a sale once it is paid: its item lines become one row per model
 function ledgerFromSale_(v) {
   if (ledgerRows_(v[0]).length) return;
-  String(v[10]).split('\n').filter(String).forEach(function (line) {
+  String(v[10]).split('\n').filter(function (l) { return l && l.indexOf('ポイント') !== 0; }).forEach(function (line) {
     const m = line.match(/^(?:\[(RJP-\d+)\] )?(.+?)(?:（([^（）]*)）)? ×(\d+) ¥?([\d,]+)$/);
     if (m) ledgerAdd_('オンライン・' + v[2], v[0], m[1] || '', m[2], m[3] || '', Number(m[4]), num_(m[5]), '', '');
     else ledgerAdd_('オンライン・' + v[2], v[0], '', line, '', Number(v[11]) || 1, Number(v[12]) || 0, '', '');
