@@ -942,6 +942,11 @@ ol.next{display:flex;flex-direction:column;gap:.5rem;text-align:left;width:100%}
   --lift:0 1px 2px rgba(15,23,42,.06),0 10px 24px -14px rgba(15,23,42,.28);
   --r-xs:.625rem; --r-sm:.875rem; --r-md:1.125rem; --r-lg:1.5rem; --r-xl:1.875rem;
 }
+/* floating LINE chat button (shows only when the LINE URL is set) */
+.line-fab{position:fixed;right:calc(1.25rem + env(safe-area-inset-right,0px));bottom:calc(1.25rem + env(safe-area-inset-bottom,0px));z-index:94;display:flex;align-items:center;gap:.5rem;padding:.5rem 1.125rem .5rem .625rem;border-radius:9999px;background:var(--line-green);color:#fff;font-weight:800;font-size:.875rem;text-decoration:none;box-shadow:0 10px 24px -8px rgba(6,199,85,.65),0 2px 6px rgba(15,23,42,.16);transition:transform .25s var(--e-snap)}
+.line-fab[hidden],body:has(#ckBar.on) .line-fab{display:none}
+.line-fab:hover{transform:translateY(-2px)}
+.line-fab svg{width:1.875rem;height:1.875rem;flex:none}
 /* filled glossy: brand, dark, LINE */
 .pill.brand>span,.pill.dark>span,.pill.line>span,
 .card .open,.add,.go,.search button,.slide .more,.tabs .ind,.seg .ind,
@@ -1392,6 +1397,8 @@ html[data-mode="sell"] .pmode-note{display:flex}
   .sticta{display:flex;align-items:center;justify-content:center;position:fixed;left:50%;bottom:calc(4.75rem + env(safe-area-inset-bottom,0px));z-index:95;min-height:2.75rem;padding:.5rem 1.5rem;border-radius:9999px;background:var(--brand);color:#fff;font-size:.9375rem;font-weight:800;box-shadow:0 10px 24px -8px color-mix(in srgb,var(--brand) 70%,rgba(15,23,42,.5));transform:translate(-50%,160%);opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .25s}
   .sticta.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
   body:has(#ckBar.on) .sticta{display:none}
+  .line-fab{right:.875rem;bottom:calc(5rem + env(safe-area-inset-bottom,0px));padding:.6875rem}
+  .line-fab span{display:none}
   html[data-mode="sell"] .sticta{background:var(--sell);color:#06281b}
 }
 
@@ -2224,6 +2231,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
   <button type="button" data-tb="fav"><svg class="ic" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3 1.7-1.8 3.2-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg><span>お気に入り</span><b class="tb-badge" id="tbFav" hidden>0</b></button>
   <button type="button" data-tb="me"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="tbMeLbl">ログイン</span></button>
 </nav>
+<a class="line-fab" id="lineFab" href="#" target="_blank" rel="noopener noreferrer" aria-label="LINEで相談" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.4 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg><span>LINEで相談</span></a>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="importmap">
@@ -2543,7 +2551,8 @@ function renderSns(){ const T=site.texts||{}; const list=SNS.map(([k,name,ab,cls
   $('#snsBandSec').hidden=!list.length;
   $('#snsSide').previousElementSibling.hidden=$('#snsSide').hidden=!list.length;
   $('#snsFoot').innerHTML=list.map(x=>`<li><a class="alink" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span>${esc(x.name)}</span></a></li>`).join('');
-  $('#snsFoot').closest('.fcol').hidden=!list.length; }
+  $('#snsFoot').closest('.fcol').hidden=!list.length;
+  const lf=$('#lineFab'), lu=safeUrl(T.lineUrl||''); if(lf){ lf.hidden=!lu; if(lu) lf.href=lu; } }
 function applyTexts(){
   $$('[data-t]').forEach(el=>{ const v=getPath(site,el.dataset.t)??''; if(el.hasAttribute('data-chars')) splitChars(el,String(v)); else if(el.hasAttribute('data-hl')) el.innerHTML=hl(v); else el.textContent=v; });
   if(!canHover) $('#hint').textContent='なぞって査定額をチェック';
