@@ -144,6 +144,11 @@ html[data-mode="sell"] .signin-opt button{background:var(--sell);color:#06281b}
 .login{display:flex;align-items:center;gap:.375rem;border:1.5px solid var(--brand);color:var(--brand);background:#fff;border-radius:9999px;padding:.4375rem 1rem;font-size:.8125rem;font-weight:700;white-space:nowrap}
 .login .ic{font-size:.9375rem}
 @media (max-width:640px){.login span{display:none}.login{padding:.5rem}}
+.ptbtn{display:flex;align-items:center;gap:.3125rem;flex:none;border:1.5px solid #F5B301;background:#FFF8E1;color:#7A5200;border-radius:9999px;padding:.3125rem .75rem .3125rem .375rem;font-size:.8125rem;font-weight:800;white-space:nowrap}
+.ptbtn[hidden]{display:none}
+.ptbtn i{display:grid;place-items:center;width:1.125rem;height:1.125rem;border-radius:50%;background:#F5B301;color:#fff;font-style:normal;font-size:.6875rem}
+/* no room beside the logo on a phone: the balance hangs just under the top bar */
+@media (max-width:640px){.top .ptbtn{position:absolute;top:calc(100% + .25rem);right:.75rem;font-size:.75rem;box-shadow:0 6px 14px -8px rgba(15,23,42,.45);z-index:2}}
 .menubtn{border:1px solid var(--line);background:rgba(255,255,255,.55);border-radius:.75rem;flex:none}
 .menubtn>span{display:flex;align-items:center;gap:.375rem;padding:.5rem .875rem;font-size:.75rem;font-weight:700;letter-spacing:.08em}
 @media (max-width:640px){.menubtn .w{display:none}.menubtn>span{padding:.625rem}}
@@ -1711,6 +1716,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
       <div class="clock" aria-label="本日の相場 時刻"><span class="lbl">本日の相場</span><span class="t num" data-clock="t">22:40</span><span class="sep">•</span><span data-clock="d">2026年12月8日</span><i class="live" aria-hidden="true"></i></div>
       <button class="ibtn" id="favBtn" aria-label="お気に入りを表示"><svg class="ic" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3 1.7-1.8 3.2-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg><span class="badge" id="favCount" hidden>0</span></button>
       <button class="ibtn" id="cartBtn" aria-label="査定カートを開く"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11l2-8H6.3"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span class="badge" id="cartCount">0</span></button>
+      <button class="ptbtn num" id="ptBtn" type="button" title="保有ポイント" hidden><i aria-hidden="true">P</i><b id="ptNum">0pt</b></button>
       <button class="login" id="loginBtn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg><span id="loginLbl">会員登録・ログイン</span><span class="login-short" id="loginShort">ログイン</span></button>
       <button class="menubtn" id="menuBtn" aria-label="メニューを開く" aria-haspopup="dialog"><span data-hv="menu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="w">MENU</span></span></button>
     </div>
@@ -2796,7 +2802,8 @@ function ptSection(){ if(!pts) return '';
   const hist=(pts.history||[]).length?`<ul class="ac-list">${pts.history.map(h=>`<li><b class="num">${h.points>0?'+':'−'}${Math.abs(h.points).toLocaleString()}pt</b><span>${esc(h.kind)}</span><span class="ac-st">${esc(PT_ST[h.status]||h.status)}</span><small>${esc(h.date)}　${esc(h.order)}</small></li>`).join('')}</ul>`:'';
   const share=pts.each&&pts.code?`<label class="fld"><span>お友だち紹介リンク</span><input class="ctl" id="acRef" readonly value="https://kaitorinihon.jp/?ref=${esc(pts.code)}"></label>
     <div class="nd-actions"><button class="pill outline" id="acCopy"><span>リンクをコピー</span></button></div>
-    <p class="rq-note">お友だちがこのリンクから買取か購入をして、お取引が完了すると、あなたとお友だちに${pts.each.toLocaleString()}ptずつ差し上げます。</p>`:'';
+    <p class="rq-note">お友だちがこのリンクから買取か購入をして、お取引が完了すると、あなたとお友だちに${pts.each.toLocaleString()}ptずつ差し上げます。</p>
+    <p class="rq-note">${pts.min?`対象はお友だちの初めてのお取引で、${pts.min.toLocaleString()}円以上の場合です。`:'対象はお友だちの初めてのお取引です。'}</p>`:'';
   return `<h3 class="ac-h">ポイント</h3><p class="rq-sub"><b class="num" style="font-size:1.75rem;color:var(--brand)">${pts.balance.toLocaleString()}pt</b>　<span>1pt＝1円</span></p>
     ${pts.pending?`<p class="rq-note">確定待ち ${pts.pending.toLocaleString()}pt（お取引の完了後に使えるようになります）</p>`:''}${share}
     <p class="rq-note">ポイントは次のご購入の値引き、または買取金額への上乗せに使えます。現金との交換はできません。ご自身のお申し込みは対象外です。</p>${hist}`; }
@@ -2811,7 +2818,8 @@ async function relaySend(payload,prefix){ const r=rqRelay(); if(!r) throw new Er
   await fetch(r,{...opt,mode:'no-cors'}); return {ok:true,id:cid,unconfirmed:true}; }
 const relayErr=e=>({busy:'混雑',missing:'入力不足',bank:'お振込先の入力内容をご確認ください',id:'本人確認書類の写真をご確認ください',photo:'写真を保存できませんでした',empty:'商品なし',norelay:'未設定'})[e&&e.message]||(e&&e.message==='Failed to fetch'?'通信エラー':(e&&e.message)||'不明');
 async function relayPost(payload){ const r=rqRelay(); if(!r) throw new Error('norelay'); const res=await fetch(r,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); return res.json(); }
-function syncLoginBtn(){ $('#loginLbl').textContent=member?(member.name?member.name+' 様':'マイページ'):'会員登録・ログイン'; $('#loginShort').textContent=member?'マイページ':'ログイン'; $$('[data-signin]').forEach(el=>el.hidden=!!member); }
+function syncLoginBtn(){ $('#loginLbl').textContent=member?(member.name?member.name+' 様':'マイページ'):'会員登録・ログイン'; $('#loginShort').textContent=member?'マイページ':'ログイン'; $$('[data-signin]').forEach(el=>el.hidden=!!member); $('#ptBtn').hidden=!(member&&pts); if(member&&pts) $('#ptNum').textContent=pts.balance.toLocaleString()+'pt'; }
+$('#ptBtn').addEventListener('click',()=>openAC());
 const AC_ERR={email:'メールアドレスの形式で入力してください。',wait:'少し時間をおいてからもう一度お試しください（1分に1回まで）。',code:'確認コードが違います。もう一度ご確認ください。',expired:'確認コードの有効期限が切れました。もう一度コードを送信してください。',auth:'ログインの有効期限が切れました。もう一度ログインしてください。',busy:'ただいま混み合っています。時間をおいてお試しください。',norelay:'会員機能は準備中です。',failed:'通信できませんでした。時間をおいてお試しください。'};
 function acDraw(){ const s=acState, msg=s.msg?`<p class="ac-msg${s.ok?' ok':''}" role="status">${esc(s.msg)}</p>`:'';
   let h='';
