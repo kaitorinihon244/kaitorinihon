@@ -15,6 +15,8 @@ New-Item -ItemType Directory -Force (Join-Path $out 'data\i18n') | Out-Null
 Get-ChildItem (Join-Path $Root 'work\i18n') -Filter *.json -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @('source.json','keys.json','harvest.json') } | ForEach-Object { Copy-Item $_.FullName (Join-Path $out ('data\i18n\' + $_.Name)) }
 Copy-Item (Join-Path $Root 'img') (Join-Path $out 'img') -Recurse
 Copy-Item (Join-Path $Root 'hero-products-hd.jpg') $out
+# campaign landing pages (static; script in a separate file because the CSP pins only index.html's inline scripts)
+Copy-Item (Join-Path $Root 'campaign\upgrade18') (Join-Path $out 'upgrade18') -Recurse
 
 # SEO: head tags + structured data in index.html, static price pages, robots.txt, sitemap.xml, 404.html, favicon.svg
 & node (Join-Path $Root 'work\seo-build.js') $Root
