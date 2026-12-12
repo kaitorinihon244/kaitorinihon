@@ -3341,12 +3341,13 @@ function drawPD(){ const p=findP(pd.id); const sp=specView(p); const cd=sp[pd.ci
   if(stk.length){ drawStock(p,stk); $('#pdAlt').textContent=isIP(p)?ALT_IP:ALT_OT; }
   $('#pdAdd span').textContent=SELL()?'購入カートに追加':'カートに追加する';
   const junkOn=!SELL()&&!consult(p), junk=junkOn&&pd.junk;
-  $('#pdConds').innerHTML=(sp.length?sp.map((c,i)=>`<button class="chip" data-ci="${i}" aria-pressed="${!junk&&i===pd.ci}" ${priced(c).length?'':'disabled'}>${esc(c.label)}</button>`).join(''):(consult(p)?`<p class="nopt ask">${CONSULT_TXT}</p>`:'<p class="nopt">価格はお問い合わせください</p>'))+(junkOn?`<button class="chip" data-junk="1" aria-pressed="${junk}">ジャンク<small>状態により査定</small></button>`:'');
+  $('#pdConds').innerHTML=(sp.length?sp.map((c,i)=>`<button class="chip" data-ci="${i}" aria-pressed="${!junk&&i===pd.ci}" ${priced(c).length||c.ask?'':'disabled'}>${esc(c.label)}</button>`).join(''):(consult(p)?`<p class="nopt ask">${CONSULT_TXT}</p>`:'<p class="nopt">価格はお問い合わせください</p>'))+(junkOn?`<button class="chip" data-junk="1" aria-pressed="${junk}">ジャンク<small>状態により査定</small></button>`:'');
   $('#pdOptWrap').hidden=!cd||junk;
   if(junk){ $('#pdPriceLbl').textContent='ジャンク品'; const jp=$('#pdPrice'); jp.textContent='状態により査定'; jp.classList.add('ask'); $('#pdQty').textContent=pd.qty; $('#pdMsg').textContent='故障・破損・水没などのジャンク品は、商品の状態（品質）を確認して買取価格を決定します。写真を添えてご相談ください。'; $('#pdAdd span').textContent='状態を伝えて査定を相談'; $('#pdAdd').disabled=false; return; }
   if(cd){ $('#pdOptK').textContent='2. '+(cd.type==='used'?'ランク・判定':cd.type==='opened'?'開封状態・判定':'カラー・仕様'); $('#pdOpts').setAttribute('aria-label',$('#pdOptK').textContent);
-    $('#pdOpts').innerHTML=cd.options.map((o,i)=>`<button class="chip" data-oi="${i}" aria-pressed="${i===pd.oi}" ${+o.price>0?'':'disabled'}>${esc(o.label==='通常'?cd.label:o.label)}<small>${+o.price>0?yen(o.price):'要問い合わせ'}</small></button>`).join(''); }
+    $('#pdOpts').innerHTML=cd.options.map((o,i)=>`<button class="chip" data-oi="${i}" aria-pressed="${i===pd.oi}" ${+o.price>0||cd.ask?'':'disabled'}>${esc(o.label==='通常'?cd.label:o.label)}<small>${+o.price>0?yen(o.price):cd.ask?'状態により査定':'要問い合わせ'}</small></button>`).join(''); }
   const pr=$('#pdPrice'); pr.classList.toggle('ask',false);
+  if(cd&&cd.ask&&!SELL()){ $('#pdPriceLbl').textContent=op?`${cd.label}・${op.label}`:cd.label; pr.textContent='状態により査定'; pr.classList.add('ask'); $('#pdQty').textContent=pd.qty; $('#pdMsg').textContent='中古の買取価格は、商品の状態（品質）を確認して決定します。写真を添えてご相談ください。'; $('#pdAdd span').textContent='状態を伝えて査定を相談'; $('#pdAdd').disabled=false; return; }
   if(op){ $('#pdPriceLbl').textContent=`${cd.label}・${o2l(cd,op)}`; pr.textContent=yen(op.price*pd.qty); }
   else if(stk.length){ $('#pdPriceLbl').textContent='販売価格（在庫あり）'; pr.textContent=yen(stk[0].price)+(stk.length>1?'〜':''); }
   else { const all=sp.flatMap(priced); if(all.length){ const mx=Math.max(...all.map(o=>+o.price)); $('#pdPriceLbl').textContent=(SELL()?'販売価格（目安）':'最高買取価格'); pr.textContent=(SELL()?(()=>{ const mn=Math.min(...all.map(o=>+o.price)); return '¥'+mn.toLocaleString()+(mn<mx?'〜':''); })():yen(mx)); } else { $('#pdPriceLbl').textContent=KIND+'価格'; pr.textContent=consult(p)?CONSULT_TXT:'要問い合わせ'; pr.classList.add('ask'); } }
@@ -3358,7 +3359,7 @@ pdm.addEventListener('click',e=>{ if(e.target===pdm){ closePD(); return; } const
   else if(c.dataset.oi!=null){ pd.oi=+c.dataset.oi; drawPD(); $('#pdPrice').classList.remove('pulse'); void $('#pdPrice').offsetWidth; } });
 $('#pdMinus').onclick=()=>{ pd.qty=Math.max(1,pd.qty-1); drawPD(); };
 $('#pdPlus').onclick=()=>{ pd.qty=Math.min(99,pd.qty+1); drawPD(); };
-$('#pdAdd').onclick=()=>{ if(pd.junk&&!SELL()){ const p=findP(pd.id); closePD(); setTimeout(()=>{ openRQ((p&&p.n)||''); $('#rqCond').value='故障・ジャンク'; rqDraw(); },350); return; } const cd=specOf(findP(pd.id))[pd.ci]; if(!cd||!cd.options[pd.oi]){ $('#pdMsg').textContent='商品の仕様を選んでください。'; const t=pd.ci<0?$('#pdConds'):$('#pdOpts'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); return; }
+$('#pdAdd').onclick=()=>{ if(pd.junk&&!SELL()){ const p=findP(pd.id); closePD(); setTimeout(()=>{ openRQ((p&&p.n)||''); $('#rqCond').value='故障・ジャンク'; rqDraw(); },350); return; } const cd=specOf(findP(pd.id))[pd.ci]; if(cd&&cd.ask&&!SELL()){ const p=findP(pd.id), o=cd.options[pd.oi], cond=o&&/^B/.test(o.label)?'中古（傷・使用感あり）':'中古（傷が少ない）'; closePD(); setTimeout(()=>{ openRQ((p&&p.n)||''); $('#rqCond').value=cond; rqDraw(); },350); return; } if(!cd||!cd.options[pd.oi]){ $('#pdMsg').textContent='商品の仕様を選んでください。'; const t=pd.ci<0?$('#pdConds'):$('#pdOpts'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); return; }
   const {id,ci,oi,qty}=pd; flyToCart($('#pdImg'),()=>addToCart(id,ci,oi,qty)); closePD(); };
 function closePD(){ if(!pdOpen) return; pdOpen=false; hideOverlay(pdm,null,400); startScroll(); lastFocus?.focus?.(); }
 $('#pdClose').onclick=closePD;
