@@ -159,7 +159,7 @@ async function topBlock(cat, px) {
   return `<div class="seo-top"><h2>本日のiPhone買取価格ランキング（${ja(px.at)} ${jaTime(px.at)}更新）</h2>
 <p class="seo-note">買取日本の買取価格の上位10機種です。新品・未使用と中古の上限価格を2時間ごとに自動更新しています（日本時間）。</p>
 <div class="seo-tw"><table><thead><tr><th>機種</th><th>新品・未使用 上限</th><th>中古 上限</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
-<p class="seo-note">※上限価格。状態・付属品により変動します。</p><p class="seo-note seo-links"><a href="/kaitori/">買取価格一覧</a><a href="/kaitori/iphone/">iPhone買取価格一覧</a></p></div>`;
+<p class="seo-note">※上限価格。状態・付属品により変動します。</p><p class="seo-note seo-links"><a href="/kaitori/">買取価格一覧</a><a href="/kaitori/iphone/">iPhone買取価格一覧</a>${BRANDS.map(b => `<a href="/kaitori/brand/${b.s}/">${esc(b.n)}買取</a>`).join('')}<a href="/kaitori/guide/takaku-uru/">高く売るコツ</a></p></div>`;
 }
 async function home(env) {
   const r = await env.ASSETS.fetch(new Request(SITE + '/'));
@@ -224,6 +224,15 @@ function modelFaq(m, c, rows, px) {
     { q: `${m.n}を売る前にやることは？`, a: 'データのバックアップ、「探す」機能（アクティベーションロック）のオフ、アカウントのサインアウト、初期化、SIMカードの取り外しを行ってください。' }
   ];
 }
+// what the condition columns of a model page mean (same wording as the product dialog on the home page)
+const gradeHtml = (hasOpen, gk) => `<h2>状態・ランクの目安</h2><ul class="prose"><li><b>新品・未使用</b>：使用していない商品の上限価格です。</li>${hasOpen ? '<li><b>開封未使用</b>：箱を開けたが使用していない商品です。</li>' : ''}${gk.length ? `<li><b>中古ランク</b>：${gk.map(k => ({ S: 'S＝ほぼ新品', A: 'A＝使用感が少ない', B: 'B＝目立つ傷あり', C: 'C＝傷・不具合あり' }[k])).join('、')}。</li>` : ''}<li><b>ネットワーク利用制限</b>：◯/－ は利用制限なし、△ は分割支払い中（残債あり）です。</li><li>付属品の欠品、保証印字、本体の傷などにより減額となる場合があります。</li></ul>`;
+// other models of the same series in the same category, and the maker page
+function siblingsHtml(cat, m) {
+  const sib = cat.models.filter(x => x.c === m.c && x.se === m.se && x.s !== m.s).slice(0, 15);
+  const b = brandOf(m);
+  if (!sib.length && !b) return '';
+  return `${sib.length ? `<h2>${esc(m.se)}のほかの機種</h2><ul class="cats">${sib.map(x => `<li><a href="/kaitori/${x.c}/${x.s}/">${esc(x.n)}</a></li>`).join('')}</ul>` : ''}${b ? `<p><a href="/kaitori/brand/${b.s}/">${esc(b.n)}の買取価格一覧（${b.mac ? '全機種' : '全キャリア'}）</a></p>` : ''}`;
+}
 async function modelPage(env, cslug, mslug) {
   const cat = await catalog(env), c = cat.cats.find(x => x.slug === cslug); if (!c) return null;
   const m = cat.models.find(x => x.c === cslug && x.s === mslug); if (!m) return null;
@@ -245,8 +254,55 @@ async function modelPage(env, cslug, mslug) {
     body: `<p class="lead">${cons ? esc(m.n) + 'の買取は' + CONSULT + 'です。店舗にお持ち込みのうえ、スタッフにご相談ください。' : esc(m.n) + 'の買取価格です。' + ja(px.at) + ' ' + jaTime(px.at) + '時点（日本時間）。価格は毎日更新しています。'}</p>
 ${m.i ? `<p><img src="/${esc(m.i)}" alt="${esc(m.n)}" width="${m.iw}" height="${m.ih}" style="max-width:200px;max-height:200px;width:auto;height:auto;object-fit:contain"></p>` : ''}
 <div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>${cons ? '<p class="note">※店頭でのご相談となります。</p><p><a class="cta" href="/shops/">店舗を見る</a></p>' : '<p class="note">※上限価格。状態・付属品により変動します。</p><p><a class="cta" href="/?sell=' + esc(rows[0].rjp) + '">この機種の査定を申し込む</a></p><p class="note">店頭は予約不要・現金即払い。郵送買取はヤマト運輸・佐川急便の着払いで送料0円です。</p>'}${stockBlock}
-<h2>${esc(m.n)}の買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
+${cons ? '' : gradeHtml(hasOpen, gk)}${siblingsHtml(cat, m)}<h2>${esc(m.n)}の買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
 ${moreLinks('')}<h2>${esc(m.n)}を売れる店舗</h2>${shopCols(cat)}<p><a href="/kaitori/${cslug}/">${esc(c.label)}の買取価格一覧に戻る</a></p>` });
+}
+
+async function brandPage(env, bslug) {
+  const b = BRANDS.find(x => x.s === bslug); if (!b) return null;
+  const cat = await catalog(env), px = await prices(cat);
+  const ms = brandModels(cat, b).map(m => ({ m, rows: modelRows(m, px) })).map(x => ({ ...x, max: modelMax(x.rows) }));
+  if (!ms.length) return null;
+  const CARRIER = { docomo: 'docomo', au: 'au・UQ mobile', softbank: 'SoftBank・Y!mobile', rakuten: '楽天モバイル', simfree: 'SIMフリー', mvno: '格安SIM' };
+  const label = slug => CARRIER[slug] || (cat.cats.find(c => c.slug === slug) || { label: slug }).label;
+  // phones: one table per carrier (docomo / au / SoftBank / 楽天 / SIMフリー); Mac: one per series
+  const key = x => b.mac ? x.m.se : x.m.c;
+  const order = b.mac ? [...new Set(ms.map(key))].sort() : PHONE_CATS.filter(c => ms.some(x => x.m.c === c));
+  const head = k => b.mac ? `${esc(k)}の買取価格` : `${esc(label(k))}版 ${esc(b.n)}の買取価格`;
+  const tables = order.map(k => { const list = ms.filter(x => key(x) === k).sort((p, q) => q.max - p.max);
+    return `<h2>${head(k)}（${list.length}機種）</h2><div class="tw"><table><thead><tr><th>機種</th><th>新品・未使用 上限</th><th>中古 上限</th></tr></thead><tbody>${list.map(x => {
+      const nn = maxNew(x.rows), uu = maxUsed(x.rows);
+      return `<tr><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${nn ? yen(nn) : 'お問い合わせ'}</td><td class="p u">${uu ? yen(uu) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`; }).join('');
+  const best = ms.filter(x => x.max > 0).sort((p, q) => q.max - p.max);
+  const top3 = best.slice(0, 3).map(x => x.m.n).join('、');
+  const where = b.mac ? '年式・チップ別' : order.map(k => ({ docomo: 'docomo', au: 'au', softbank: 'SoftBank', rakuten: '楽天', simfree: 'SIMフリー', mvno: '格安SIM' }[k])).filter(Boolean).join('・');
+  const stores = cat.stores.map(st => `<a href="/shops/${st.slug}/">${esc(st.name)}</a>`).join('・');
+  const faq = b.mac ? [
+    { q: `${b.n}の買取価格はいくらですか？`, a: `${ja(px.at)}時点で、${best[0] ? `${best[0].m.n}が最大${yen(best[0].max)}です。` : ''}年式・チップ・メモリ・ストレージ・状態によって変わります。機種ごとの価格はこのページの表をご覧ください。` },
+    { q: `自分の${b.n}の年式やチップはどこで分かりますか？`, a: 'Appleメニューの「このMacについて」で、機種名・年式・チップ（M1〜M5、Intel）・メモリ・ストレージを確認できます。' },
+    { q: `${b.n}を売る前にやることは？`, a: 'データのバックアップ、「探す」（Macを探す）のオフ、Apple IDのサインアウト、初期化を行ってください。充電器などの付属品があれば一緒にお持ちください。' },
+    { q: `新宿・池袋で${b.n}を売れますか？`, a: `はい。${cat.stores.map(st => st.name).join('・')}で店頭買取をしています。予約不要で、査定金額にご納得いただければその場で現金をお支払いします。郵送買取は全国対応です。` }
+  ] : [
+    { q: `${b.n}の買取価格はいくらですか？`, a: `${ja(px.at)}時点で、${best[0] ? `${best[0].m.n}が最大${yen(best[0].max)}です。` : ''}機種・容量・キャリア・状態によって変わります。機種ごとの価格はこのページの表をご覧ください。` },
+    { q: `docomo・au・SoftBankの${b.n}も買取できますか？`, a: 'はい。キャリア版とSIMフリー版のどちらも買取しています。同じ機種でもキャリアによって価格が違うため、キャリアごとの表をご覧ください。' },
+    { q: `分割払い中（残債あり）の${b.n}も売れますか？`, a: 'ネットワーク利用制限が「△」（分割支払い中）の端末も査定します。価格は「◯」の端末と異なる場合があります。利用制限が「×」の端末は赤ロムの買取ページをご覧ください。' },
+    { q: `${b.n}を売る前にやることは？`, a: 'データのバックアップ、Googleアカウントの削除、初期化、SIMカード・SDカードの取り外しを行ってください。Googleアカウントを削除せずに初期化すると、端末がロックされたままになります。' },
+    { q: `新宿・池袋で${b.n}を売れますか？`, a: `はい。${cat.stores.map(st => st.name).join('・')}で店頭買取をしています。予約不要で、査定金額にご納得いただければその場で現金をお支払いします。郵送買取は全国対応です。` }
+  ];
+  const others = BRANDS.filter(x => x !== b && !!x.mac === !!b.mac);
+  return frame(cat, {
+    title: `${b.n}買取価格一覧【${ja(px.at)}更新】${where}｜新宿・池袋・鶴見｜${SHORT}`,
+    desc: `${b.n}（${b.kana}）の買取価格を${ms.length}機種掲載。${top3 ? top3 + 'など、' : ''}${where}の価格を毎日更新。新宿・新大久保・池袋・鶴見の店頭は現金即払い、郵送買取は全国対応。`,
+    canon: `/kaitori/brand/${b.s}/`, h1: `${b.n}（${b.kana}）買取価格一覧`,
+    bc: [TOP, { name: '買取価格一覧', url: '/kaitori/' }, { name: `${b.n}の買取価格`, url: `/kaitori/brand/${b.s}/` }],
+    ld: [faqLd(faq)], ttl: 1800,
+    body: `<p class="lead">${esc(b.maker)}の${esc(b.n)}の買取価格です（${ms.length}機種）。${b.mac ? '年式・チップ・メモリ・ストレージ別' : 'キャリア別・容量別'}の上限価格を、${ja(px.at)} ${jaTime(px.at)}時点（日本時間）で掲載しています。機種名を選ぶと、容量別・状態別の価格をご覧いただけます。</p><p class="note">※上限価格。状態・付属品により変動します。</p>
+${best.length ? `<h2>${esc(b.n)}の高価買取 上位5機種</h2><div class="tw"><table><thead><tr><th>順位</th><th>機種</th><th>最高買取額</th></tr></thead><tbody>${best.slice(0, 5).map((x, i) => `<tr><td>${i + 1}</td><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${yen(x.max)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+${tables}<p><a class="cta" href="/?apply=1">無料で査定する</a></p>
+<h2>新宿・池袋・鶴見で${esc(b.n)}を売るなら</h2><p>${stores}で${esc(b.n)}を店頭買取しています。予約不要で、査定金額にご納得いただければその場で現金をお支払いします。お店に来られない方は郵送買取（全国対応、送料0円）をご利用ください。${b.mac ? '' : ' 売る前の準備は<a href="/kaitori/guide/android-uru-mae/">Androidを売る前にやること</a>をご覧ください。'}</p>
+<h2>${esc(b.n)}の買取についてよくある質問</h2>${faqBlock(faq)}
+<h2>ほかのメーカー</h2><ul class="cats">${others.map(x => `<li><a href="/kaitori/brand/${x.s}/">${esc(x.n)}の買取価格</a></li>`).join('')}<li><a href="/kaitori/${b.mac ? 'macbook' : 'iphone'}/">${b.mac ? 'MacBook全機種' : 'iPhone'}の買取価格</a></li></ul>
+${moreLinks(`/kaitori/brand/${b.s}/`)}${shopCols(cat)}` });
 }
 
 /* ---------- content pages ---------- */
@@ -293,10 +349,27 @@ const PAGES = {
 };
 
 /* ---------- keyword landing pages and guides (built from the live prices; no invented numbers) ---------- */
-const GUIDE_LINKS = [['iPhoneを売る前にやること', '/kaitori/guide/uru-mae/'], ['スマホ買取はどこがいい？選び方', '/kaitori/guide/dokoga-ii/'], ['下取りと買取の違い', '/kaitori/guide/shitadori/'], ['Androidを売る前にやること', '/kaitori/guide/android-uru-mae/']];
+const GUIDE_LINKS = [['iPhoneを売る前にやること', '/kaitori/guide/uru-mae/'], ['スマホ買取はどこがいい？選び方', '/kaitori/guide/dokoga-ii/'], ['下取りと買取の違い', '/kaitori/guide/shitadori/'], ['Androidを売る前にやること', '/kaitori/guide/android-uru-mae/'], ['スマホを高く売るコツ7つ', '/kaitori/guide/takaku-uru/']];
 const SELL_LINKS = [['iPhone買取相場・価格ランキング', '/kaitori/soba/'], ['未使用・新品iPhoneの買取', '/kaitori/unused/'], ['故障・画面割れ・ジャンクの買取', '/kaitori/junk/'], ['郵送買取（全国対応）', '/kaitori/mail/'], ['赤ロムの買取', '/kaitori/akarom/']];
 const linkList = (list, here) => `<ul class="cats">${list.filter(([, u]) => u !== here).map(([n, u]) => `<li><a href="${u}">${esc(n)}</a></li>`).join('')}</ul>`;
-const moreLinks = here => `<h2>売り方・状態から探す</h2>${linkList(SELL_LINKS, here)}<h2>売る前に読むガイド</h2>${linkList(GUIDE_LINKS, here)}`;
+/* maker pages (people search "Galaxy 買取 新宿", "MacBook Pro 買取 新宿"): one page per maker, all carriers together */
+const PHONE_CATS = ['docomo', 'au', 'softbank', 'rakuten', 'simfree', 'mvno'];
+const BRANDS = [
+  { s: 'galaxy', n: 'Galaxy', kana: 'ギャラクシー', maker: 'Samsung', re: /galaxy/i },
+  { s: 'xperia', n: 'Xperia', kana: 'エクスペリア', maker: 'Sony', re: /xperia/i },
+  { s: 'aquos', n: 'AQUOS', kana: 'アクオス', maker: 'シャープ', re: /aquos/i },
+  { s: 'pixel', n: 'Google Pixel', kana: 'グーグルピクセル', maker: 'Google', re: /pixel/i },
+  { s: 'arrows', n: 'arrows', kana: 'アローズ', maker: 'FCNT', re: /arrows/i },
+  { s: 'oppo', n: 'OPPO', kana: 'オッポ', maker: 'OPPO', re: /\boppo\b|\breno\s?\d|find\s?x/i },
+  { s: 'xiaomi', n: 'Xiaomi・Redmi・POCO', kana: 'シャオミ', maker: 'Xiaomi', re: /xiaomi|redmi|poco/i },
+  { s: 'motorola', n: 'motorola', kana: 'モトローラ', maker: 'Motorola', re: /motorola|\bmoto\s?[a-z0-9]/i },
+  { s: 'macbook-air', n: 'MacBook Air', kana: 'マックブックエア', maker: 'Apple', re: /macbook\s*air/i, cats: ['macbook'], mac: true },
+  { s: 'macbook-pro', n: 'MacBook Pro', kana: 'マックブックプロ', maker: 'Apple', re: /macbook\s*pro/i, cats: ['macbook'], mac: true }
+];
+const brandModels = (cat, b) => cat.models.filter(m => (b.cats || PHONE_CATS).includes(m.c) && b.re.test(m.n));
+const brandOf = m => BRANDS.find(b => (b.cats || PHONE_CATS).includes(m.c) && b.re.test(m.n));
+const BRAND_LINKS = BRANDS.map(b => [`${b.n}の買取価格`, `/kaitori/brand/${b.s}/`]);
+const moreLinks = here => `<h2>メーカー・機種から探す</h2>${linkList(BRAND_LINKS, here)}<h2>売り方・状態から探す</h2>${linkList(SELL_LINKS, here)}<h2>売る前に読むガイド</h2>${linkList(GUIDE_LINKS, here)}`;
 const faqBlock = list => list.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('');
 const ranked = (cat, px, cats, pick) => cat.models.filter(m => cats.includes(m.c)).map(m => { const rows = modelRows(m, px); return { m, rows, v: pick(rows) }; }).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
 const rankTable = (list, cols) => `<div class="tw"><table><thead><tr><th>順位</th><th>機種</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map((x, i) => `<tr><td>${i + 1}</td><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td>${cols.map(c => { const v = c[1](x.rows); return `<td class="p${c[2] ? ' u' : ''}">${v ? yen(v) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -369,6 +442,27 @@ ${faq.length ? `<h2>郵送買取についてよくある質問</h2>${faqBlock(fa
       ld: [{ '@context': 'https://schema.org', '@type': 'HowTo', name: 'Androidスマホを売る前にやること', step: steps.map((x, i) => ({ '@type': 'HowToStep', position: i + 1, name: x[0], text: x[1] })) }],
       body: `<p class="lead">Galaxy・Pixel・Xperia・AQUOSなどのAndroidスマホは、Googleアカウントを削除してから初期化するのがポイントです。</p><ol class="steps">${steps.map(x => `<li><b>${esc(x[0])}</b><br>${esc(x[1])}</li>`).join('')}</ol>
 <p><a class="cta" href="/kaitori/simfree/">Android・SIMフリーの買取価格を見る</a></p>${moreLinks('/kaitori/guide/android-uru-mae/')}` };
+  },
+  '/kaitori/guide/takaku-uru/': async cat => {
+    const tips = [
+      ['付属品・箱をそろえる', '箱・ケーブル・説明書などの付属品が欠けていると減額になることがあります。売る前に探して、一緒にお持ちください。'],
+      ['傷・汚れを落としてきれいにする', '画面や本体の皮脂・ほこりを柔らかい布で拭き取ります。保護フィルムやケースは、査定のときに外して状態を確認します。'],
+      ['使わなくなったら早めに売る', '中古スマホの相場は日々変わり、新しい機種が出ると前の機種の価格は下がりやすくなります。使わないスマホは早めに売るのがおすすめです。'],
+      ['買取価格を比べる', '機種・容量・キャリア別の価格を公開している店なら、事前に比べられます。当店の価格は買取価格一覧で毎日更新しています。'],
+      ['ネットワーク利用制限を確認する', '分割支払い中（判定△）の端末は、支払い済み（判定◯）より価格が下がる場合があります。判定は各キャリアのサイトでIMEIを入力して確認できます。'],
+      ['「探す」をオフにして初期化する', 'iPhoneの「探す」やAndroidのGoogleアカウントが残っていると、買取できない場合があります。手順は売る前のガイドをご覧ください。'],
+      ['本人確認書類を用意する', '古物営業法により、買取には顔写真付きの本人確認書類が必要です。忘れると買取できません。']
+    ];
+    const faq = [
+      { q: '画面が割れていても売れますか？', a: '画面割れ・電源が入らないなどの故障品も査定します。状態に応じて個別にお見積りします。' },
+      { q: '箱がなくても売れますか？', a: '箱や付属品がなくても買取できます。ただし欠品により減額となる場合があります。' },
+      { q: '査定だけでも大丈夫ですか？', a: 'はい。店頭は予約不要で、査定金額にご納得いただいた場合のみ買取します。' }
+    ];
+    return { title: `スマホ・iPhoneを高く売るコツ7つ｜買取前にやること｜${BRAND}`, desc: 'iPhone・Androidスマホを少しでも高く売るための7つのコツ。付属品、クリーニング、売るタイミング、価格の比べ方、ネットワーク利用制限、初期化、本人確認書類まで解説します。',
+      h1: 'スマホ・iPhoneを高く売るコツ7つ', bc: [TOP, { name: 'ガイド', url: '/kaitori/guide/' }, { name: 'スマホを高く売るコツ', url: '/kaitori/guide/takaku-uru/' }], ld: [faqLd(faq)],
+      body: `<p class="lead">スマホを売るときに、ちょっとした準備で査定額が変わることがあります。売る前にこの7つを確認しましょう。</p><ol class="steps">${tips.map(x => `<li><b>${esc(x[0])}</b><br>${esc(x[1])}</li>`).join('')}</ol>
+<p>価格を比べるときは<a href="/kaitori/">買取価格一覧</a>、初期化の手順は<a href="/kaitori/guide/uru-mae/">iPhoneを売る前にやること</a>・<a href="/kaitori/guide/android-uru-mae/">Androidを売る前にやること</a>をご覧ください。</p>
+<h2>よくある質問</h2>${faqBlock(faq)}<p><a class="cta" href="/?apply=1">無料で査定する</a></p>${moreLinks('/kaitori/guide/takaku-uru/')}${shopCols(cat)}` };
   },
   '/kaitori/guide/dokoga-ii/': async cat => ({ title: `スマホ・iPhone買取はどこがいい？高く売る店の選び方5つ｜${BRAND}`, desc: 'iPhone・スマホを売るならどこがいい？買取店・郵送買取・キャリア下取り・フリマアプリの違いと、高く売るための買取店の選び方を5つのポイントで解説します。', h1: 'スマホ・iPhone買取はどこがいい？選び方',
     bc: [TOP, { name: 'ガイド', url: '/kaitori/guide/' }, { name: 'スマホ買取はどこがいい？', url: '/kaitori/guide/dokoga-ii/' }],
@@ -478,6 +572,7 @@ async function sitemap(env, onlyShop) {
     cat.models.forEach(m => add(`/kaitori/${m.c}/${m.s}/`, last, '0.7'));
     ['/kaitori/flow/', '/kaitori/notes/', '/company/', '/faq/', '/contact/', '/terms/', '/privacy/', '/cookie/', '/shops/'].forEach(u => add(u, last, '0.5'));
     Object.keys(SELL_PAGES).forEach(u => add(u, last, '0.8'));
+    BRANDS.forEach(b => add(`/kaitori/brand/${b.s}/`, last, '0.8'));
     cat.stores.forEach(s => add(`/shops/${s.slug}/`, last, '0.7'));
   }
   add('/shop/', iso(new Date()), '0.8');
@@ -547,6 +642,7 @@ async function route(path, env) {
   if (path === '/shop' || path === '/shop/') return shopList(env);
   if (PAGES[path]) { const cat = await catalog(env); return frame(cat, { ...PAGES[path](cat), canon: path, ttl: 3600 }); }
   if (SELL_PAGES[path]) return sellPage(env, path);
+  if ((m = /^\/kaitori\/brand\/([a-z0-9-]+)\/$/.exec(path))) return brandPage(env, m[1]);
   if ((m = /^\/kaitori\/([a-z0-9-]+)\/$/.exec(path))) return categoryPage(env, m[1]);
   if ((m = /^\/kaitori\/([a-z0-9-]+)\/([a-z0-9-]+)\/$/.exec(path))) return modelPage(env, m[1], m[2]);
   if ((m = /^\/shops\/([a-z0-9-]+)\/$/.exec(path))) return shopPage(env, m[1]);
