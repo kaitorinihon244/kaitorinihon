@@ -159,7 +159,7 @@ async function topBlock(cat, px) {
   return `<div class="seo-top"><h2>本日のiPhone買取価格ランキング（${ja(px.at)} ${jaTime(px.at)}更新）</h2>
 <p class="seo-note">買取日本の買取価格の上位10機種です。新品・未使用と中古の上限価格を2時間ごとに自動更新しています（日本時間）。</p>
 <div class="seo-tw"><table><thead><tr><th>機種</th><th>新品・未使用 上限</th><th>中古 上限</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
-<p class="seo-note">※上限価格。状態・付属品により変動します。</p><p class="seo-note seo-links"><a href="/kaitori/">買取価格一覧</a><a href="/kaitori/iphone/">iPhone買取価格一覧</a>${BRANDS.map(b => `<a href="/kaitori/brand/${b.s}/">${esc(b.n)}買取</a>`).join('')}<a href="/kaitori/guide/takaku-uru/">高く売るコツ</a></p></div>`;
+<p class="seo-note">※上限価格。状態・付属品により変動します。</p><p class="seo-note seo-links"><a href="/kaitori/">買取価格一覧</a><a href="/kaitori/iphone/">iPhone買取価格一覧</a>${IPHONE_SERIES.map(x => `<a href="/kaitori/${x.s}/">${esc(x.n)}買取</a>`).join('')}${BRANDS.map(b => `<a href="/kaitori/brand/${b.s}/">${esc(b.n)}買取</a>`).join('')}<a href="/kaitori/guide/takaku-uru/">高く売るコツ</a></p></div>`;
 }
 async function home(env) {
   const r = await env.ASSETS.fetch(new Request(SITE + '/'));
@@ -230,8 +230,9 @@ const gradeHtml = (hasOpen, gk) => `<h2>状態・ランクの目安</h2><ul clas
 function siblingsHtml(cat, m) {
   const sib = cat.models.filter(x => x.c === m.c && x.se === m.se && x.s !== m.s).slice(0, 15);
   const b = brandOf(m);
-  if (!sib.length && !b) return '';
-  return `${sib.length ? `<h2>${esc(m.se)}のほかの機種</h2><ul class="cats">${sib.map(x => `<li><a href="/kaitori/${x.c}/${x.s}/">${esc(x.n)}</a></li>`).join('')}</ul>` : ''}${b ? `<p><a href="/kaitori/brand/${b.s}/">${esc(b.n)}の買取価格一覧（${b.mac ? '全機種' : '全キャリア'}）</a></p>` : ''}`;
+  if (!sib.length && !b && !seriesOf(m)) return '';
+  const sr = seriesOf(m);
+  return `${sr ? `<p><a href="/kaitori/${sr.s}/">${esc(sr.n)}シリーズ全機種の買取価格を比べる</a></p>` : ''}${sib.length ? `<h2>${esc(m.se)}のほかの機種</h2><ul class="cats">${sib.map(x => `<li><a href="/kaitori/${x.c}/${x.s}/">${esc(x.n)}</a></li>`).join('')}</ul>` : ''}${b ? `<p><a href="/kaitori/brand/${b.s}/">${esc(b.n)}の買取価格一覧（${b.mac ? '全機種' : '全キャリア'}）</a></p>` : ''}`;
 }
 async function modelPage(env, cslug, mslug) {
   const cat = await catalog(env), c = cat.cats.find(x => x.slug === cslug); if (!c) return null;
@@ -249,13 +250,67 @@ async function modelPage(env, cslug, mslug) {
   } catch (e) { /* stock unavailable: block stays hidden */ }
   const title = cons ? `${m.n} 買取｜${CONSULT}｜池袋・新宿・新大久保・鶴見｜${SHORT}` : `${m.n} 買取価格・相場【${ja(px.at)}更新】上限${yen(max)}｜池袋・新宿・鶴見・郵送OK｜${SHORT}`;
   return frame(cat, { title, desc: cons ? `${m.n}の買取は${CONSULT}。店舗にお持ち込みください。状態を確認して査定し、ご納得いただければその場で現金でお支払いします。` : `${m.n}の買取価格・相場を容量別・状態別に毎日更新（${ja(px.at)}時点の上限${yen(max)}）。未使用・中古・画面割れなどの故障品も査定。店頭なら即日現金、郵送買取は全国対応。`, canon: `/kaitori/${cslug}/${mslug}/`, h1: `${m.n} 買取価格`,
-    bc: [{ name: 'トップ', url: '/' }, { name: '買取価格一覧', url: '/kaitori/' }, { name: c.label, url: `/kaitori/${cslug}/` }, { name: m.n, url: `/kaitori/${cslug}/${mslug}/` }], apply: `/?sell=${rows[0].rjp}`,
+    bc: [{ name: 'トップ', url: '/' }, { name: '買取価格一覧', url: '/kaitori/' }, { name: c.label, url: `/kaitori/${cslug}/` }, ...(seriesOf(m) ? [{ name: `${seriesOf(m).n}シリーズ`, url: `/kaitori/${seriesOf(m).s}/` }] : []), { name: m.n, url: `/kaitori/${cslug}/${mslug}/` }], apply: `/?sell=${rows[0].rjp}`,
     ld: [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }],
     body: `<p class="lead">${cons ? esc(m.n) + 'の買取は' + CONSULT + 'です。店舗にお持ち込みのうえ、スタッフにご相談ください。' : esc(m.n) + 'の買取価格です。' + ja(px.at) + ' ' + jaTime(px.at) + '時点（日本時間）。価格は毎日更新しています。'}</p>
 ${m.i ? `<p><img src="/${esc(m.i)}" alt="${esc(m.n)}" width="${m.iw}" height="${m.ih}" style="max-width:200px;max-height:200px;width:auto;height:auto;object-fit:contain"></p>` : ''}
 <div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>${cons ? '<p class="note">※店頭でのご相談となります。</p><p><a class="cta" href="/shops/">店舗を見る</a></p>' : '<p class="note">※上限価格。状態・付属品により変動します。</p><p><a class="cta" href="/?sell=' + esc(rows[0].rjp) + '">この機種の査定を申し込む</a></p><p class="note">店頭は予約不要・現金即払い。郵送買取はヤマト運輸・佐川急便の着払いで送料0円です。</p>'}${stockBlock}
 ${cons ? '' : gradeHtml(hasOpen, gk)}${siblingsHtml(cat, m)}<h2>${esc(m.n)}の買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
 ${moreLinks('')}<h2>${esc(m.n)}を売れる店舗</h2>${shopCols(cat)}<p><a href="/kaitori/${cslug}/">${esc(c.label)}の買取価格一覧に戻る</a></p>` });
+}
+
+async function seriesPage(env, sslug) {
+  const sr = IPHONE_SERIES.find(x => x.s === sslug); if (!sr) return null;
+  const cat = await catalog(env), px = await prices(cat);
+  const ms = cat.models.filter(m => m.c === 'iphone' && sr.se.includes(m.se)).map(m => ({ m, rows: modelRows(m, px) })).map(x => ({ ...x, max: modelMax(x.rows) }))
+    .sort((a, b) => b.max - a.max);
+  if (!ms.length) return null;
+  const all = ms.flatMap(x => x.rows.map(r => ({ ...r, m: x.m })));
+  const priced = all.filter(r => r.new > 0);
+  const hi = priced.slice().sort((a, b) => b.new - a.new)[0], lo = priced.slice().sort((a, b) => a.new - b.new)[0];
+  const usedPct = (() => { const pairs = all.filter(r => r.new > 0 && r.used > 0); return pairs.length ? Math.round(pairs.reduce((t, r) => t + r.used / r.new, 0) / pairs.length * 100) : 0; })();
+  const gbN = st => { const v = parseFloat(st); return /TB/i.test(st) ? v * 1024 : v || 0; };
+  const names = ms.map(x => x.m.n);
+  const gk = ['S', 'A', 'B', 'C'].filter(k => all.some(r => r.g && r.g[k]));
+  const hasOpen = all.some(r => r.opened);
+  const th = `<th>機種・容量</th><th>新品・未使用</th>${hasOpen ? '<th>開封未使用</th>' : ''}<th>中古</th>${gk.map(k => `<th>中古${k}</th>`).join('')}`;
+  const cell = v => v ? yen(v) : '—';
+  const tables = ms.map(x => {
+    const rows = x.rows.slice().sort((a, b) => gbN(a.storage) - gbN(b.storage));
+    return `<h2>${esc(x.m.n)}の買取価格</h2><div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${rows.map(r => `<tr><td><a href="/kaitori/iphone/${x.m.s}/">${esc(x.m.n)} ${esc(r.storage || '')}</a></td><td class="p">${r.new ? yen(r.new) : 'お問い合わせ'}</td>${hasOpen ? `<td class="p u">${cell(r.opened)}</td>` : ''}<td class="p u">${cell(r.used)}</td>${gk.map(k => `<td class="p u">${cell(r.g && r.g[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note"><a href="/kaitori/iphone/${x.m.s}/">${esc(x.m.n)}の買取価格・よくある質問を見る</a></p>`;
+  }).join('');
+  const summary = ms.map(x => `<tr><td><a href="#m-${x.m.s}">${esc(x.m.n)}</a></td><td>${esc(x.rows.map(r => r.storage).filter(Boolean).sort((a, b) => gbN(a) - gbN(b)).join('・'))}</td><td class="p">${x.max ? yen(x.max) : '—'}</td></tr>`).join('');
+  const facts = [
+    hi ? `${sr.n}シリーズで最も高く売れるのは、${hi.m.n} ${hi.storage}の新品・未使用で最大${yen(hi.new)}です。` : '',
+    lo && lo !== hi ? `いちばん手ごろな${lo.m.n} ${lo.storage}でも、新品・未使用は最大${yen(lo.new)}です。` : '',
+    usedPct ? `中古の上限価格は、同じ機種・容量の新品・未使用のおよそ${usedPct}%です。箱・付属品をそろえ、傷が少ないほど高くなります。` : ''
+  ].filter(Boolean).join('');
+  const faq = [
+    { q: `${sr.n}の買取価格はいくらですか？`, a: `${ja(px.at)} ${jaTime(px.at)}時点で、${hi ? `${hi.m.n} ${hi.storage}の新品・未使用が最大${yen(hi.new)}です。` : ''}機種・容量・状態によって変わります。価格は毎日更新しています。` },
+    { q: `${sr.n}の中古はいくらで売れますか？`, a: usedPct ? `中古の上限価格は、新品・未使用のおよそ${usedPct}%です。ランク（S＝ほぼ新品、A＝使用感が少ない、B＝目立つ傷あり、C＝傷・不具合あり）とバッテリーの状態で変わります。` : '状態を確認して査定します。ランクとバッテリーの状態で価格が変わります。' },
+    { q: `分割払い中の${sr.n}も売れますか？`, a: 'ネットワーク利用制限が「△」（分割支払い中）の端末も査定します。価格は「◯」の端末と異なる場合があります。' },
+    { q: `画面が割れた${sr.n}も買取できますか？`, a: '画面割れ・バッテリー劣化・電源が入らないなどの故障品も査定します。状態に応じて個別にお見積りします。' },
+    { q: `${sr.n}を売る前にやることは？`, a: 'バックアップ、「iPhoneを探す」のオフ、Apple IDのサインアウト、初期化、SIMカード（eSIMは削除）を行ってください。' },
+    { q: `新宿・池袋で${sr.n}を売れますか？`, a: `はい。${cat.stores.map(st => st.name).join('・')}で店頭買取をしています。予約不要で、その場で現金をお支払いします。郵送買取は全国対応です。` }
+  ];
+  const itemLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: `${sr.n}シリーズの買取価格`, itemListElement: ms.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.m.n, url: `${SITE}/kaitori/iphone/${x.m.s}/` })) };
+  const others = IPHONE_SERIES.filter(x => x !== sr);
+  return frame(cat, {
+    title: `${sr.n} 買取価格【${ja(px.at).replace(/^\d+年/, '')}更新】${names.slice(0, 4).map(n => n.replace(/^iPhone\s*/, '')).join('・')} 最新相場｜新宿・池袋・鶴見｜${SHORT}`,
+    desc: `${sr.n}（${sr.kana}）シリーズの買取価格を容量別・状態別に毎日更新。${hi ? `最高${yen(hi.new)}（${hi.m.n} ${hi.storage}）。` : ''}${names.join('・')}の新品・未使用・中古を高価買取。新宿・新大久保・池袋・鶴見の店頭は現金即払い、郵送は全国対応。`,
+    canon: `/kaitori/${sr.s}/`, h1: `${sr.n}（${sr.kana}）買取価格表`,
+    bc: [TOP, { name: '買取価格一覧', url: '/kaitori/' }, { name: 'iPhone', url: '/kaitori/iphone/' }, { name: `${sr.n}シリーズ`, url: `/kaitori/${sr.s}/` }],
+    ld: [faqLd(faq), itemLd], ttl: 1800,
+    body: `<p class="lead">${esc(sr.n)}シリーズ（${esc(names.join('・'))}）の買取価格です。${ja(px.at)} ${jaTime(px.at)}時点（日本時間）の上限価格を、容量別・状態別に掲載しています。価格は毎日更新しています。</p>
+<p>${esc(facts)}</p><p class="note">※上限価格。状態・付属品により変動します。</p>
+<div class="tw"><table><thead><tr><th>機種</th><th>容量</th><th>最高買取額</th></tr></thead><tbody>${summary}</tbody></table></div>
+<p><a class="cta" href="/?apply=1">${esc(sr.n)}の査定を申し込む</a></p>
+${tables.replace(/<h2>(.*?)の買取価格<\/h2>/g, (all, n) => { const x = ms.find(y => esc(y.m.n) === n); return x ? `<h2 id="m-${x.m.s}">${n}の買取価格</h2>` : all; })}
+${gradeHtml(hasOpen, gk)}
+<h2>${esc(sr.n)}を高く売るには</h2><ol class="steps"><li><b>箱・付属品をそろえる</b>　欠品があると減額になることがあります。</li><li><b>早めに売る</b>　新しいiPhoneが出ると、前の機種の相場は下がりやすくなります。</li><li><b>「iPhoneを探す」をオフにして初期化</b>　手順は<a href="/kaitori/guide/uru-mae/">iPhoneを売る前にやること</a>をご覧ください。</li></ol><p><a href="/kaitori/guide/takaku-uru/">スマホを高く売るコツ7つ</a>もあわせてどうぞ。</p>
+<h2>${esc(sr.n)}の買取についてよくある質問</h2>${faqBlock(faq)}
+<h2>ほかのiPhoneシリーズ</h2><ul class="cats">${others.map(x => `<li><a href="/kaitori/${x.s}/">${esc(x.n)}の買取価格</a></li>`).join('')}<li><a href="/kaitori/iphone/">iPhone全機種の買取価格</a></li></ul>
+${moreLinks(`/kaitori/${sr.s}/`)}${shopCols(cat)}` });
 }
 
 async function brandPage(env, bslug) {
@@ -369,7 +424,21 @@ const BRANDS = [
 const brandModels = (cat, b) => cat.models.filter(m => (b.cats || PHONE_CATS).includes(m.c) && b.re.test(m.n));
 const brandOf = m => BRANDS.find(b => (b.cats || PHONE_CATS).includes(m.c) && b.re.test(m.n));
 const BRAND_LINKS = BRANDS.map(b => [`${b.n}の買取価格`, `/kaitori/brand/${b.s}/`]);
-const moreLinks = here => `<h2>メーカー・機種から探す</h2>${linkList(BRAND_LINKS, here)}<h2>売り方・状態から探す</h2>${linkList(SELL_LINKS, here)}<h2>売る前に読むガイド</h2>${linkList(GUIDE_LINKS, here)}`;
+/* iPhone series pages (people search "iPhone17 買取", "iPhone16 買取価格"): every model of one generation on one page */
+const IPHONE_SERIES = [
+  { s: 'iphone18', n: 'iPhone18', kana: 'アイフォン18', se: ['iPhone 18'] },
+  { s: 'iphone17', n: 'iPhone17', kana: 'アイフォン17', se: ['iPhone 17', 'iPhone Air', 'iPhone 17e'] },
+  { s: 'iphone16', n: 'iPhone16', kana: 'アイフォン16', se: ['iPhone 16', 'iPhone 16e'] },
+  { s: 'iphone15', n: 'iPhone15', kana: 'アイフォン15', se: ['iPhone 15'] },
+  { s: 'iphone14', n: 'iPhone14', kana: 'アイフォン14', se: ['iPhone 14'] },
+  { s: 'iphone13', n: 'iPhone13', kana: 'アイフォン13', se: ['iPhone 13'] },
+  { s: 'iphone12', n: 'iPhone12', kana: 'アイフォン12', se: ['iPhone 12'] },
+  { s: 'iphone11', n: 'iPhone11', kana: 'アイフォン11', se: ['iPhone 11'] },
+  { s: 'iphone-se', n: 'iPhone SE', kana: 'アイフォンSE', se: ['iPhone SE', 'iPhone SE2'] }
+];
+const seriesOf = m => m.c === 'iphone' ? IPHONE_SERIES.find(x => x.se.includes(m.se)) : null;
+const SERIES_LINKS = IPHONE_SERIES.map(x => [`${x.n}の買取価格`, `/kaitori/${x.s}/`]);
+const moreLinks = here => `<h2>iPhoneシリーズから探す</h2>${linkList(SERIES_LINKS, here)}<h2>メーカー・機種から探す</h2>${linkList(BRAND_LINKS, here)}<h2>売り方・状態から探す</h2>${linkList(SELL_LINKS, here)}<h2>売る前に読むガイド</h2>${linkList(GUIDE_LINKS, here)}`;
 const faqBlock = list => list.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('');
 const ranked = (cat, px, cats, pick) => cat.models.filter(m => cats.includes(m.c)).map(m => { const rows = modelRows(m, px); return { m, rows, v: pick(rows) }; }).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
 const rankTable = (list, cols) => `<div class="tw"><table><thead><tr><th>順位</th><th>機種</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map((x, i) => `<tr><td>${i + 1}</td><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td>${cols.map(c => { const v = c[1](x.rows); return `<td class="p${c[2] ? ' u' : ''}">${v ? yen(v) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -573,6 +642,7 @@ async function sitemap(env, onlyShop) {
     ['/kaitori/flow/', '/kaitori/notes/', '/company/', '/faq/', '/contact/', '/terms/', '/privacy/', '/cookie/', '/shops/'].forEach(u => add(u, last, '0.5'));
     Object.keys(SELL_PAGES).forEach(u => add(u, last, '0.8'));
     BRANDS.forEach(b => add(`/kaitori/brand/${b.s}/`, last, '0.8'));
+    IPHONE_SERIES.forEach(x => add(`/kaitori/${x.s}/`, last, '0.9'));
     cat.stores.forEach(s => add(`/shops/${s.slug}/`, last, '0.7'));
   }
   add('/shop/', iso(new Date()), '0.8');
@@ -643,6 +713,7 @@ async function route(path, env) {
   if (PAGES[path]) { const cat = await catalog(env); return frame(cat, { ...PAGES[path](cat), canon: path, ttl: 3600 }); }
   if (SELL_PAGES[path]) return sellPage(env, path);
   if ((m = /^\/kaitori\/brand\/([a-z0-9-]+)\/$/.exec(path))) return brandPage(env, m[1]);
+  if ((m = /^\/kaitori\/(iphone[0-9]+|iphone-se)\/$/.exec(path)) && IPHONE_SERIES.some(x => x.s === m[1])) return seriesPage(env, m[1]);
   if ((m = /^\/kaitori\/([a-z0-9-]+)\/$/.exec(path))) return categoryPage(env, m[1]);
   if ((m = /^\/kaitori\/([a-z0-9-]+)\/([a-z0-9-]+)\/$/.exec(path))) return modelPage(env, m[1], m[2]);
   if ((m = /^\/shops\/([a-z0-9-]+)\/$/.exec(path))) return shopPage(env, m[1]);
