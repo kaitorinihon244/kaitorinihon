@@ -115,13 +115,15 @@ function handleOrder_(b) {
   if (o.idDoc) { try { o.idUrl = saveIdPhotos_(id, o.idDoc); } catch (err) { console.error('id photos', err); return { ok: false, error: 'photo' }; } }   // photos first: a saved order always has its photos
   const pts = pointsForOrder_(id, b, o.email, o.tel, 0);   // points used are added to the payout
   if (pts.use) { total += pts.use; itemText += '\nポイント特典 +' + yen_(pts.use); }
-  ordersTab_().appendRow(safeRow_([id, now_(), o.way, o.name, o.kana, o.email, o.tel, o.when, o.addr, itemText, count, total, o.note, '受付', now_()].concat(o.bank ? [o.bank.name, o.bank.branch, o.bank.type, "'" + o.bank.no, o.bank.holder] : [], o.idDoc ? [o.idDoc.type, o.idDoc.files.length + '枚', o.idUrl] : [])));
+  o.src = srcIn_(b);
+  const oTab = ordersTab_(); srcHeader_(oTab, SRC_COL['注文']);
+  oTab.appendRow(safeRow_(withSrc_([id, now_(), o.way, o.name, o.kana, o.email, o.tel, o.when, o.addr, itemText, count, total, o.note, '受付', now_()].concat(o.bank ? [o.bank.name, o.bank.branch, o.bank.type, "'" + o.bank.no, o.bank.holder] : ['', '', '', '', ''], o.idDoc ? [o.idDoc.type, o.idDoc.files.length + '枚', o.idUrl] : []), SRC_COL['注文'], o.src)));
 
   const lines = ['注文番号: ' + id, '買取方法: ' + o.way, 'お名前: ' + o.name + (o.kana ? '（' + o.kana + '）' : ''), 'メール: ' + o.email, '電話: ' + o.tel,
     o.way === '店頭買取' ? 'ご来店予定: ' + o.when : '発送予定: ' + o.when, o.addr ? (o.way === '店頭買取' ? 'ご来店店舗: ' : 'ご住所: ') + o.addr : '', '', '【商品】', itemText,
     '合計（上限）: ' + yen_(total) + '　' + count + '点', o.bank ? '振込先: ' + bankMask_(o.bank) + '（全桁はシートの注文タブ）' : '',
     o.idDoc ? '本人確認書類: ' + o.idDoc.type + '　写真' + o.idDoc.files.length + '枚（Driveの非公開フォルダ。写真はメール・Telegramには載せません）\n' + o.idUrl : '',
-    o.kr ? '在庫システム受付番号: ' + o.kr : '', o.sbFail ? '⚠️ Supabase保存失敗: ' + o.sbFail : '', o.note ? '備考: ' + o.note : ''].concat(pts.notes).filter(function (x) { return x !== ''; });
+    o.kr ? '在庫システム受付番号: ' + o.kr : '', o.sbFail ? '⚠️ Supabase保存失敗: ' + o.sbFail : '', o.note ? '備考: ' + o.note : '', '📍 流入元: ' + o.src].concat(pts.notes).filter(function (x) { return x !== ''; });
   try {
     const to = prop_('NOTIFY_EMAIL'); const shop = prop_('SHOP_NAME', '買取日本');
     if (to) GmailApp.sendEmail(to, '【' + shop + '】買取申込 ' + id + ' / ' + o.name + ' / ' + yen_(total), lines.join('\n'), { name: shop + ' 受付' });
@@ -132,6 +134,7 @@ function handleOrder_(b) {
     notes: ['※金額は上限です。検品後に確定します。'].concat(o.note ? ['備考: ' + o.note] : []) });
   const mailNote = o.way === '郵送買取' ? '\n\nお客様への受付メール: ' + (orderMail_(o, id, itemText, total, count) ? '送信済み' : '⚠️ 未送信（お客様へ連絡してください）') : '';
   try { tgSend_('🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n下のボタンで状態を変えられます（確認・' + (o.way === '郵送買取' ? '商品到着' : 'ご来店') + '・完了）。または /status ' + id + ' 確認済', undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('order tg', err); }
+  sourceStats_();
   return { ok: true, id: id };
 }
 
@@ -554,12 +557,14 @@ function handleSale_(b) {
   if (pts.use) { total -= pts.use; itemText += '\nポイント利用 −' + yen_(pts.use); }
   // store pickup is paid at the store, so only delivery orders use the bank transfer
   const pickup = o.way === '店頭受取';
-  salesTab_().appendRow(safeRow_([id, now_(), o.way, o.way === '店頭受取' ? o.store : '', o.name, o.kana, o.email, o.tel, o.zip, o.addr, itemText, count, total, o.note, due, pickup ? '来店待ち' : '入金待ち', now_()]));
+  o.src = srcIn_(b);
+  const sTab = salesTab_(); srcHeader_(sTab, SRC_COL['販売注文']);
+  sTab.appendRow(safeRow_(withSrc_([id, now_(), o.way, o.way === '店頭受取' ? o.store : '', o.name, o.kana, o.email, o.tel, o.zip, o.addr, itemText, count, total, o.note, due, pickup ? '来店待ち' : '入金待ち', now_()], SRC_COL['販売注文'], o.src)));
 
   const recv = o.way === '店頭受取' ? '店頭受取（' + o.store + '）' : '配送（〒' + o.zip + ' ' + o.addr + '）';
   const lines = ['注文番号: ' + id, '受け取り: ' + recv, 'お名前: ' + o.name + (o.kana ? '（' + o.kana + '）' : ''), 'メール: ' + o.email, '電話: ' + o.tel,
     '', '【商品】', itemText, '合計: ' + yen_(total) + (pickup ? '（税込）　' : '（税込・送料別）　') + count + '点', back ? 'お取り寄せ: 在庫切れの商品を含むため、ご用意まで' + wait : '', pickup ? 'お支払い: ご来店時に店舗で（' + STORE_PAY + '）' : '', (pickup ? (back ? 'お受け取り期限: ' : 'お取り置き期限: ') : 'お振込み期限: ') + due, o.note ? '備考: ' + o.note : ''].filter(function (x) { return x !== ''; });
-  const staffNote = pts.notes.length ? '\n' + pts.notes.join('\n') : '';
+  const staffNote = '\n📍 流入元: ' + o.src + (pts.notes.length ? '\n' + pts.notes.join('\n') : '');
   const shop = prop_('SHOP_NAME', '買取日本');
   try {
     const to = prop_('NOTIFY_EMAIL');

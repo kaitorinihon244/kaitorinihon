@@ -112,7 +112,7 @@ function clean_(b) {
   const s = function (v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n || 300); };
   return {
     name: s(b.name, 200), maker: s(b.maker, 100), cond: s(b.cond, 60), qty: s(b.qty, 6) || '1',
-    acc: s(b.acc, 400), q: s(b.q, 1500), who: s(b.who, 100), contact: s(b.contact, 200)
+    acc: s(b.acc, 400), q: s(b.q, 1500), who: s(b.who, 100), contact: s(b.contact, 200), src: srcIn_(b)
   };
 }
 
@@ -152,7 +152,9 @@ function sheet_() {
 
 function logRow_(id, r, n, folderUrl) {
   const when = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm');
-  sheet_().appendRow(safeRow_([id, when, r.name, r.maker, r.cond, r.qty, r.acc, r.q, r.who, r.contact, n, folderUrl, '未対応']));
+  const sh = sheet_(); srcHeader_(sh, SRC_COL.consult);
+  sh.appendRow(safeRow_(withSrc_([id, when, r.name, r.maker, r.cond, r.qty, r.acc, r.q, r.who, r.contact, n, folderUrl, '未対応'], SRC_COL.consult, r.src)));
+  sourceStats_();
 }
 
 function findRow_(id) {
@@ -194,7 +196,7 @@ function tg_(method, payload) {
 
 function sendTelegram_(id, r, blobs, receiptUrl) {
   if (!prop_('TELEGRAM_TOKEN') || !chats_().length) return;
-  const msg = '📦 未掲載商品の相談\n' + lines_(id, r).join('\n') + (blobs.length ? '\n写真: ' + blobs.length + '枚' : '') + '\n\n🧾 受付票: ' + receiptUrl + '\n状態を変える: /status ' + id + ' 査定済';
+  const msg = '📦 未掲載商品の相談\n' + lines_(id, r).join('\n') + (blobs.length ? '\n写真: ' + blobs.length + '枚' : '') + '\n📍 流入元: ' + r.src + '\n\n🧾 受付票: ' + receiptUrl + '\n状態を変える: /status ' + id + ' 査定済';
   tgSend_(msg);
   chats_().forEach(function (chat) {
     blobs.forEach(function (b, i) { tg_('sendPhoto', { chat_id: chat, photo: b, caption: id + ' 写真 ' + (i + 1) + '/' + blobs.length }); });
