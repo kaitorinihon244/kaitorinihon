@@ -2794,6 +2794,35 @@ function setToken(t){ try{ localStorage.removeItem(TOKEN_KEY); sessionStorage.re
 const REF_KEY='kaitori-ref'; let pts=null;
 function getRef(){ try{ const r=JSON.parse(localStorage.getItem(REF_KEY)||sessionStorage.getItem(REF_KEY)||'null'); return r&&Date.now()-r.t<30*864e5?r.c:''; }catch(e){ return ''; } }
 { const c=(new URLSearchParams(location.search).get('ref')||'').toUpperCase(); if(/^KN[0-9A-F]{8}$/.test(c)){ try{ store().setItem(REF_KEY,JSON.stringify({c,t:Date.now()})); }catch(e){} setTimeout(()=>toast('紹介リンクを確認しました。お取引が完了すると、特典ポイントを差し上げます。'),2600); } }
+/* 流入元: where the customer came from (Google検索, Instagram, X, LINE…). The first real source is kept for 30 days (the last one too),
+   and goes with every order so the order sheet and Telegram show it. Tag social links with ?utm_source=instagram&utm_campaign=… */
+const SRC_KEY='kaitori-src';
+const UTM_NAMES={instagram:'Instagram',ig:'Instagram',x:'X（Twitter）',twitter:'X（Twitter）',line:'LINE',tiktok:'TikTok',facebook:'Facebook',fb:'Facebook',youtube:'YouTube',google:'Google',gbp:'Googleマップ（店舗ページ）',maps:'Googleマップ（店舗ページ）',threads:'Threads'};
+const REF_SITES=[[/chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google|copilot\.microsoft/,'AI検索（ChatGPTなど）'],[/(^|\.)google\./,'Google検索'],[/(^|\.)yahoo\.co\.jp$|search\.yahoo/,'Yahoo!検索'],[/(^|\.)bing\.com$/,'Bing検索'],[/duckduckgo/,'DuckDuckGo'],[/instagram\.com$/,'Instagram'],[/(^|\.)threads\.(net|com)$/,'Threads'],[/facebook\.com$|(^|\.)fb\.(me|com)$/,'Facebook'],[/^t\.co$|twitter\.com$|(^|\.)x\.com$/,'X（Twitter）'],[/line\.me$|lin\.ee$|line-apps/,'LINE'],[/tiktok\.com$/,'TikTok'],[/youtube\.com$|youtu\.be$/,'YouTube']];
+function srcNow(){ const q=new URLSearchParams(location.search), cut=(v,n)=>String(v||'').slice(0,n||60);
+  let ref=''; try{ ref=document.referrer?new URL(document.referrer).hostname.toLowerCase():''; }catch(e){}
+  if(ref===location.hostname||/(^|\.)kaitorinihon\.jp$/.test(ref)) ref='';
+  const us=(q.get('utm_source')||'').toLowerCase(); let s='';
+  if(us) s=UTM_NAMES[us]||cut(us,40);
+  else if(q.get('gclid')||q.get('gbraid')||q.get('wbraid')) s='Google広告';
+  else if(q.get('fbclid')) s='Facebook・Instagram';
+  else if(q.get('ttclid')) s='TikTok広告';
+  else if(q.get('yclid')) s='Yahoo!広告';
+  else if(ref){ const h=REF_SITES.find(([re])=>re.test(ref)); s=h?h[1]:'他のサイト（'+cut(ref,50)+'）'; }
+  else if(q.get('ref')) s='紹介リンク';
+  return s?{s,m:cut(q.get('utm_medium'),40),c:cut(q.get('utm_campaign'),60),lp:cut(location.pathname,80),t:Date.now()}:null; }
+function srcData(){ try{ const d=JSON.parse(localStorage.getItem(SRC_KEY)||sessionStorage.getItem(SRC_KEY)||'null'); return d&&d.first&&Date.now()-d.first.t<30*864e5?d:null; }catch(e){ return null; } }
+{ const cur=srcNow(); let d=srcData()||{first:null,last:null};
+  if(!d.first||(d.first.s==='直接'&&cur)) d.first=cur||{s:'直接（ブックマーク・URL入力など）',m:'',c:'',lp:location.pathname.slice(0,80),t:Date.now()};
+  if(cur) d.last=cur;
+  try{ store().setItem(SRC_KEY,JSON.stringify(d)); }catch(e){} }
+function srcText(){ const d=srcData(); if(!d) return ''; const f=d.first, l=d.last;
+  return [f.s, f.c?'キャンペーン: '+f.c:'', f.m?'媒体: '+f.m:'', '入口: '+f.lp, l&&l.s!==f.s?'今回の訪問: '+l.s+(l.c?'（'+l.c+'）':''):''].filter(Boolean).join('／').slice(0,300); }
+/* order sent → Google Analytics key event (only for visitors who accepted cookies; GA is not loaded otherwise) */
+function gaOrder(payload,out){ try{ if(!window.gtag||!out||!out.ok) return; const items=Array.isArray(payload.items)?payload.items:[];
+  const value=items.reduce((a,it)=>a+(Number(it.unit)||0)*(Number(it.qty)||1),0);
+  const ev=payload.kind==='sale'?'purchase':payload.kind==='order'?'generate_lead':payload.kind?'':'generate_lead'; if(!ev) return;
+  gtag('event',ev,{currency:'JPY',value,transaction_id:out.id||payload.cid,order_type:payload.kind==='sale'?'販売':payload.kind==='order'?'買取申込':'相談'}); }catch(e){} }
 const ptBal=()=>member&&pts?pts.balance:0;
 const ptOn=id=>$('#'+id).checked?ptBal():0;
 function ptDraw(){ const b=ptBal(); [['fPts','買取金額に上乗せします。'],['byPts','ご購入金額から値引きします。']].forEach(([id,eff])=>{ $('#'+id+'Wrap').hidden=!b; if(!b) $('#'+id).checked=false; $('#'+id+'T').innerHTML=`<span>ポイントを使う（${b.toLocaleString()}pt）</span><small style="display:block;opacity:.7">${eff}</small>`; }); }
@@ -2813,8 +2842,8 @@ function ptSection(){ if(!pts) return '';
 async function relaySend(payload,prefix){ const r=rqRelay(); if(!r) throw new Error('norelay');
   const d=new Date(), p=n=>String(n).padStart(2,'0');
   const cid=`${prefix}-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${Math.floor(1000+Math.random()*9000)}`;
-  const body=JSON.stringify({...payload,cid}), opt={method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body};
-  for(let i=0;i<2;i++){ try{ const res=await fetch(r,opt); return await res.json(); }catch(e){ console.warn('relay',e); if(!i) await new Promise(s=>setTimeout(s,1200)); } }
+  const body=JSON.stringify({...payload,cid,src:srcText()}), opt={method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body};
+  for(let i=0;i<2;i++){ try{ const res=await fetch(r,opt); const out=await res.json(); gaOrder({...payload,cid},out); return out; }catch(e){ console.warn('relay',e); if(!i) await new Promise(s=>setTimeout(s,1200)); } }
   await fetch(r,{...opt,mode:'no-cors'}); return {ok:true,id:cid,unconfirmed:true}; }
 const relayErr=e=>({busy:'混雑',missing:'入力不足',bank:'お振込先の入力内容をご確認ください',id:'本人確認書類の写真をご確認ください',photo:'写真を保存できませんでした',empty:'商品なし',norelay:'未設定'})[e&&e.message]||(e&&e.message==='Failed to fetch'?'通信エラー':(e&&e.message)||'不明');
 async function relayPost(payload){ const r=rqRelay(); if(!r) throw new Error('norelay'); const res=await fetch(r,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); return res.json(); }
@@ -2906,10 +2935,11 @@ $('#rqSend').addEventListener('click',async e=>{ const b=e.target.closest('[data
     const v=id=>($('#'+id).value||'').trim();
     try{
       const photos=await Promise.all(rqFiles.map(f=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res({name:f.file.name,data:r.result}); r.onerror=rej; r.readAsDataURL(f.file); })));
-      const payload={name:v('rqName'),maker:v('rqMaker'),cond:v('rqCond'),qty:v('rqQty'),acc:v('rqAcc'),q:v('rqQ'),who:v('rqWho'),contact:v('rqContact'),hp:v('rqHp'),photos};
+      const payload={name:v('rqName'),maker:v('rqMaker'),cond:v('rqCond'),qty:v('rqQty'),acc:v('rqAcc'),q:v('rqQ'),who:v('rqWho'),contact:v('rqContact'),hp:v('rqHp'),photos,src:srcText()};
       const res=await fetch(rqRelay(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
       const out=await res.json().catch(()=>({}));
       if(!out.ok) throw new Error(out.error||'failed');
+      gaOrder({},out);
       rqBusy=false; rqDone(`受付番号 ${out.id||''}　担当者が内容を確認し、ご入力の連絡先へご連絡します。`,'ご相談を受け付けました');
       for(const f of rqFiles) URL.revokeObjectURL(f.url); rqFiles=[]; ['rqName','rqMaker','rqAcc','rqQ'].forEach(id=>$('#'+id).value=''); rqDraw();
     }catch(err){ rqBusy=false; rqFallback=true; rqDraw(); const er=$('#rqErr'); er.hidden=false; er.textContent=err&&err.message==='busy'?'ただいま混み合っています。下の方法でお送りいただくか、時間をおいてお試しください。':'送信できませんでした。お手数ですが、下の方法でお送りください。'; }
