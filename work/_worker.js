@@ -38,10 +38,25 @@ async function catalog(env) {
 }
 // Buying prices: the stock system's web_buyback_prices when it has rows, otherwise the relay's feed (1-chome, every 2 hours),
 // otherwise the catalogue's own prices. Returns { map: { RJP code: [new, used] }, at: Date, source }.
+// A failed or slow feed never brings back the old build prices: the last good result is kept in memory and in the
+// edge cache (__px, 7 days), and only when there has never been one does the catalogue's own price list show.
 let PX = null, PXAT = 0;
+const PXKEY = new Request(SITE + '/__px');
 async function prices(cat) {
-  if (PX && Date.now() - PXAT < 300e3) return PX;
-  PX = await prices_(cat); PXAT = Date.now(); return PX;
+  if (PX && PX.source !== 'catalog' && Date.now() - PXAT < 300e3) return PX;
+  if (PX && PX.source === 'catalog' && Date.now() - PXAT < 60e3) return PX;
+  const got = await prices_(cat);
+  if (got.source !== 'catalog') {
+    PX = got; PXAT = Date.now();
+    try { await caches.default.put(PXKEY, new Response(JSON.stringify({ map: got.map, items: got.items, at: got.at.getTime(), source: got.source }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=0, s-maxage=604800' } })); } catch (e) { /* ignore */ }
+    return PX;
+  }
+  if (PX && PX.source !== 'catalog') { PXAT = Date.now() - 240e3; return PX; }   // keep the last good prices, try the feed again in a minute
+  try {
+    const old = await caches.default.match(PXKEY);
+    if (old) { const o = await old.json(); PX = { map: o.map, items: o.items || null, at: new Date(o.at), source: o.source + '-kept' }; PXAT = Date.now() - 240e3; return PX; }
+  } catch (e) { /* ignore */ }
+  PX = got; PXAT = Date.now(); return PX;
 }
 async function prices_(cat) {
   try {
@@ -61,11 +76,23 @@ async function prices_(cat) {
       const o = await r.json();
       if (o && o.ok && o.items && Object.keys(o.items).length > 50) {
         const map = {}; for (const k in o.items) map[k] = [o.items[k][0], o.items[k][1]];
-        return { map, at: parseJp(o.updated) || new Date(), source: 'relay' };
+        return { map, items: o.items, at: parseJp(o.updated) || new Date(), source: 'relay' };
       }
     }
   } catch (e) { /* fall through */ }
   return { map: {}, at: new Date(cat.built), source: 'catalog' };
+}
+// the same prices for the home page's script: { ok, updated, items: { rjp: [new, used, opened, colour deltas] } }
+const jpStamp = d => `${iso(d).replace(/-/g, '/')} ${jaTime(d)}`;
+function pricesFeed(px) {
+  if (px.source === 'catalog') return { ok: false };
+  let items = px.items;
+  if (!items) { items = {}; for (const k in px.map) items[k] = [px.map[k][0] || 0, px.map[k][1] || null, 0, {}]; }
+  return { ok: true, updated: jpStamp(px.at), source: px.source, items };
+}
+async function pricesJson(env) {
+  const cat = await catalog(env), px = await prices(cat), o = pricesFeed(px);
+  return new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': o.ok ? 'public, max-age=60, s-maxage=120' : 'no-store', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' } });
 }
 // a row with the current prices: [rjp, name, storage, new, used, grades, opened, id]
 function priced(p, px) {
@@ -177,7 +204,10 @@ async function home(env) {
     cat.stores.forEach(st => { foot = foot.replace(`<b>${esc(st.name)}</b>`, `<b><a href="/shops/${st.slug}/">${esc(st.name)}</a></b>`); });
     return foot.replace('<!--/seo:foot-->', `<nav aria-label="エリア別のiPhone買取">${cat.stores.map(st => `<a href="/shops/${st.slug}/">${esc(st.area)}のiPhone買取</a>`).join('')}</nav><!--/seo:foot-->`);
   });
-  const h = new Headers(r.headers); h.delete('content-length'); h.set('cache-control', `public, max-age=0, s-maxage=300`);
+  // today's prices for the page's script, so it never starts from the prices saved at build time (a data block, not run as code)
+  const feed = pricesFeed(px);
+  if (feed.ok) html = html.replace(/<script type="application\/json" id="px-now">[\s\S]*?<\/script>/, '').replace('</body>', () => `<script type="application/json" id="px-now">${json(feed)}</script></body>`);
+  const h = new Headers(r.headers); h.delete('content-length'); h.set('cache-control', `public, max-age=0, s-maxage=${feed.ok ? 300 : 60}`);
   return new Response(html, { status: 200, headers: h });
 }
 
@@ -705,6 +735,7 @@ async function printEndpoint(req, env, token, test) {
 async function route(path, env) {
   let m;
   if (path === '/' || path === '/index.html') return home(env);
+  if (path === '/data/prices.json') return pricesJson(env);
   if (path === '/sitemap.xml') return sitemap(env, false);
   if (path === '/sitemap-shop.xml') return sitemap(env, true);
   if (path === '/kaitori/') return kaitoriIndex(env);
@@ -742,6 +773,10 @@ export default {
       const r = await route(path, env);
       if (r === undefined) return env.ASSETS.fetch(req);
       if (r === null) { const cat = await catalog(env); return notFound(cat); }
+      if (r.status === 200 && PX && PX.source === 'catalog' && PXAT > Date.now() - 120e3) {
+        // made from the build's prices because no live price has been read yet: show it, but keep no copy
+        const h = new Headers(r.headers); h.set('cache-control', 'no-store'); return new Response(r.body, { status: 200, headers: h });
+      }
       if (r.status === 200) {
         ctx.waitUntil(cache.put(ck, r.clone()));
         const h = new Headers(r.headers); h.set('cache-control', 'public, max-age=0, s-maxage=604800');

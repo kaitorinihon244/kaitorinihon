@@ -29,7 +29,7 @@ Copy-Item (Join-Path $Root 'brand\*') $out
 Copy-Item (Join-Path $Root 'work\_worker.js') (Join-Path $out '_worker.js')
 # 流入元 capture for the worker pages and campaign pages (same logic as srcNow in uridoki.html)
 Copy-Item (Join-Path $Root 'work\src.js') (Join-Path $out 'src.js')
-[IO.File]::WriteAllText((Join-Path $out '_routes.json'), '{"version":1,"include":["/","/index.html","/kaitori","/kaitori/*","/shops","/shops/*","/company","/company/*","/faq","/faq/*","/contact","/contact/*","/terms","/terms/*","/privacy","/privacy/*","/cookie","/cookie/*","/shop","/shop/*","/sitemap.xml","/sitemap-shop.xml","/print/*","/index.php","/product/*","/lite","/lite/","/sustainability","/sustainability/","/kokuyo","/kokuyo/","/faqs","/faqs/"],"exclude":[]}', $utf8)
+[IO.File]::WriteAllText((Join-Path $out '_routes.json'), '{"version":1,"include":["/","/index.html","/kaitori","/kaitori/*","/shops","/shops/*","/company","/company/*","/faq","/faq/*","/contact","/contact/*","/terms","/terms/*","/privacy","/privacy/*","/cookie","/cookie/*","/shop","/shop/*","/sitemap.xml","/sitemap-shop.xml","/data/prices.json","/print/*","/index.php","/product/*","/lite","/lite/","/sustainability","/sustainability/","/kokuyo","/kokuyo/","/faqs","/faqs/"],"exclude":[]}', $utf8)
 
 $sha = [Security.Cryptography.SHA256]::Create()
 $hashes = foreach($m in [regex]::Matches($html, '<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>')){
