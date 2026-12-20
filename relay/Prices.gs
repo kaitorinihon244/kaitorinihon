@@ -286,11 +286,15 @@ function autoPrices() {
     if (newP !== before[0] || (usedP !== '' && usedP !== before[1])) changes.push({ rjp: rjp, name: name, from: before[0], to: newP });
     master.getRange(i + 1, 5, 1, 2).setValues([[newP, usedP]]);   // the bots' listed price follows
   }
-  const sh = priceTab_(); sh.clearContents();
+  // overwrite in place, then clear only the rows left over below: the tab is never empty, so the site never reads a half-written list
+  const sh = priceTab_(), oldLast = sh.getLastRow();
   sh.getRange(1, 1, 1, PRICE_HEAD.length).setValues([PRICE_HEAD]).setFontWeight('bold');
   if (rows.length) sh.getRange(2, 1, rows.length, PRICE_HEAD.length).setValues(rows.map(safeRow_));
+  if (oldLast > rows.length + 1) sh.getRange(rows.length + 2, 1, oldLast - rows.length - 1, sh.getMaxColumns()).clearContent();
   sh.setFrozenRows(1);
+  SpreadsheetApp.flush();
   CacheService.getScriptCache().remove('prices');
+  try { pricesJson_(); } catch (err) { console.error(err); }   // fill the cache with the new list straight away
   props_().setProperty('AUTO_PRICES_LAST', stamp + ' ' + rows.length + '件'); props_().deleteProperty('AUTO_PRICES_ERROR');
   console.log('amemoba: ' + (am ? am.rows + ' rows, ' + am.pages + ' pages' : 'unavailable') + '; downloaded ' + got.items.length + ' items in ' + got.requests + ' requests; matched ' + rows.length + '; changed ' + changes.length + '; skipped ' + skipped.length);
   if (changes.length || skipped.length) {
