@@ -3180,10 +3180,24 @@ function applyAutoPrices(items){ let n=0;
         o.price=(c.type==='new'&&colors&&Object.prototype.hasOwnProperty.call(colors,cn))?target+colors[cn]:icRound100(o.price*target/max); }); });
     if(newP>0) p.new=newP; if(usedP!=null) p.used=usedP; n++; });
   return n; }
-function loadPrices(){ const relay=rqRelay(); if(pricesLoaded) return; pricesLoaded=true; if(!relay){ loadBuyback(); return; }
-  fetch(relay+'?prices=1').then(r=>r.json()).then(out=>{ if(!out||!out.ok||!out.items) return;
-    if(/^\d{4}\/\d\d\/\d\d \d\d:\d\d$/.test(out.updated||'')){ (site.texts=site.texts||{}).updated=out.updated; $$('[data-t="texts.updated"]').forEach(el=>el.textContent=out.updated); }   // the time of the last automatic price update
-    if(applyAutoPrices(out.items)){ render(false); heroCard.refresh(); drawCart(); if(pdOpen) drawPD(); } }).catch(()=>{}).then(loadBuyback); }
+/* today's buying prices. Order: the copy the server put into the page (id="px-now", no waiting), then the site's own
+   /data/prices.json (made by the worker from the relay, keeps the last good prices), then the relay itself. A failed try is
+   tried again a few times instead of leaving the build's prices on screen; every 10 minutes the page asks again. */
+let pxLast='', pxTries=0, pxTimer=0;
+function pxTake(out){ if(!out||!out.ok||!out.items||Object.keys(out.items).length<50) return false;
+  if(/^\d{4}\/\d\d\/\d\d \d\d:\d\d$/.test(out.updated||'')){ (site.texts=site.texts||{}).updated=out.updated; $$('[data-t="texts.updated"]').forEach(el=>el.textContent=out.updated); }   // the time of the last automatic price update
+  const sig=JSON.stringify(out.items); if(sig===pxLast) return false; pxLast=sig;
+  return applyAutoPrices(out.items)>0; }
+function pxInline(){ try{ const el=document.getElementById('px-now'); if(el) pxTake(JSON.parse(el.textContent)); }catch(e){ /* ignore */ } }
+function pxGet(u,ms){ const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),ms);
+  return fetch(u,{cache:'no-store',signal:ctl.signal}).then(r=>{ clearTimeout(to); if(!r.ok) throw new Error('prices '+r.status); return r.json(); })
+    .then(o=>{ if(!o||!o.ok||!o.items||Object.keys(o.items).length<50) throw new Error('prices empty'); return o; }); }
+function fetchPrices(){ clearTimeout(pxTimer); const relay=rqRelay();
+  pxGet('/data/prices.json',6000).catch(()=>{ if(!relay) throw new Error('norelay'); return pxGet(relay+'?prices=1',15000); })
+    .then(out=>{ pxTries=0; if(pxTake(out)){ render(false); heroCard.refresh(); drawCart(); if(pdOpen) drawPD(); } })
+    .catch(()=>{ if(pxTries<5){ pxTries++; pxTimer=setTimeout(fetchPrices,10000*pxTries); } })
+    .then(loadBuyback); }
+function loadPrices(){ if(pricesLoaded) return; pricesLoaded=true; fetchPrices(); }
 /* buying prices kept in the stock system (view web_buyback_prices) win over the relay's list; a model without a price there keeps the price above.
    unused → 新品, the best used grade (used_a, else b, c) → 中古; every 10 minutes the page asks again. */
 function loadBuyback(){ fetch(SB_URL+'/rest/v1/web_buyback_prices?select=brand,model,category,storage,grade,price,updated_at&order=brand,model,storage&limit=5000',{headers:{apikey:SB_KEY}})
@@ -3193,7 +3207,7 @@ function loadBuyback(){ fetch(SB_URL+'/rest/v1/web_buyback_prices?select=brand,m
     const items={}; site.products.forEach(p=>{ const g=by[stockKey(p.n)]; if(!g) return; const nw=g.unused>0?g.unused:0, us=g.used_a>0?g.used_a:g.used_b>0?g.used_b:g.used_c>0?g.used_c:0; if(!nw&&!us) return; items[p.rjp]=[nw||+p.new||0,us||null,0,{}]; });
     if(newest){ const f=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(newest)).reduce((a,x)=>(a[x.type]=x.value,a),{}); const s=`${f.year}/${f.month}/${f.day} ${f.hour}:${f.minute}`; (site.texts=site.texts||{}).updated=s; $$('[data-t="texts.updated"]').forEach(el=>el.textContent=s); }
     if(Object.keys(items).length&&applyAutoPrices(items)){ render(false); heroCard.refresh(); drawCart(); if(pdOpen) drawPD(); } }).catch(()=>{}); }
-setInterval(()=>{ if(!document.hidden&&pricesLoaded) loadBuyback(); },600000);
+setInterval(()=>{ if(!document.hidden&&pricesLoaded) fetchPrices(); },600000);
 function loadStock(force){ const relay=rqRelay(); if(stockLoading||(stockItems&&!force)) return; stockLoading=true;
   sbStock().then(list=>{ stockItems=list; sbState='ok'; }).catch(()=>{ sbState='fail'; stockItems=[]; })
     .finally(()=>{ stockLoading=false; stockAt=Date.now(); if(SELL()){ render(false); heroCard.refresh(); drawCart(); if(pdOpen) drawPD(); openBuyLink(); } }); }
@@ -3540,7 +3554,7 @@ function applySite(){
 await siteReady;
 tabsCtl=makeTabs($('#tabs'),()=>liveTabs().map(t=>({id:t.id,label:t.label})),tab,v=>{ q=''; onlyFav=false; $('#q').value=''; tab=v; page=1; render(); });
 mt=makeTabs($('#mtabs'),()=>site.models.map((m,i)=>({id:String(i),label:m.label})),'0',v=>{ curModel=+v; const l=$('#modelList'); l.classList.add('swap'); setTimeout(()=>{ drawModels(); l.classList.remove('swap'); },reduced?0:200); });
-applySite(); loadPrices();
+pxInline(); applySite(); loadPrices();
 observe(document);
 booted=true; clockTick(); scrollWork();
 
