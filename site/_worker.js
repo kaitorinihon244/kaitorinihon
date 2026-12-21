@@ -276,7 +276,7 @@ async function modelPage(env, cslug, mslug) {
   let stockBlock = '';
   try {
     const items = (await stock(env)).filter(p => sameModel(m.n, p.model));
-    if (items.length) stockBlock = `<h2>${esc(m.n)}の中古在庫</h2><p>${esc(m.n)}の中古スマホは現在${items.length}台の在庫があります。</p><ul class="grid">${items.slice(0, 12).map(p => `<li><a href="/shop/${esc(p.product_code)}">${esc(itemName(p))}</a><br><span class="tag">在庫あり</span> <b style="color:#E0475F">${yen(p.selling_price)}</b></li>`).join('')}</ul><p><a href="/shop/${slugify(m.n)}/">${esc(m.n)}の在庫をすべて見る</a></p>`;
+    if (items.length) stockBlock = `<h2>${esc(m.n)}の中古在庫</h2><p>${esc(m.n)}の中古スマホは現在${items.length}台の在庫があります。</p><ul class="grid">${items.slice(0, 12).map(p => `<li><a href="/shop/${esc(p.product_code)}">${esc(itemName(p))}</a><br><span class="tag">在庫あり</span> <b style="color:#E0475F">${yen(p.selling_price)}</b></li>`).join('')}</ul><p><a href="/shop/${slugify(items[0].model)}/">${esc(items[0].model)}の在庫をすべて見る</a></p>`;
   } catch (e) { /* stock unavailable: block stays hidden */ }
   const title = cons ? `${m.n} 買取｜${CONSULT}｜池袋・新宿・新大久保・鶴見｜${SHORT}` : `${m.n} 買取価格・相場【${ja(px.at)}更新】上限${yen(max)}｜池袋・新宿・鶴見・郵送OK｜${SHORT}`;
   return frame(cat, { title, desc: cons ? `${m.n}の買取は${CONSULT}。店舗にお持ち込みください。状態を確認して査定し、ご納得いただければその場で現金でお支払いします。` : `${m.n}の買取価格・相場を容量別・状態別に毎日更新（${ja(px.at)}時点の上限${yen(max)}）。未使用・中古・画面割れなどの故障品も査定。店頭なら即日現金、郵送買取は全国対応。`, canon: `/kaitori/${cslug}/${mslug}/`, h1: `${m.n} 買取価格`,
