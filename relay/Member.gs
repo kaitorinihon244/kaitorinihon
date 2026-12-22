@@ -94,7 +94,10 @@ function handleMember_(b) {
       .filter(function (r) { return String(r[9]).toLowerCase().indexOf(email) >= 0; })
       .slice(-20).reverse()
       .map(function (r) { return { id: r[0], date: String(r[1]), name: r[2], status: r[12] }; });
-    const points = pointsOf_(email); points.code = refCode_(m.v[0]); points.each = referralPoints_(); points.min = pointMin_();
+    const points = pointsOf_(email); points.code = refCode_(m.v[0]); points.each = referralPoints_(); points.repeat = repeatPoints_(); points.min = pointMin_();
+    const mine = pointsTab_().getDataRange().getValues().slice(1).filter(function (r) { return normEmail_(r[1]) === email && (r[3] === '紹介' || r[3] === '紹介（継続）') && r[5] !== '取消'; });
+    points.friends = mine.filter(function (r) { return r[3] === '紹介'; }).length;
+    points.earned = mine.filter(function (r) { return r[5] === '確定'; }).reduce(function (a, r) { return a + (Number(r[2]) || 0); }, 0);
     return { ok: true, member: memberOut_(m.v), orders: orders, requests: requests, points: points };
   }
 
@@ -119,7 +122,10 @@ function handleMember_(b) {
    Points are kept by email address in the ポイント tab, so a friend who signs up later still finds theirs.
    Against cheating: only the friend's first transaction counts (no earlier order or purchase with that email or phone), the
    friend must not share the member's email, phone or bank account, and the transaction must be POINT_MIN yen or more
-   (Script property, default 5000; 0 = no minimum; a 買取 with no listed price is left to staff). */
+   (Script property, default 5000; 0 = no minimum; a 買取 with no listed price is left to staff).
+   The code never changes. After that first order, every later order of the same friend (matched by email) that is completed
+   earns the introducer POINT_REPEAT points as 紹介（継続） (Script property, default = POINT_REFERRAL; 0 = only the first order).
+   The friend's own bonus is given once. The same checks apply to each order (same email, phone as the introducer = nothing). */
 function pointsTab_() { return tab_('ポイント', ['日時', 'メール', 'ポイント', '種類', '注文番号', '状態', '更新日時']); }
 function referralPoints_() { const v = Number(prop_('POINT_REFERRAL', '500')); return v > 0 ? Math.floor(v) : 0; }
 function pointMin_() { const v = Number(prop_('POINT_MIN', '5000')); return v > 0 ? Math.floor(v) : 0; }
@@ -150,6 +156,16 @@ function referralBlock_(owner, me, friend, tel, bank) {
   if (all.some(function (d) { return d.mail === his || (phone && d.tel === phone) || (account && d.bank === account); })) return '初めてのお取引ではありません';
   const given = pointsTab_().getDataRange().getValues().slice(1).some(function (r) { return r[3] === '紹介特典' && r[5] !== '取消' && mailKey_(r[1]) === his; });
   return given ? '紹介特典は1回のみ' : '';
+}
+// POINT_REPEAT: what the introducer earns for each later completed order of the friend (default: the same as POINT_REFERRAL; 0 = off)
+function repeatPoints_() { const raw = prop_('POINT_REPEAT', ''); if (raw === '') return referralPoints_(); const v = Number(raw); return v > 0 ? Math.floor(v) : 0; }
+// who introduced this email address: the 紹介 row of the same order as the friend's (not cancelled) 紹介特典 row
+function introducerOf_(friendEmail) {
+  const key = mailKey_(friendEmail), rows = pointsTab_().getDataRange().getValues().slice(1);
+  const gift = rows.filter(function (r) { return r[3] === '紹介特典' && r[5] !== '取消' && mailKey_(r[1]) === key; })[0];
+  if (!gift) return null;
+  const give = rows.filter(function (r) { return r[3] === '紹介' && r[4] === gift[4] && r[5] !== '取消'; })[0];
+  return give ? findMember_(function (r) { return normEmail_(r[2]) === normEmail_(give[1]); }) : null;
 }
 function refCode_(memberId) {
   let salt = prop_('REF_SALT'); if (!salt) { salt = Utilities.getUuid(); props_().setProperty('REF_SALT', salt); }
@@ -186,10 +202,19 @@ function pointsForOrder_(id, b, email, tel, max) {
       if (n > 0) { out.use = n; add(me.v[2], -n, '利用'); }
     }
     const pt = referralPoints_(), friend = normEmail_(email), ref = pt && validEmail_(friend) ? memberByRef_(b.ref) : null;
+    let first = false;
     if (ref) {
       const why = referralBlock_(ref, me, friend, tel, b.way === 'mail' ? b.bank : null), min = pointMin_();
-      if (why) out.notes.push('紹介: ' + ref.v[0] + ' さんのリンクですが、ポイント対象外（' + why + '）');
-      else { add(ref.v[2], pt, '紹介'); add(friend, pt, '紹介特典'); out.notes.push('紹介: ' + ref.v[0] + ' さんの紹介（' + (min ? yen_(min) + '以上の' : '') + '取引が完了すると双方に ' + pt + 'pt）'); }
+      if (why) out.notes.push('紹介: ' + ref.v[0] + ' さんのコードですが、初回特典は対象外（' + why + '）');
+      else { first = true; add(ref.v[2], pt, '紹介'); add(friend, pt, '紹介特典'); out.notes.push('紹介: ' + ref.v[0] + ' さんの紹介（' + (min ? yen_(min) + '以上の' : '') + '取引が完了すると双方に ' + pt + 'pt）'); }
+    }
+    // every later order of a friend who was introduced earlier: the introducer earns again (POINT_REPEAT) once that order is completed
+    const rp = repeatPoints_();
+    if (!first && rp && validEmail_(friend)) {
+      const owner = introducerOf_(friend);
+      if (owner && mailKey_(owner.v[2]) !== mailKey_(friend) && !(me && mailKey_(me.v[2]) === mailKey_(owner.v[2])) && !(telKey_(tel) && telKey_(tel) === telKey_(owner.v[5]))) {
+        add(owner.v[2], rp, '紹介（継続）'); out.notes.push('紹介（継続）: ' + owner.v[0] + ' さんが以前ご紹介（取引が完了すると ' + rp + 'pt）');
+      }
     }
   } catch (err) { console.error('points', err); } finally { lock.releaseLock(); }
   return out;
