@@ -23,7 +23,8 @@
 const PROMO_SITE = 'https://kaitorinihon.jp/';
 const PROMO_PER_RUN = 40;        // mails per 10-minute run
 const PROMO_QUOTA_RESERVE = 30;  // always left for order and sign-in mails
-const CAMPAIGN_TARGETS = ['全員', '買取経験者', '購入経験者', '会員'];
+const CAMPAIGN_TARGETS = ['全員', '買取経験者', '購入経験者', '会員', '取引のお客様'];
+const TARGET_CUSTOMERS = '取引のお客様';   // one-off notice to everybody who really traded with us (買取 or 購入), whether or not they ticked the mail box; anybody who stopped is skipped
 
 function promoTab_() { return tab_('配信設定', ['メール', '状態', '同意日時', '経路', 'お名前', '確認日時', '停止日時']); }
 function customersTab_() { return tab_('顧客リスト', ['メール', 'お名前', '電話', '会員ID', '初回', '最終', '買取回数', '購入回数', '相談回数', '買取合計', '購入合計', 'メール配信', '更新日時']); }
@@ -58,11 +59,11 @@ function promoWrite_(email, state, via, name) {
 }
 function promoState_(email) { const r = promoRow_(email); return r ? String(r.v[1]) : ''; }
 
-function promoFooter_(email) {
+function promoFooter_(email, notice) {
   const addr = prop_('PROMO_ADDRESS', '〒171-0021 東京都豊島区西池袋1-10-2 日高ビル503'), tel = prop_('PROMO_TEL', '03-5927-8278'), shop = prop_('SHOP_NAME', '買取日本');
   return '\n\n――――――――――――――――――――\n' +
-    'このメールは、' + shop + 'のキャンペーン情報の配信にご同意いただいた方にお送りしています。\n' +
-    '配信の停止はこちらから（いつでも停止できます）:\n' + promoLink_('unsub', email) + '\n\n' +
+    (notice ? 'このメールは、これまでに' + shop + 'をご利用いただいたお客様へ、サービスのお知らせとしてお送りしています。\n' : 'このメールは、' + shop + 'のキャンペーン情報の配信にご同意いただいた方にお送りしています。\n') +
+    '今後このようなメールが不要な方は、こちらから停止できます（いつでも停止できます）:\n' + promoLink_('unsub', email) + '\n\n' +
     shop + '（株式会社ROYAL JAPAN）\n' + addr + '\nTEL ' + tel + '（10:00〜17:00）\n' + PROMO_SITE;
 }
 function promoMail_(to, subject, body) {
@@ -169,6 +170,14 @@ function setupPromoTrigger() {
 function campaignBody_(body, name) { return String(body || '').replace(/\{\{\s*name\s*\}\}/g, name || 'お客様'); }
 function campaignAudience_(target) {
   const map = customerMap_(), pm = promoMap_(), out = [];
+  if (target === TARGET_CUSTOMERS) {
+    Object.keys(map).forEach(function (k) {
+      const c = map[k]; if (!(c.buy > 0 || c.sale > 0)) return;
+      if (pm[k] && pm[k].state === '停止') return;
+      out.push({ email: c.email, name: c.name || (pm[k] && pm[k].name) || '' });
+    });
+    return out;
+  }
   Object.keys(pm).forEach(function (k) {
     if (pm[k].state !== '配信中') return;
     const c = map[k] || {};
@@ -203,8 +212,10 @@ function promoTick() {
   } catch (e) { console.error('promoTick', e); } finally { lock.releaseLock(); }
 }
 function campaignTest_(sh, row, v) {
-  const to = prop_('NOTIFY_EMAIL'); const memo = to ? 'テスト送信しました ' + now_() : 'NOTIFY_EMAIL が未設定です';
-  if (to) { try { promoMail_(to, '[テスト] ' + (v[1] || '(件名なし)'), campaignBody_(v[2], 'テスト') + promoFooter_(to)); } catch (e) { sh.getRange(row, 5, 1, 1).setValue('下書き'); sh.getRange(row, 11).setValue('失敗: ' + String(e).slice(0, 80)); return; } }
+  const to = prop_('NOTIFY_EMAIL'); const target = CAMPAIGN_TARGETS.indexOf(String(v[3])) >= 0 ? String(v[3]) : '全員';
+  let n = ''; try { n = campaignAudience_(target).length; sh.getRange(row, 7).setValue(n); } catch (e) { console.error('count', e); }
+  const memo = to ? 'テスト送信しました ' + now_() + '（対象 ' + n + '件）' : 'NOTIFY_EMAIL が未設定です';
+  if (to) { try { promoMail_(to, '[テスト] ' + (v[1] || '(件名なし)'), campaignBody_(v[2], 'テスト') + promoFooter_(to, target === TARGET_CUSTOMERS)); } catch (e) { sh.getRange(row, 5, 1, 1).setValue('下書き'); sh.getRange(row, 11).setValue('失敗: ' + String(e).slice(0, 80)); return; } }
   sh.getRange(row, 5).setValue('下書き'); sh.getRange(row, 11).setValue(memo);
 }
 function campaignRun_(sh, row, v) {
@@ -224,7 +235,7 @@ function campaignRun_(sh, row, v) {
   const n = Math.max(0, Math.min(PROMO_PER_RUN, quota, todo.length)), out = [];
   for (let i = 0; i < n; i++) {
     const r = todo[i]; let res = '送信';
-    try { promoMail_(r.email, subject, campaignBody_(body, r.name) + promoFooter_(r.email)); } catch (e) { res = '失敗: ' + String(e).slice(0, 60); }
+    try { promoMail_(r.email, subject, campaignBody_(body, r.name) + promoFooter_(r.email, target === TARGET_CUSTOMERS)); } catch (e) { res = '失敗: ' + String(e).slice(0, 60); }
     out.push([now_(), id, r.email, res]);
   }
   if (out.length) log.getRange(log.getLastRow() + 1, 1, out.length, 4).setValues(out.map(safeRow_));
@@ -243,4 +254,41 @@ function promoFromForm_(b, o) {
     if (!validEmail_(normEmail_(o.email))) return;
     handlePromo_({ kind: 'promo_set', email: o.email, name: o.name, via: String(o.way || 'フォーム') });
   } catch (e) { console.error('promoFromForm', e); }
+}
+
+/* ---------- 紹介コード・ポイントのご案内（一度だけ） ----------
+   announcePointsDraft()  → adds the campaign POINTS-INTRO in the tab 配信 with 状態 テスト送信 (one copy goes to NOTIFY_EMAIL, 対象数 is filled in)
+   announcePointsSend()   → sets it to 送信 (goes to every customer who traded with us and has not stopped; one mail per address, ever) */
+const POINTS_INTRO_ID = 'POINTS-INTRO';
+function announcePointsDraft() {
+  const sh = campaignsTab_(), v = sh.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (String(v[i][0]) === POINTS_INTRO_ID) { sh.getRange(i + 1, 5).setValue('テスト送信'); return 'already there; test send requested'; }
+  const each = Number(prop_('POINT_REFERRAL', '500')) || 500, rep = Number(prop_('POINT_REPEAT', String(each)));
+  const min = Number(prop_('POINT_MIN', '5000')) || 5000;
+  const body = [
+    '{{name}} 様', '',
+    'いつも買取日本をご利用いただき、ありがとうございます。',
+    'このたび、お友だちやご家族がご利用になるたびにポイントが貯まる「紹介コード」を始めました。', '',
+    '■ ポイントの貯まり方',
+    '・会員登録（無料）をすると、あなた専用の紹介コードとリンクが、ずっと変わらない形でもらえます。',
+    '・お友だちやご家族が、そのコードを入力する（またはリンクから申し込む）と、最初のお取引の完了後に、あなたとお友だちに' + each + 'ptずつ差し上げます。',
+    (rep > 0 ? '・その後も、紹介したお友だちが買取・購入のお取引を完了するたびに、あなたに' + rep + 'ptが加算されます（回数の制限はありません）。' : ''),
+    '・1pt＝1円。ご購入の値引き、または買取金額への上乗せにお使いいただけます。', '',
+    '■ ご注意',
+    '・対象はお取引金額が' + min.toLocaleString('ja-JP') + '円以上の場合です。',
+    '・ポイントは、当店でお取引の完了を確認した後に付与されます（それまでは「確定待ち」と表示されます）。',
+    '・ご自身のお申し込みや、同じメールアドレス・電話番号・口座のお取引は対象外です。現金との交換はできません。', '',
+    '■ 紹介コードの確認方法',
+    'https://kaitorinihon.jp/ を開き、右上の「ポイント」から、メールアドレスに届く確認コードでログインしてください（パスワードは不要です）。マイページで、紹介コード・ポイント残高・お取引の履歴をご覧いただけます。', '',
+    '今後ともよろしくお願いいたします。'].filter(function (x, i, a) { return x !== '' || a[i - 1] !== ''; }).join('\n');
+  sh.appendRow(safeRow_([POINTS_INTRO_ID, '【買取日本】お友だち・ご家族のご利用のたびにポイントが貯まります（紹介コードのご案内）', body, TARGET_CUSTOMERS, 'テスト送信', '', '', '', '', '', '']));
+  return 'added; test send requested';
+}
+function announcePointsSend() {
+  const sh = campaignsTab_(), v = sh.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (String(v[i][0]) === POINTS_INTRO_ID) {
+    if (String(v[i][4]) === '完了') return 'already sent';
+    sh.getRange(i + 1, 5).setValue('送信'); return 'set to 送信; promoTick sends it in batches';
+  }
+  return 'campaign not found; run announcePointsDraft first';
 }
