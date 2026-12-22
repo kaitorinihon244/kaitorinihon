@@ -135,6 +135,7 @@ function handleOrder_(b) {
   const mailNote = o.way === '郵送買取' ? '\n\nお客様への受付メール: ' + (orderMail_(o, id, itemText, total, count) ? '送信済み' : '⚠️ 未送信（お客様へ連絡してください）') : '';
   try { tgSend_('🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n下のボタンで状態を変えられます（確認・' + (o.way === '郵送買取' ? '商品到着' : 'ご来店') + '・完了）。または /status ' + id + ' 確認済', undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('order tg', err); }
   sourceStats_();
+  promoFromForm_(b, o);
   return { ok: true, id: id };
 }
 
@@ -588,6 +589,7 @@ function handleSale_(b) {
     items: items.map(function (it) { return { n: it.name + (it.label ? '（' + it.label + '）' : ''), q: it.qty, a: it.unit * it.qty }; }).concat(pts.use ? [{ n: 'ポイント利用', q: 1, a: -pts.use }] : []), total: total, count: count, totalLabel: '合計（税込）',
     notes: (back ? ['お取り寄せ: ご用意まで' + wait] : []).concat(o.note ? ['備考: ' + o.note] : []) });
   try { tgSend_('🛍 新しい販売注文（' + (pickup ? '来店待ち' : '入金待ち') + '）\n' + lines.join('\n') + staffNote + PRICE_NOTE + (back ? '\n\n⚠️ 取り寄せ商品あり。入荷したらお客様へ連絡してください。' : '') + '\n\n' + (pickup ? '店頭でお支払い後、お渡ししたら: /status ' + id + ' 受取済' : '入金を確認したら: /paid ' + id)); } catch (err) { console.error('sale tg', err); }
+  promoFromForm_(b, o);
   return { ok: true, id: id, due: due, total: total };
 }
 

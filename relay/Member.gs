@@ -81,15 +81,25 @@ function handleMember_(b) {
 
   if (b.kind === 'me') {
     const email = String(m.v[2]).toLowerCase();
+    // 取引履歴: every 買取 and 購入 of this address, newest first, each with the points it earned or used and whether staff confirmed them
+    const led = pointsTab_().getDataRange().getValues().slice(1).filter(function (r) { return normEmail_(r[1]) === email && r[5] !== '取消'; });
+    const ptsOf = function (id) {
+      let earned = 0, used = 0, pending = 0;
+      led.forEach(function (r) {
+        if (String(r[4]) !== String(id)) return;
+        const p = Number(r[2]) || 0;
+        if (r[3] === '利用') used += -Math.abs(p);
+        else if (r[5] === '確定') earned += p; else pending += p;
+      });
+      return { earn: earned, wait: pending, used: used };
+    };
     const orders = ordersTab_().getDataRange().getValues().slice(1)
       .filter(function (r) { return String(r[5]).toLowerCase() === email; })
-      .slice(-20).reverse()
-      .map(function (r) { return { id: r[0], date: String(r[1]), way: r[2], items: String(r[9]), total: Number(r[11]) || 0, status: r[13] }; })
+      .map(function (r) { return { id: r[0], date: String(r[1]), kind: 'kaitori', way: r[2], items: String(r[9]), total: Number(r[11]) || 0, status: r[13], pt: ptsOf(r[0]) }; })
       .concat(salesTab_().getDataRange().getValues().slice(1)
         .filter(function (r) { return String(r[6]).toLowerCase() === email; })
-        .slice(-20).reverse()
-        .map(function (r) { return { id: r[0], date: String(r[1]), way: '購入・' + r[2], items: String(r[10]), total: Number(r[12]) || 0, status: r[15] }; }))
-      .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+        .map(function (r) { return { id: r[0], date: String(r[1]), kind: 'sale', way: '購入・' + r[2], items: String(r[10]), total: Number(r[12]) || 0, status: r[15], pt: ptsOf(r[0]) }; }))
+      .sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 60);
     const requests = sheet_().getDataRange().getValues().slice(1)
       .filter(function (r) { return String(r[9]).toLowerCase().indexOf(email) >= 0; })
       .slice(-20).reverse()
@@ -98,7 +108,7 @@ function handleMember_(b) {
     const mine = pointsTab_().getDataRange().getValues().slice(1).filter(function (r) { return normEmail_(r[1]) === email && (r[3] === '紹介' || r[3] === '紹介（継続）') && r[5] !== '取消'; });
     points.friends = mine.filter(function (r) { return r[3] === '紹介'; }).length;
     points.earned = mine.filter(function (r) { return r[5] === '確定'; }).reduce(function (a, r) { return a + (Number(r[2]) || 0); }, 0);
-    return { ok: true, member: memberOut_(m.v), orders: orders, requests: requests, points: points };
+    return { ok: true, member: memberOut_(m.v), orders: orders, requests: requests, points: points, promo: promoState_(email) };
   }
 
   if (b.kind === 'profile') {
