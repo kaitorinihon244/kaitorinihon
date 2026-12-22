@@ -731,6 +731,34 @@ async function printEndpoint(req, env, token, test) {
   return new Response(eposXml(o.job), { status: 200, headers: XML_H });
 }
 
+/* ---------- old addresses ---------- */
+// The site before this one had its price pages under /pricelist/… (also as /index.php/pricelist/…). Google still lists them with
+// old prices, so each goes to the page that replaced it (301). Returns the new path, or null when nothing here matches (404).
+const OLD_PRICE = /^\/(?:index\.php\/)?pricelist(\/.*)?$/i;
+const OLD_WORDS = [   // first match wins; checked on the last part of the address, then on the whole address
+  [/galaxy|samsung/, '/kaitori/brand/galaxy/'], [/xperia|sony/, '/kaitori/brand/xperia/'], [/aquos|sharp/, '/kaitori/brand/aquos/'], [/pixel|google/, '/kaitori/brand/pixel/'],
+  [/arrows/, '/kaitori/brand/arrows/'], [/oppo/, '/kaitori/brand/oppo/'], [/xiaomi|redmi/, '/kaitori/brand/xiaomi/'], [/motorola/, '/kaitori/brand/motorola/'],
+  [/macbook-?air/, '/kaitori/brand/macbook-air/'], [/macbook-?pro/, '/kaitori/brand/macbook-pro/'], [/macbook/, '/kaitori/macbook/'], [/ipad/, '/kaitori/ipad/'],
+  [/apple-?watch|smart-?watch/, '/kaitori/smartwatch/'], [/switch|nintendo/, '/kaitori/nintendo/'], [/playstation|ps[45]/, '/kaitori/playstation/'], [/xbox/, '/kaitori/xbox/']
+];
+function oldPriceTarget(path, cat) {
+  let p = path; try { p = decodeURIComponent(path); } catch (e) { /* keep as it is */ }
+  const parts = (OLD_PRICE.exec(p)[1] || '').split('/').map(slugify).filter(Boolean);
+  if (!parts.length) return '/kaitori/';
+  const last = parts[parts.length - 1], all = parts.join('/');
+  const m = /iphone-?(.*)$/.exec(last);
+  if (m) {
+    const k = m[1].replace(/-/g, ''), has = cat.models.filter(x => x.c === 'iphone');
+    const hit = k && has.find(x => x.s.replace(/^iphone-/, '').replace(/-\d{5,}$/, '').replace(/-/g, '') === k);
+    if (hit) return `/kaitori/iphone/${hit.s}/`;
+    const n = /^(\d+)/.exec(k), se = n ? 'iphone' + n[1] : /^se/.test(k) ? 'iphone-se' : '';
+    return se && IPHONE_SERIES.some(x => x.s === se) ? `/kaitori/${se}/` : '/kaitori/iphone/';
+  }
+  for (const s of [last, all]) for (const [re, to] of OLD_WORDS) if (re.test(s)) return to;
+  if (/iphone/.test(all)) return '/kaitori/iphone/';
+  return /^(smartphone|android|sim-?free|mobile)$/.test(last) ? '/kaitori/' : null;
+}
+
 /* ---------- router ---------- */
 async function route(path, env) {
   let m;
@@ -762,6 +790,10 @@ export default {
     // pages of an old, unrelated site that used this domain: tell Google they are gone for good (410) so they leave the index faster
     if (path === '/index.php' || /^\/product\/[0-9]+\.html?$/.test(path) || /^\/(lite|sustainability|kokuyo)\/?$/.test(path)) {
       return new Response('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>このページはありません｜買取日本</title><p>このページは削除されました。</p><p><a href="/">買取日本 トップページ</a> ・ <a href="/kaitori/">買取価格一覧</a></p>', { status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'public, max-age=86400' } });
+    }
+    if (OLD_PRICE.test(path)) {
+      try { const cat = await catalog(env), to = oldPriceTarget(path, cat); return to ? Response.redirect(SITE + to + u.search, 301) : notFound(cat); }
+      catch (e) { console.error('old address', e); return Response.redirect(SITE + '/kaitori/', 302); }
     }
     if (path === '/faqs' || path === '/faqs/') return Response.redirect(SITE + '/faq/', 301);
     // paths that need a closing slash get one (301); the product page /shop/<no.> keeps its address without one
