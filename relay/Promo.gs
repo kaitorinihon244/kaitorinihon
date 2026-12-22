@@ -22,7 +22,7 @@
 
 const PROMO_SITE = 'https://kaitorinihon.jp/';
 const PROMO_PER_RUN = 40;        // mails per 10-minute run
-const PROMO_QUOTA_RESERVE = 30;  // always left for order and sign-in mails
+const PROMO_DAILY_CAP = 70;       // campaign mails per day (Script property PROMO_DAILY_CAP overrides); the rest of Gmail's daily limit stays free for order and sign-in mails
 const CAMPAIGN_TARGETS = ['全員', '買取経験者', '購入経験者', '会員', '取引のお客様'];
 const TARGET_CUSTOMERS = '取引のお客様';   // one-off notice to everybody who really traded with us (買取 or 購入), whether or not they ticked the mail box; anybody who stopped is skipped
 
@@ -224,13 +224,15 @@ function campaignRun_(sh, row, v) {
   const target = CAMPAIGN_TARGETS.indexOf(String(v[3])) >= 0 ? String(v[3]) : '全員';
   if (String(v[4]) === '送信') { try { customersRebuild(); } catch (e) { console.error('rebuild', e); } }
   const list = campaignAudience_(target);
-  const log = mailLogTab_(), logged = log.getDataRange().getValues().slice(1).filter(function (r) { return String(r[1]) === id; });
+  const log = mailLogTab_(), allLog = log.getDataRange().getValues().slice(1), logged = allLog.filter(function (r) { return String(r[1]) === id; });
   const done = {}; logged.forEach(function (r) { done[mailKey_(r[2])] = 1; });
   if (String(v[4]) === '送信') {
     sh.getRange(row, 5).setValue('送信中'); sh.getRange(row, 7).setValue(list.length); sh.getRange(row, 9).setValue(now_());
     try { tgSend_('📣 メール配信を開始します\n' + id + '「' + subject + '」\n対象: ' + target + '（' + list.length + '件）'); } catch (e) {}
   }
-  const quota = MailApp.getRemainingDailyQuota() - PROMO_QUOTA_RESERVE;
+  const today = now_().slice(0, 10);   // counted from our own log, so no extra Google permission is needed
+  const sentToday = allLog.filter(function (r) { const d = r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Tokyo', 'yyyy/MM/dd') : String(r[0]).slice(0, 10); return d === today && String(r[3]) === '送信'; }).length;
+  const quota = (Number(prop_('PROMO_DAILY_CAP', String(PROMO_DAILY_CAP))) || PROMO_DAILY_CAP) - sentToday;
   const todo = list.filter(function (r) { return !done[mailKey_(r.email)]; });
   const n = Math.max(0, Math.min(PROMO_PER_RUN, quota, todo.length)), out = [];
   for (let i = 0; i < n; i++) {
