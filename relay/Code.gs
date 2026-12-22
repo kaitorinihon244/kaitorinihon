@@ -24,13 +24,14 @@ function saveSettings() {
     NOTIFY_EMAIL:   'PUT_YOUR_GMAIL_HERE',
     TELEGRAM_TOKEN: 'PUT_YOUR_BOT_TOKEN_HERE',
     STOCK_BOT_TOKEN: 'PUT_STOCK_BOT_TOKEN_HERE',
-    RECEIPT_KEY:    'kt-oKfxgRnT04CUqMAcIwpxqL0h',
+    RECEIPT_KEY:    'PUT_LONG_RANDOM_TEXT_HERE',
     SHOP_NAME:      '買取日本'
   };
   const old = props_().getProperties();
   if (settings.NOTIFY_EMAIL.indexOf('PUT_') === 0) settings.NOTIFY_EMAIL = old.NOTIFY_EMAIL || '';
   if (settings.TELEGRAM_TOKEN.indexOf('PUT_') === 0) settings.TELEGRAM_TOKEN = old.TELEGRAM_TOKEN || '';
   if (settings.STOCK_BOT_TOKEN.indexOf('PUT_') === 0) settings.STOCK_BOT_TOKEN = old.STOCK_BOT_TOKEN || '';
+  if (settings.RECEIPT_KEY.indexOf('PUT_') === 0) settings.RECEIPT_KEY = old.RECEIPT_KEY || newKey_();   // never write the real key in this file
   ['FOLDER_ID', 'SHEET_ID', 'TELEGRAM_CHAT_ID'].forEach(function (k) { if (old[k]) settings[k] = old[k]; });
   Object.keys(settings).forEach(function (k) { settings[k] = String(settings[k]).trim(); });
   props_().setProperties(settings);   // keep every other setting (counters, BANK_INFO, …)
@@ -42,6 +43,10 @@ function saveSettings() {
 }
 
 /** Setup helper (first in the file so the Run menu picks it): checks the token and lists Telegram chats. */
+// Run once after a key was seen by someone else (the first RECEIPT_KEY was in the public GitHub code until Dec 2026):
+// makes a new secret key. Receipt links sent before stop opening; new ones work at once.
+function renewReceiptKey() { props_().setProperty('RECEIPT_KEY', newKey_()); console.log('RECEIPT_KEY renewed.'); }
+function newKey_() { return Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); }
 function setupCheck() { checkTokenFormat(); findTelegramChatId(); }
 
 const MAX_PHOTOS = 6;

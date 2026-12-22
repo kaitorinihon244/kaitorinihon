@@ -34,6 +34,15 @@ function byToken_(token) {
   return exp && exp > Date.now() ? m : null;
 }
 
+// Who is ordering. A signed-in customer's order always goes under the address they proved with the code, whatever the form says,
+// so their history and points stay together. Script property LOGIN_REQUIRED = on refuses orders without a valid sign-in
+// (switch it on only after the site with ログインして申し込む is live; old open pages would be refused).
+function orderMember_(b) {
+  const m = b.token ? byToken_(b.token) : null;
+  if (!m) return prop_('LOGIN_REQUIRED') === 'on' ? { error: 'auth' } : { line: '' };
+  return { email: normEmail_(m.v[2]), line: '会員: ' + m.v[0] + ' / コード ' + refCode_(m.v[0]) };
+}
+
 function handleMember_(b) {
   const c = CacheService.getScriptCache();
   const s = function (v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n || 120); };
@@ -42,7 +51,7 @@ function handleMember_(b) {
     const email = normEmail_(b.email);
     if (!validEmail_(email)) return { ok: false, error: 'email' };
     if (c.get('cool:' + email)) return { ok: false, error: 'wait' };
-    if (!limit_('auth:all', 40, 3600) || !limit_('auth:' + idKey_(email), 6, 21600)) return { ok: false, error: 'wait' };
+    if (!limit_('auth:all', Number(prop_('AUTH_PER_HOUR', '40')) || 40, 3600) || !limit_('auth:' + idKey_(email), 6, 21600)) return { ok: false, error: 'wait' };
     const code = String(Math.floor(100000 + Math.random() * 900000));
     c.put('otp:' + email, JSON.stringify({ h: sha_(code + email), t: 0 }), 600);
     c.put('cool:' + email, '1', 60);

@@ -19,3 +19,17 @@ desktop.ini
 artifact-build/
 !work/_worker.js
 printer-bridge.zip
+
+# needed by work/build-site.ps1 (no secrets inside)
+!work/catalog-build.js
+
+# confidential files: never commit
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+*.p12
+credentials*.json
+printer/config.json

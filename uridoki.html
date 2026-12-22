@@ -721,6 +721,18 @@ html.inline-edit [contenteditable]:focus{outline:2px solid var(--brand);backgrou
 .pv-text h3{font-size:1rem;font-weight:900;margin:1.5rem 0 .375rem;padding-left:.625rem;border-left:3px solid var(--brand)}
 .pv-text p{font-size:.875rem;line-height:1.85;white-space:pre-line}
 .acm{z-index:113}
+.lg{margin:.5rem 0 1rem;padding:1rem;border-radius:var(--r-md,1rem);background:var(--brand-tint);border:1px solid var(--brand-soft);text-align:left}
+.lg[hidden]{display:none}
+.lg h3{margin:0 0 .25rem;font-size:1rem;font-weight:900}
+.lg .pill{width:100%;justify-content:center;margin-top:.875rem}
+.lg .lg-links{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-top:.75rem;font-size:.8125rem}
+.lg .lg-links button{min-height:2.5rem}
+html[data-mode="sell"] .lg{background:var(--glass);border-color:color-mix(in srgb,var(--sell) 35%,transparent)}
+.ctl[readonly]{opacity:.75}
+.lg-code{margin:1rem 0;padding:.75rem 1rem;border-radius:var(--r-md,1rem);background:var(--brand-tint);border:1px solid var(--brand-soft);text-align:center}
+.lg-code[hidden]{display:none}
+.lg-code span{display:block;font-size:.75rem;color:var(--muted)}
+.lg-code b{font-size:1.25rem;letter-spacing:.05em}
 .ac-msg{font-size:.8125rem;font-weight:700;color:var(--price);margin:.25rem 0 .5rem}
 .ac-msg.ok{color:#0F6E4A}
 .ac-code{font-family:var(--mono);font-size:1.5rem;letter-spacing:.4em;text-align:center}
@@ -1977,7 +1989,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
     <div id="mForm">
       <!-- step 1: method -->
       <section class="form" data-step="1">
-        <div class="signin-opt" data-signin><div><b>ログインすると、お客様情報の入力が自動に</b><span>メールに届くコードだけで登録できます。パスワードは不要です。ログインせずにお申し込みいただくこともできます。</span></div><button type="button" data-signin-open>ログイン・会員登録</button></div>
+        <div class="signin-opt" data-signin><div><b>ログインすると、お客様情報の入力が自動に</b><span>メールに届くコードだけで登録できます。パスワードは不要です。入力の最後にログインすることもできます。</span></div><button type="button" data-signin-open>ログイン・会員登録</button></div>
         <div class="mhead"><span class="k">買取申込</span><h2 id="mTitle">買取方法を選んでください</h2></div>
         <div class="methods2">
           <label class="mcard"><input type="radio" name="apWay" id="apShop" value="shop" checked><b>店頭買取</b><span>商品と本人確認書類を持って店舗・オフィスへ。その場で検品・査定し、すぐに現金でお支払いします。</span><em>予約なしでも来店OK（価格は当日査定）</em></label>
@@ -2044,6 +2056,8 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
         <label class="agree"><input type="checkbox" id="fAgree1"><span>買取利用規約・<button type="button" class="pv-link" data-privacy>プライバシーポリシー</button>に同意します</span></label>
         <label class="agree"><input type="checkbox" id="fAgree2">18歳以上です（18歳未満・高校生の方は保護者同意書が必要です）</label>
         <p class="err" id="apAgreeErr" hidden>同意事項にチェックを入れてください。</p>
+        <p class="rq-note lg-hint" data-signin>ご入力のメールアドレスに確認コードを送ります。初めての方は、会員登録（無料）も同時に完了します。</p>
+        <div class="lg" id="fLogin" hidden></div>
         <div class="apnav"><button class="pill outline" type="button" data-next="2"><span>‹ 戻る</span></button><button class="pill brand arrow" type="button" id="mSubmit" data-arrow="up-right"><span><span class="lbl">この内容で申し込む</span><i class="ab"></i></span></button></div>
       </section>
     </div>
@@ -2054,7 +2068,8 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
       <p>申込番号 <span class="apno" id="apNo"></span></p>
       <ol class="next" id="apNext"></ol>
       <div class="mail-to" data-mail-to hidden><div><b>商品の送り先</b><p class="mt-text"></p></div><button type="button" class="mt-copy" data-mail-copy>コピー</button></div>
-      <button class="pill dark" id="mDoneClose"><span>閉じる</span></button>
+      <p class="lg-code" data-mycode hidden><span>あなたの会員コード</span><b class="num"></b></p>
+      <div class="nd-actions" style="justify-content:center"><button class="pill brand" type="button" data-to-mypage hidden><span>マイページへ進む</span></button><button class="pill dark" id="mDoneClose"><span>閉じる</span></button></div>
     </div>
   </div>
 </div>
@@ -2136,7 +2151,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
     <div id="byForm">
       <span class="pv-k">ご購入手続き</span>
       <h2 id="byHead">ご注文内容の入力</h2>
-      <div class="signin-opt" data-signin><div><b>ログインすると、お客様情報の入力が自動に</b><span>メールに届くコードだけで登録できます。パスワードは不要です。ログインせずにご注文いただくこともできます。</span></div><button type="button" data-signin-open>ログイン・会員登録</button></div>
+      <div class="signin-opt" data-signin><div><b>ログインすると、お客様情報の入力が自動に</b><span>メールに届くコードだけで登録できます。パスワードは不要です。入力の最後にログインすることもできます。</span></div><button type="button" data-signin-open>ログイン・会員登録</button></div>
       <p class="rq-sub"><span data-by="pickup" id="bySubP">お支払いはご来店時に店舗で（現金・クレジットカード・バーコード決済など）。ご注文から3日間お取り置きします。</span><span data-by="delivery" hidden>お支払い方法は銀行振込（ゆうちょ銀行・ご注文から3日以内）です。各ステップでメールをお送りします。</span></p>
       <ol class="by-steps" aria-label="ご注文の流れ">
         <li><b>ご注文</b><span data-by="pickup">確認メールをお送りします</span><span data-by="delivery" hidden>確認メールで振込先をご案内します</span></li>
@@ -2174,6 +2189,8 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
       <label class="agree"><input type="checkbox" id="byAgree"><span><span data-by="pickup" id="byAgreeP">3日以内のご来店と、</span><span data-by="delivery" hidden>ご注文から3日以内のお振込みと、</span><button type="button" class="pv-link" data-privacy>プライバシーポリシー</button>に同意します</span></label>
       <input type="text" id="byHp" tabindex="-1" autocomplete="off" aria-hidden="true" class="rq-hp">
       <p class="err" id="byErr" hidden></p>
+      <p class="rq-note lg-hint" data-signin>ご入力のメールアドレスに確認コードを送ります。初めての方は、会員登録（無料）も同時に完了します。</p>
+      <div class="lg" id="byLogin" hidden></div>
       <div class="rq-send"><button type="button" class="pill brand arrow" id="bySend" data-arrow="up-right"><span><span class="lbl">注文を確定する</span><i class="ab"></i></span></button></div>
       <p class="rq-note">在庫は全店で共有しています。万一品切れの場合は、ご来店・お振込みの前にご連絡します。<br>商品を返品する場合、商品によっては返品手数料がかかります。</p>
     </div>
@@ -2188,7 +2205,8 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
         <li><b data-by="pickup">ご来店</b><b data-by="delivery" hidden>ご入金の確認</b><span data-by="pickup" id="byDoneStep2P">期限までに選んだ店舗へお越しください</span><span data-by="delivery" hidden>確認でき次第、メールをお送りします</span></li>
         <li><b data-by="pickup">お支払い・お受け取り</b><b data-by="delivery" hidden>発送</b><span data-by="pickup">現金・クレジットカード・バーコード決済など</span><span data-by="delivery" hidden>追跡番号をメールでお知らせします</span></li>
       </ol>
-      <div class="nd-actions" style="justify-content:center"><button class="pill dark" id="byDoneClose"><span>閉じる</span></button></div>
+      <p class="lg-code" data-mycode hidden><span>あなたの会員コード</span><b class="num"></b></p>
+      <div class="nd-actions" style="justify-content:center"><button class="pill brand" type="button" data-to-mypage hidden><span>マイページへ進む</span></button><button class="pill dark" id="byDoneClose"><span>閉じる</span></button></div>
     </div>
   </div>
 </div>
@@ -2783,8 +2801,9 @@ setTimeout(()=>showConsent(false),2600); loadGA();
 const acm=$('#acm'); let acOpen=false, acFocus=null, member=null, acState={view:'email',email:'',busy:false,msg:'',orders:null,requests:null};
 const TOKEN_KEY='kaitori-token';
 const store=()=>consentAll()?localStorage:sessionStorage;
-function getToken(){ try{ return localStorage.getItem(TOKEN_KEY)||sessionStorage.getItem(TOKEN_KEY)||''; }catch(e){ return ''; } }
-function setToken(t){ try{ localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); if(t) store().setItem(TOKEN_KEY,t); }catch(e){} }
+let memTok='';   // browsers that block storage: the sign-in lasts until the page is closed
+function getToken(){ try{ return localStorage.getItem(TOKEN_KEY)||sessionStorage.getItem(TOKEN_KEY)||memTok; }catch(e){ return memTok; } }
+function setToken(t){ memTok=t||''; try{ localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); if(t) store().setItem(TOKEN_KEY,t); }catch(e){} }
 /* ポイント: a friend arriving with ?ref=CODE is remembered for 30 days and the code goes with their order; the relay decides what it earns */
 const REF_KEY='kaitori-ref'; let pts=null;
 function getRef(){ try{ const r=JSON.parse(localStorage.getItem(REF_KEY)||sessionStorage.getItem(REF_KEY)||'null'); return r&&Date.now()-r.t<30*864e5?r.c:''; }catch(e){ return ''; } }
@@ -2849,7 +2868,13 @@ async function relaySend(payload,prefix){ const r=rqRelay(); if(!r) throw new Er
   await fetch(r,{...opt,mode:'no-cors'}); return {ok:true,id:cid,unconfirmed:true}; }
 const relayErr=e=>({busy:'混雑',missing:'入力不足',bank:'お振込先の入力内容をご確認ください',id:'本人確認書類の写真をご確認ください',photo:'写真を保存できませんでした',empty:'商品なし',norelay:'未設定'})[e&&e.message]||(e&&e.message==='Failed to fetch'?'通信エラー':(e&&e.message)||'不明');
 async function relayPost(payload){ const r=rqRelay(); if(!r) throw new Error('norelay'); const res=await fetch(r,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); return res.json(); }
-function syncLoginBtn(){ $('#loginLbl').textContent=member?(member.name?member.name+' 様':'マイページ'):'会員登録・ログイン'; $('#loginShort').textContent=member?'マイページ':'ログイン'; $$('[data-signin]').forEach(el=>el.hidden=!!member); $('#ptBtn').hidden=false; $('#ptNum').textContent=member&&pts?pts.balance.toLocaleString()+'pt':'ポイント'; }
+/* the send buttons say what they do: a visitor signs in with them, a member just sends */
+const mSubLbl=()=>member||!rqRelay()?'この内容で申し込む':'ログインして申し込む', bySubLbl=()=>member||!rqRelay()?'注文を確定する':'ログインして注文する';
+function lgSync(){ if(!$('#mSubmit').disabled) $('#mSubmit .lbl').textContent=mSubLbl(); if(!$('#bySend').disabled) $('#bySend .lbl').textContent=bySubLbl();
+  ['fEmail','byEmail'].forEach(id=>{ const el=$('#'+id); el.readOnly=!!member; if(member) el.value=member.email; }); }   // a member's order always goes under the address they signed in with, so it is never lost from their history
+/* after sending: the member's code and the way to their profile (マイページ), where the order, points and details are */
+function doneSync(){ const code=member&&pts&&pts.code||''; $$('[data-mycode]').forEach(el=>{ el.hidden=!code; $('b',el).textContent=code; }); $$('[data-to-mypage]').forEach(b=>b.hidden=!member); }
+function syncLoginBtn(){ lgSync(); doneSync(); $('#loginLbl').textContent=member?(member.name?member.name+' 様':'マイページ'):'会員登録・ログイン'; $('#loginShort').textContent=member?'マイページ':'ログイン'; $$('[data-signin]').forEach(el=>el.hidden=!!member); $('#ptBtn').hidden=false; $('#ptNum').textContent=member&&pts?pts.balance.toLocaleString()+'pt':'ポイント'; }
 $('#ptBtn').addEventListener('click',()=>openAC());
 const AC_ERR={email:'メールアドレスの形式で入力してください。',wait:'少し時間をおいてからもう一度お試しください（1分に1回まで）。',code:'確認コードが違います。もう一度ご確認ください。',expired:'確認コードの有効期限が切れました。もう一度コードを送信してください。',auth:'ログインの有効期限が切れました。もう一度ログインしてください。',busy:'ただいま混み合っています。時間をおいてお試しください。',norelay:'会員機能は準備中です。',failed:'通信できませんでした。時間をおいてお試しください。'};
 function acDraw(){ const s=acState, msg=s.msg?`<p class="ac-msg${s.ok?' ok':''}" role="status">${esc(s.msg)}</p>`:'';
@@ -2906,6 +2931,61 @@ $('#acClose').onclick=closeAC; $('#loginBtn').onclick=openAC;
   const go=(n)=>{ if(!rqRelay()&&n<20) return setTimeout(()=>go(n+1),500); relayPost({kind:'promo_'+w,e,t:tk}).then(o=>{ toast(o&&o.ok?(w==='unsub'?'メール配信を停止しました。今後、キャンペーンのメールは届きません。':'メール配信の登録が完了しました。ありがとうございます。'):'このリンクは無効か、期限が切れています。お手数ですが、もう一度お申し込みください。',6000); }).catch(()=>toast('通信できませんでした。時間をおいてもう一度お試しください。',6000)); };
   setTimeout(()=>go(0),1500); } }
 document.addEventListener('click',e=>{ if(e.target.closest('[data-signin-open]')) openAC(); });
+/* 申し込む / 注文する = ログイン: the customer fills the form as before; instead of a plain submit, a 6-digit code is mailed to the address in the
+   form. The right code signs them in (first time: registers them, with their KN code) and the form is sent by itself. */
+const LG={f:{box:'fLogin',email:'fEmail',btn:'mSubmit',info:()=>{ const v=x=>$(x).value.trim(); return {name:v('#fName'),kana:v('#fKana'),tel:v('#fTel'),zip:way()==='mail'?v('#fZip'):'',addr:way()==='mail'?v('#fAddr'):''}; }},
+  by:{box:'byLogin',email:'byEmail',btn:'bySend',info:()=>{ const v=x=>$(x).value.trim(), d=byWay()==='delivery'; return {name:v('#byName'),kana:v('#byKana'),tel:v('#byTel'),zip:d?v('#byZip'):'',addr:d?v('#byAddr'):''}; }}};
+let lg=null, lgSent={email:'',t:0};
+function lgClose(){ lg=null; ['f','by'].forEach(k=>{ $('#'+LG[k].box).hidden=true; $('#'+LG[k].btn).hidden=false; }); }
+function lgDraw(){ if(!lg) return; const c=LG[lg.k], box=$('#'+c.box), old=$('.ac-code',box), typed=old?old.value:'', msg=lg.msg?`<p class="ac-msg${lg.ok?' ok':''}" role="alert">${esc(lg.msg)}</p>`:'';
+  const tels=(site.stores||[]).filter(s=>s.tel).map(s=>`${s.name} ${s.tel}`).join(' ／ ');
+  $('#'+c.btn).hidden=true; box.hidden=false;
+  box.innerHTML=lg.sent?`<h3>確認コードを入力</h3><p class="rq-sub"><b>${esc(lg.email)}</b></p><p class="rq-sub">届いた6桁の確認コードを入力すると、そのまま送信されます。コードは10分間有効です。届かない場合は迷惑メールフォルダもご確認ください。</p>
+    <label class="fld"><span>確認コード</span><input class="ctl ac-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label>${msg}
+    <button type="button" class="pill brand" data-lg="verify" ${lg.busy?'disabled':''}><span>${lg.busy?'確認中…':esc(lg.k==='f'?'ログインして申し込む':'ログインして注文する')}</span></button>
+    <div class="lg-links"><button type="button" class="pv-link" data-lg="resend" ${lg.busy?'disabled':''}>コードを再送する</button><button type="button" class="pv-link" data-lg="email">メールアドレスを変更</button></div>${tels?`<p class="rq-note">コードが届かない場合は、お電話でも受け付けています。<br>${esc(tels)}</p>`:''}`
+    :lg.busy?`<p class="rq-sub" role="status">確認コードを送信しています…</p>`
+    :`${msg}<button type="button" class="pill brand" data-lg="resend"><span>確認コードを送る</span></button><div class="lg-links"><button type="button" class="pv-link" data-lg="email">メールアドレスを変更</button></div>${tels?`<p class="rq-note">コードが届かない場合は、お電話でも受け付けています。<br>${esc(tels)}</p>`:''}`;
+  const el=$('.ac-code',box); if(el) el.value=typed; }
+async function lgSend(force){ const me=lg; if(!me||me.busy) return;
+  // the same address within 9 minutes: the code already sent still works
+  if(!force&&lgSent.email===me.email&&Date.now()-lgSent.t<9*6e4){ me.sent=true; lgDraw(); $('.ac-code',$('#'+LG[me.k].box))?.focus(); return; }
+  me.busy=true; me.msg=''; lgDraw(); let e='';
+  try{ const out=await relayPost({kind:'auth_start',email:me.email}); if(!out||!out.ok) e=out&&out.error||'failed'; }catch(err){ e='failed'; }
+  if(!e) lgSent={email:me.email,t:Date.now()};
+  if(lg!==me) return;
+  me.busy=false; if(e){ me.msg=AC_ERR[e]||AC_ERR.failed; me.ok=false; } else { me.sent=true; me.ok=true; me.msg=force?'コードを送りました。':''; }
+  lgDraw(); $('.ac-code',$('#'+LG[me.k].box))?.focus(); }
+async function lgVerify(){ const me=lg; if(!me||me.busy) return; const c=LG[me.k], code=($('.ac-code',$('#'+c.box)).value||'').normalize('NFKC').replace(/\D/g,'');
+  if(code.length!==6){ me.msg='6桁の数字を入力してください。'; me.ok=false; lgDraw(); return; }
+  me.busy=true; me.msg=''; lgDraw(); let out=null, e='';
+  try{ out=await relayPost({kind:'auth_verify',email:me.email,code}); if(!out||!out.ok) e=out&&out.error||'failed'; }catch(err){ e='failed'; }
+  if(e){ me.busy=false; if(e==='expired') lgSent={email:'',t:0}; me.msg=AC_ERR[e]||AC_ERR.failed; me.ok=false; if(lg===me) lgDraw(); return; }
+  lgSent={email:'',t:0}; setToken(out.token); member=out.member;
+  await meNow();   // the KN code and the points
+  // what they typed in the form becomes their profile (only where the profile is still empty), so next time it fills itself
+  const f=c.info(), m=member||{}, pr={}; ['name','kana','tel','zip','addr'].forEach(k=>pr[k]=m[k]||f[k]||'');
+  if(['name','kana','tel','zip','addr'].some(k=>pr[k]!==(m[k]||''))) relayPost({kind:'profile',token:out.token,...pr}).then(o=>{ if(o&&o.ok&&member){ member=o.member; syncLoginBtn(); } }).catch(()=>{});
+  const here=lg===me; lgClose(); syncLoginBtn();
+  if(!here) return;   // they went back or closed the form while the code was being checked: signed in, nothing sent
+  if(ptBal()>0){ ptDraw(); toast('ログインしました。ポイントを使う場合はチェックを入れて、もう一度ボタンを押してください。',7000); $('#'+c.btn).focus(); return; }
+  $('#'+c.btn).click(); }
+async function meNow(){ const t=getToken(); if(!t) return false;
+  try{ const o=await relayPost({kind:'me',token:t}); if(o&&o.ok){ member=o.member; pts=o.points||null; acState.orders=o.orders||[]; acState.requests=o.requests||[]; acState.promo=o.promo||''; return true; } if(o&&o.error==='auth'){ member=null; pts=null; setToken(''); } }catch(e){} return !!member; }
+/* true = signed in, go on and send; false = the code box is open now */
+async function lgGate(k){ if(member||!rqRelay()) return true; const c=LG[k], b=$('#'+c.btn);
+  if(getToken()){ b.disabled=true; const ok=await meNow(); b.disabled=false; if(ok){ syncLoginBtn(); ptDraw(); return true; } }
+  lg={k,email:$('#'+c.email).value.trim().toLowerCase(),busy:false,sent:false,msg:'',ok:false}; lgSend(false); return false; }
+/* the relay no longer accepts the session (expired): sign in again, then the same form is sent */
+function lgExpired(k){ member=null; pts=null; setToken(''); syncLoginBtn(); lgGate(k); }
+['f','by'].forEach(k=>{ const box=$('#'+LG[k].box);
+  box.addEventListener('click',e=>{ const b=e.target.closest('[data-lg]'); if(!b||!lg) return; const w=b.dataset.lg;
+    if(w==='verify') lgVerify(); else if(w==='resend') lgSend(true);
+    else { lgClose(); if(k==='f') setStep(2); setTimeout(()=>$('#'+LG[k].email).focus(),90); } });
+  box.addEventListener('input',e=>{ if(e.target.matches('.ac-code')&&e.target.value.normalize('NFKC').replace(/\D/g,'').length===6) lgVerify(); });
+  box.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('.ac-code')){ e.preventDefault(); lgVerify(); } }); });
+document.addEventListener('click',e=>{ if(!e.target.closest('[data-to-mypage]')) return; closeModal(); closeBuy(); setTimeout(openAC,460); });
+$('#byEmail').addEventListener('input',()=>{ if(lg&&lg.k==='by') lgClose(); });   // another address: a new code
 /* fill the application form from the member profile (only empty fields) */
 function fillFromMember(){ if(!member) return; const map={'#fName':member.name,'#fKana':member.kana,'#fEmail':member.email,'#fTel':member.tel,'#fZip':member.zip,'#fAddr':member.addr};
   for(const k in map){ const el=$(k); if(el&&!el.value&&map[k]) el.value=map[k]; } }
@@ -2998,15 +3078,16 @@ function byDraw(){ const w=byWay(); bym.querySelectorAll('[data-by]').forEach(el
 function fillBuyFromMember(){ if(!member) return; const m={byName:member.name,byKana:member.kana,byEmail:member.email,byTel:member.tel,byZip:member.zip,byAddr:member.addr}; for(const k in m){ const el=$('#'+k); if(!el.value&&m[k]) el.value=m[k]; } }
 function openBuy(){ if(!sellCart.length) return; byFocus=document.activeElement; $('#byForm').hidden=false; $('#byDone').hidden=true; $('#byErr').hidden=true;
   $('#byStore').innerHTML=(site.stores||[]).map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
-  fillBuyFromMember(); rvDraw();
+  fillBuyFromMember(); lgSync(); rvDraw();
   byDraw(); if(!byOpen){ byOpen=true; stopScroll(); showOverlay(bym); } bym.querySelector('.pdp').scrollTop=0; setTimeout(()=>$('#byName').focus(),60); }
-function closeBuy(){ if(!byOpen) return; byOpen=false; hideOverlay(bym,null,400); startScroll(); byFocus?.focus?.(); }
+function closeBuy(){ if(!byOpen) return; byOpen=false; lgClose(); hideOverlay(bym,null,400); startScroll(); byFocus?.focus?.(); }
 function byValidate(){ let ok=true; const req=['byName','byKana','byEmail','byTel'].concat(byWay()==='delivery'?['byZip','byAddr']:[]);
   for(const id of req){ const el=$('#'+id), er=el.parentElement.querySelector('.err'); const v=el.value.trim(); const bad=!v||(id==='byEmail'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)); er.hidden=!bad; er.textContent=bad?(v?'正しい形式で入力してください':'入力してください'):''; el.classList.toggle('bad',bad); if(bad&&ok){ el.focus(); ok=false; } }
   const ag=$('#byAgree').checked; if(ok&&!ag){ const er=$('#byErr'); er.hidden=false; er.textContent='お支払い期限とプライバシーポリシーへの同意にチェックを入れてください。'; ok=false; } return ok; }
 bym.addEventListener('change',e=>{ if(e.target.name==='byWay'||e.target.id==='byReview'||e.target.id==='byPts') byDraw(); if(e.target.id==='byAgree') $('#byErr').hidden=true; });
 bym.addEventListener('input',e=>{ const er=e.target.parentElement&&e.target.parentElement.querySelector('.err'); if(er&&e.target.value.trim()){ er.hidden=true; e.target.classList.remove('bad'); } });
-$('#bySend').onclick=async()=>{ if(byBusy||!byValidate()) return;
+$('#bySend').onclick=async()=>{ if(byBusy||$('#bySend').disabled||!byValidate()) return;
+  if(!await lgGate('by')) return;
   const v=id=>($('#'+id).value||'').trim(), w=byWay(), btn=$('#bySend'), lbl=btn.querySelector('.lbl');
   const rvOn=$('#byReview').checked&&RVB()>0, raw=sellCart.map(c=>({rjp:findP(c.id).rjp,name:findP(c.id).n,label:lineLabel(c)+(c.sb?'':'・'+waitTxt(findP(c.id))),qty:c.qty,unit:unitSell(c)})), rv=rvOn?rvApply(raw,-1):{items:raw,delta:0};
   const items=rv.items, total=sellTotal()+rv.delta, backorder=sellCart.some(c=>!c.sb), note=(rvOn?'【クチコミ特典 −¥'+RVB().toLocaleString()+'：投稿の確認をお願いします】 ':'')+v('byNote');
@@ -3020,8 +3101,8 @@ $('#bySend').onclick=async()=>{ if(byBusy||!byValidate()) return;
     $('#byBank').textContent=((site.texts||{}).bankInfo||'').trim()||BANK_DEFAULT;
     $('#byForm').hidden=true; $('#byDone').hidden=false; bym.querySelector('.pdp').scrollTop=0;
     sellCart=[]; $('#byNote').value=''; $('#byAgree').checked=false; $('#byReview').checked=false; $('#byPromo').checked=false; $('#byPts').checked=false; drawCart(); loadMe(); setTimeout(()=>$('#byDoneClose').focus(),60);
-  }catch(err){ const tels=(site.stores||[]).filter(s=>s.tel).map(s=>`${s.name} ${s.tel}`).join(' ／ '); const er=$('#byErr'); er.hidden=false; er.textContent=`送信できませんでした（${relayErr(err)}）。時間をおいてお試しいただくか、お電話でご注文ください：${tels}`; }
-  finally{ byBusy=false; btn.disabled=false; lbl.textContent='注文を確定する'; } };
+  }catch(err){ if(err&&err.message==='auth'){ byBusy=false; btn.disabled=false; lgExpired('by'); return; } const tels=(site.stores||[]).filter(s=>s.tel).map(s=>`${s.name} ${s.tel}`).join(' ／ '); const er=$('#byErr'); er.hidden=false; er.textContent=`送信できませんでした（${relayErr(err)}）。時間をおいてお試しいただくか、お電話でご注文ください：${tels}`; }
+  finally{ byBusy=false; btn.disabled=false; lbl.textContent=bySubLbl(); } };
 $('#byClose').onclick=closeBuy; $('#byDoneClose').onclick=closeBuy;
 $('#byCopy').onclick=async()=>{ const t=$('#byBank').textContent+`\n注文番号：${$('#byNo').textContent}\nご請求額：${$('#byAmt').textContent}`; const ok=await rqCopy(t); toast(ok?'振込先をコピーしました':'コピーできませんでした'); };
 bym.addEventListener('click',e=>{ if(e.target===bym) closeBuy(); });
@@ -3180,7 +3261,7 @@ async function sbBuyback(pl,m){
   try{ const v=s=>($(s).value||'').trim(), store=v('#fStore'), shopId=m==='shop'?await sbShopId(store):null;
     const lines=cart.length?cart.slice(0,10).map(c=>{ const p=findP(c.id), n=p?p.n:'', st=(n.match(/\d+\s?(?:GB|TB)/i)||[''])[0]; return {model:((sbBrand(n)+' '+n.replace(st,'')).replace(/\s+/g,' ').trim()),storage:st.replace(/\s/g,''),grade:sbGrade(c),note:lineLabel(c)+' ×'+c.qty}; }):[{model:v('#fItem').slice(0,120),storage:'',grade:'used_a',note:''}];
     const res=await Promise.allSettled(lines.map(l=>sbRpc('submit_buyback_request',{_model:l.model,_storage:l.storage,_grade:l.grade,_method:m==='shop'?'store':'mail',_name:v('#fName'),_phone:v('#fTel'),_email:v('#fEmail'),_shop_id:shopId,
-      _preferred_date:m==='shop'&&v('#fVisit')?v('#fVisit'):null,_postal_code:m==='mail'?v('#fZip'):'',_address:m==='mail'?v('#fAddr'):'',_condition_note:l.note,_message:(m==='shop'?store+' ':'')+v('#fNote'),_website:v('#fWebsite')})));
+      _preferred_date:m==='shop'&&v('#fVisit')?v('#fVisit'):null,_postal_code:m==='mail'?v('#fZip'):'',_address:m==='mail'?v('#fAddr'):'',_condition_note:l.note,_message:(pts&&pts.code?'会員コード '+pts.code+' ':'')+(m==='shop'?store+' ':'')+v('#fNote'),_website:v('#fWebsite')})));
     const ok=res.filter(r=>r.status==='fulfilled').map(r=>r.value), bad=res.filter(r=>r.status==='rejected').map(r=>r.reason.message);
     return {kr:ok.join(', '),fail:bad.length?bad[0]:''}; }
   catch(e){ return {kr:'',fail:(e&&e.message)||'失敗'}; } }
@@ -3439,7 +3520,8 @@ const way=()=>$('input[name="apWay"]:checked').value;
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const rvBuyOn=()=>{ const el=$('#fReview'); return !!(el&&el.checked&&RVB()>0&&cart.length); };
 function itemsHTML(){ if(!cart.length) return ''; const rv=rvBuyOn()?RVB():0, pu=ptOn('fPts'); return cart.map(c=>{ const p=findP(c.id); return `<li><span>${esc(p.n)}<small>${esc(lineLabel(c))} × ${c.qty}</small></span><b>${yen(unitOf(c)*c.qty)}</b></li>`; }).join('')+(rv?`<li><span>クチコミ特典<small>Googleクチコミのご投稿</small></span><b>+${yen(rv)}</b></li>`:'')+(pu?`<li><span>ポイント特典</span><b>+${yen(pu)}</b></li>`:'')+`<li class="tot"><span>買取予定合計（上限）</span><b>${yen(cartTotal()+rv+pu)}</b></li>`; }
-function setStep(n){ apStep=n; $$('#mForm [data-step]').forEach(s=>s.hidden=+s.dataset.step!==n); $('#mForm').hidden=n===4; $('#mDone').hidden=n!==4;
+let sbPrev=null;   // request numbers already saved in the stock system, so a second try does not save the same application twice
+function setStep(n){ apStep=n; if(n<3) sbPrev=null; lgClose(); $$('#mForm [data-step]').forEach(s=>s.hidden=+s.dataset.step!==n); $('#mForm').hidden=n===4; $('#mDone').hidden=n!==4;
   $$('#apStepper li').forEach(li=>{ const s=+li.dataset.s; li.classList.toggle('on',s===n); li.classList.toggle('done',s<n); if(s===n) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current'); });
   if(n===1){ const h=itemsHTML(); $('#apItems').innerHTML=h||'<li><span>カートは空です。下の欄に商品をご記入いただくか、価格表から商品を追加してください。</span></li>'; $('#apFreeWrap').hidden=!!cart.length; }
   if(n===2){ const m=way(); $$('[data-for]').forEach(el=>el.hidden=el.dataset.for!==m); const t=new Date(); t.setDate(t.getDate()+1); ['#fVisit','#fShip'].forEach(s=>{ const el=$(s); el.min=ymd(new Date()); if(!el.value) el.value=ymd(t); }); }
@@ -3479,14 +3561,15 @@ function drawConfirm(){ const m=way(); $('#apItems2').innerHTML=itemsHTML()||`<l
 function drawMailTo(){ $$('[data-mail-to]').forEach(b=>{ b.hidden=way()!=='mail'; b.querySelector('.mt-text').textContent=MAIL_TO.join('\n'); }); }
 document.addEventListener('click',async e=>{ if(!e.target.closest('[data-mail-copy]')) return; toast(await rqCopy(MAIL_TO.join('\n'))?'送り先をコピーしました':'コピーできませんでした'); });
 function fillStoreSel(){ const el=$('#fStore'), cur=el.value; el.innerHTML='<option value="">選んでください</option>'+(site.stores||[]).map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join(''); el.value=cur; }
-function openModal(){ if(modalOpen) return; fillStoreSel(); fillFromMember(); modalOpen=true; lastFocus=document.activeElement; stopScroll(); modal.classList.remove('closing'); showOverlay(modal); setStep(1); }
-function closeModal(){ if(!modalOpen) return; modalOpen=false; modal.classList.add('closing'); hideOverlay(modal,null,450); startScroll(); if(apStep===4) setTimeout(resetForm,750); lastFocus?.focus?.(); }
-function resetForm(){ $$('#mForm input:not([type=radio]):not([type=checkbox]), #mForm textarea').forEach(el=>el.value=''); $$('#mForm input[type=checkbox]').forEach(el=>el.checked=false); $('#apShop').checked=true; $('#fStore').value=''; idReset(); $$('#mForm .fld').forEach(f=>{ f.classList.remove('bad'); const er=$('.err',f); if(er) er.hidden=true; }); $('#mSubmit .lbl').textContent='この内容で申し込む'; $('#mSubmit').disabled=false; apStep=1; }
+function openModal(){ if(modalOpen) return; fillStoreSel(); fillFromMember(); lgSync(); modalOpen=true; lastFocus=document.activeElement; stopScroll(); modal.classList.remove('closing'); showOverlay(modal); setStep(1); }
+function closeModal(){ if(!modalOpen) return; modalOpen=false; lgClose(); modal.classList.add('closing'); hideOverlay(modal,null,450); startScroll(); if(apStep===4) setTimeout(resetForm,750); lastFocus?.focus?.(); }
+function resetForm(){ $$('#mForm input:not([type=radio]):not([type=checkbox]), #mForm textarea').forEach(el=>el.value=''); $$('#mForm input[type=checkbox]').forEach(el=>el.checked=false); $('#apShop').checked=true; $('#fStore').value=''; idReset(); $$('#mForm .fld').forEach(f=>{ f.classList.remove('bad'); const er=$('.err',f); if(er) er.hidden=true; }); $('#mSubmit .lbl').textContent=mSubLbl(); $('#mSubmit').disabled=false; apStep=1; }
 modal.addEventListener('click',e=>{ if(e.target===modal){ closeModal(); return; } const b=e.target.closest('[data-next]'); if(!b) return; const n=+b.dataset.next; if(n>apStep&&!validate(apStep)) return; setStep(n); });
 $('#fPts').onchange=$('#fReview').onchange=()=>{ $('#apItems2').innerHTML=itemsHTML()||`<li><span>${esc($('#fItem').value)}</span></li>`; };
 $('#mClose').onclick=closeModal; $('#mDoneClose').onclick=closeModal;
 modal.addEventListener('keydown',e=>trap(modal,e));
-$('#mSubmit').onclick=()=>{ const ok=$('#fAgree1').checked&&$('#fAgree2').checked; $('#apAgreeErr').hidden=ok; if(!ok){ const a=$('#fAgree1').checked?$('#fAgree2'):$('#fAgree1'); a.focus(); return; }
+$('#mSubmit').onclick=async()=>{ if($('#mSubmit').disabled) return; const ok=$('#fAgree1').checked&&$('#fAgree2').checked; $('#apAgreeErr').hidden=ok; if(!ok){ const a=$('#fAgree1').checked?$('#fAgree2'):$('#fAgree1'); a.focus(); return; }
+  if(!await lgGate('f')) return;
   $('#mSubmit .lbl').textContent='送信中…'; $('#mSubmit').disabled=true;
   const finish=no=>{ $('#apNo').textContent=no;
     const steps=way()==='shop'?[['ご来店',`${$('#fVisit').value} ${$('#fVisitTime').value}に、商品と本人確認書類をお持ちください。`],['検品・査定','スタッフが動作・状態を確認し、正式な買取価格をご提示します。'],['現金でお支払い','ご納得いただければ、その場で現金をお渡しします。']]
@@ -3504,8 +3587,8 @@ $('#mSubmit').onclick=()=>{ const ok=$('#fAgree1').checked&&$('#fAgree2').checke
     idDoc:m==='mail'?{type:v('#fIdType'),photos:idPhotos.slice()}:null,
     items:(rvBuyOn()?rvApply:(x=>({items:x})))(cart.map(c=>({rjp:findP(c.id)?.rjp||'',name:findP(c.id)?.n||'',label:lineLabel(c),qty:c.qty,unit:unitOf(c)})),1).items,freeText:cart.length?'':v('#fItem'),token:getToken()||'',usePoints:$('#fPts').checked,ref:refVal('fRef'),promo:$('#fPromo').checked};
   /* 1. save it in the stock system (Website Requests page; KR-xxxxx), 2. then notify the shop with that number (or the reason it failed) */
-  sbBuyback(payload,m).then(sb=>{ payload.kr=sb.kr; payload.sbFail=sb.fail; return relaySend(payload,'KT').then(out=>{ if(!out||!out.ok) throw new Error(out&&out.error||'failed'); finish(out.id); if(sb.kr) $('#apNo').textContent=out.id+' / '+sb.kr; $('#fPts').checked=false; $('#fPromo').checked=false; loadMe(); }); })
-    .catch(err=>{ $('#mSubmit .lbl').textContent='この内容で申し込む'; $('#mSubmit').disabled=false; const er=$('#apAgreeErr'); er.hidden=false;
+  (sbPrev?Promise.resolve(sbPrev):sbBuyback(payload,m)).then(sb=>{ sbPrev=sb.kr?sb:null; payload.kr=sb.kr; payload.sbFail=sb.fail; return relaySend(payload,'KT').then(out=>{ if(!out||!out.ok) throw new Error(out&&out.error||'failed'); sbPrev=null; finish(out.id); if(sb.kr) $('#apNo').textContent=out.id+' / '+sb.kr; $('#fPts').checked=false; $('#fPromo').checked=false; loadMe(); }); })
+    .catch(err=>{ $('#mSubmit').disabled=false; $('#mSubmit .lbl').textContent=mSubLbl(); if(err&&err.message==='auth'){ lgExpired('f'); return; } const er=$('#apAgreeErr'); er.hidden=false;
       const tels=(site.stores||[]).filter(s=>s.tel).map(s=>`${s.name} ${s.tel}`).join(' ／ ');
       er.textContent=`送信できませんでした（${relayErr(err)}）。時間をおいてもう一度お試しいただくか、お電話でお申し込みください：${tels}`; }); };
 document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(pdOpen) closePD(); else if(modalOpen) closeModal(); else if(navOpen) closeNav(); else if(cartOpen) closeCart(); });
