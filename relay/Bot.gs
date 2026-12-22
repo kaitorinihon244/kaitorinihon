@@ -266,17 +266,20 @@ function tgSend_(text, chatId, markup) {
 
 /* Buttons under a new buyback application (mail-in or store visit): 確認 -> 確認済, 商品到着 / ご来店 -> 到着済, 完了 -> 完了.
    A press is read by pollTelegram (every minute), sets the order's status in the sheet and marks the pressed button. */
-const CB_STATUS = { c: '確認済', a: '到着済', f: '完了' };
+const CB_STATUS = { c: '確認済', a: '到着済', k: '支払済', f: '完了', p: '入金確認', r: '受取済' };
 function orderKeyboard_(id, way, current) {
   const arrive = way === '郵送買取' ? '📦 商品到着' : '🚶 ご来店';
   const b = function (code, label) { return { text: (current === CB_STATUS[code] ? '✔ ' : '') + label, callback_data: 'st|' + id + '|' + code }; };
-  return { inline_keyboard: [[b('c', '✅ 確認'), b('a', arrive), b('f', '🏁 完了')]] };
+  // online purchases (販売注文): one tap confirms the transfer (delivery) or the hand-over (store pick-up); points are confirmed by the same tap
+  if (way === '配送') return { inline_keyboard: [[b('p', '💰 入金確認')]] };
+  if (way === '店頭受取') return { inline_keyboard: [[b('r', '🏪 お渡し済（受取済）')]] };
+  return { inline_keyboard: [[b('c', '✅ 確認'), b('a', arrive)], [b('k', '💴 お支払い済'), b('f', '🏁 完了')]] };
 }
 function handleCallback_(q) {
   const chat = String((q.message && q.message.chat && q.message.chat.id) || '');
   const answer = function (t) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: String(t).slice(0, 190) }); };
   if (chats_().indexOf(chat) < 0) return answer('このチャットは未登録です');
-  const m = String(q.data || '').match(/^st\|([A-Za-z0-9-]+)\|([caf])$/);
+  const m = String(q.data || '').match(/^st\|([A-Za-z0-9-]+)\|([cafkpr])$/);
   if (!m) return answer('不明な操作です');
   const status = CB_STATUS[m[2]];
   const msg = setStatus_(m[1] + ' ' + status);
@@ -588,7 +591,7 @@ function handleSale_(b) {
     info: [['お名前', o.name], ['電話', o.tel], pickup ? ['受取店舗', o.store] : ['お届け先', '〒' + o.zip + ' ' + o.addr], ['お支払い期限', due]],
     items: items.map(function (it) { return { n: it.name + (it.label ? '（' + it.label + '）' : ''), q: it.qty, a: it.unit * it.qty }; }).concat(pts.use ? [{ n: 'ポイント利用', q: 1, a: -pts.use }] : []), total: total, count: count, totalLabel: '合計（税込）',
     notes: (back ? ['お取り寄せ: ご用意まで' + wait] : []).concat(o.note ? ['備考: ' + o.note] : []) });
-  try { tgSend_('🛍 新しい販売注文（' + (pickup ? '来店待ち' : '入金待ち') + '）\n' + lines.join('\n') + staffNote + PRICE_NOTE + (back ? '\n\n⚠️ 取り寄せ商品あり。入荷したらお客様へ連絡してください。' : '') + '\n\n' + (pickup ? '店頭でお支払い後、お渡ししたら: /status ' + id + ' 受取済' : '入金を確認したら: /paid ' + id)); } catch (err) { console.error('sale tg', err); }
+  try { tgSend_('🛍 新しい販売注文（' + (pickup ? '来店待ち' : '入金待ち') + '）\n' + lines.join('\n') + staffNote + PRICE_NOTE + (back ? '\n\n⚠️ 取り寄せ商品あり。入荷したらお客様へ連絡してください。' : '') + '\n\n' + (pickup ? '店頭でお支払い後、お渡ししたら下のボタン（または /status ' + id + ' 受取済）' : '入金を確認したら下のボタン（または /paid ' + id + '）'), undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('sale tg', err); }
   promoFromForm_(b, o);
   return { ok: true, id: id, due: due, total: total };
 }
