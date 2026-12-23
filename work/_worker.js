@@ -202,7 +202,7 @@ async function home(env) {
   // footer: each store name links to its store page, plus area links ("池袋のiPhone買取" …) for local search
   html = html.replace(/<!--seo:foot-->[\s\S]*?<!--\/seo:foot-->/, foot => {
     cat.stores.forEach(st => { foot = foot.replace(`<b>${esc(st.name)}</b>`, `<b><a href="/shops/${st.slug}/">${esc(st.name)}</a></b>`); });
-    return foot.replace('<!--/seo:foot-->', `<nav aria-label="エリア別のiPhone買取">${cat.stores.map(st => `<a href="/shops/${st.slug}/">${esc(st.area)}のiPhone買取</a>`).join('')}</nav><!--/seo:foot-->`);
+    return foot.replace('<!--/seo:foot-->', `<nav aria-label="エリア別のiPhone買取">${cat.stores.map(st => `<a href="/shops/${st.slug}/">${esc(st.area)}のiPhone買取</a>`).join('')}</nav><nav aria-label="売りたいものから探す"><a href="/kaitori/akarom/">赤ロム買取</a><a href="/kaitori/junk/">壊れたiPhone買取</a><a href="/kaitori/iphone/iphone-air/">iPhone Air買取</a></nav><!--/seo:foot-->`);
   });
   // today's prices for the page's script, so it never starts from the prices saved at build time (a data block, not run as code)
   const feed = pricesFeed(px);
@@ -221,6 +221,17 @@ async function kaitoriIndex(env) {
     body: `<p class="lead">カテゴリーを選ぶと、機種ごとの買取価格をご覧いただけます。価格は${ja(px.at)} ${jaTime(px.at)}時点（日本時間）です。</p><div class="tw"><table><thead><tr><th>カテゴリー</th><th>掲載数</th><th>最高買取額</th></tr></thead><tbody>${rows}</tbody></table></div>${moreLinks('')}${shopCols(cat)}` });
 }
 const shopCols = cat => `<h2>店頭買取は現金即払い（4店舗）</h2><div class="cols">${cat.stores.map(s => `<div class="box"><b><a href="/shops/${s.slug}/">${esc(s.name)}</a></b>${esc(s.addr)}<br>TEL <a href="${telHref(s.tel)}">${esc(s.tel)}</a></div>`).join('')}</div>`;
+// extra text for /kaitori/akarom/ (search: 赤ロム 買取, 利用制限 買取)
+const AKAROM_FAQ = [
+  { q: '赤ロムとは何ですか？', a: '携帯電話会社のネットワーク利用制限がかかり、判定が「×」になったスマホのことです。端末代金の未払いなどが主な原因で、対象の会社の回線では通話やモバイル通信が使えません。' },
+  { q: '赤ロムのスマホも買取できますか？', a: 'はい。判定が「×」の端末も査定します。表にない機種は、機種名・容量・携帯電話会社・状態を確認して個別にお見積りします。' },
+  { q: '分割払い中で「△」の端末は赤ロムですか？', a: 'いいえ。「△」は分割支払い中などで、今後制限がかかる可能性がある状態です。「△」の端末も査定しますが、価格は「◯」の端末と異なる場合があります。' },
+  { q: '画面割れや故障した赤ロムも売れますか？', a: '故障品も査定します。利用制限と故障の両方を確認して、個別にお見積りします。' },
+  { q: '赤ロムを売るときに必要なものは？', a: 'お売りいただく商品と、顔写真付きの本人確認書類です。「iPhoneを探す」などのロックは必ず解除してください。解除できない場合は買取できません。' },
+  { q: '売った後、残っている分割代金はどうなりますか？', a: '端末を売っても、携帯電話会社への支払いはなくなりません。残りの代金はご契約どおりにお支払いください。' }];
+const akaromTop = `<h2>赤ロムとは？ 判定の見方</h2><div class="tw"><table><thead><tr><th>判定</th><th>意味</th><th>買取</th></tr></thead><tbody><tr><td><b>◯</b></td><td>利用制限なし</td><td>査定できます</td></tr><tr><td><b>△</b></td><td>分割支払い中など、今後制限がかかる可能性あり</td><td>査定できます</td></tr><tr><td><b>×</b></td><td>利用制限中（赤ロム）</td><td>査定できます</td></tr><tr><td><b>－</b></td><td>携帯電話会社で確認できない端末（SIMフリー版など）</td><td>査定できます</td></tr></tbody></table></div>
+<h2>自分のスマホが赤ロムか確認する方法</h2><ol class="steps"><li><b>IMEI（製造番号）を調べる</b>　電話アプリで「*#06#」と入力すると、15桁の番号が表示されます。iPhoneは「設定」→「一般」→「情報」でも確認できます。</li><li><b>携帯電話会社の確認ページで調べる</b>　購入した会社の「ネットワーク利用制限携帯電話機確認サイト」に番号を入力します。</li><li><b>判定を見る</b>　「×」が赤ロムです。わからない場合は、店頭でも確認しますのでそのままお持ちください。</li></ol>`;
+const akaromEnd = `<h2>赤ロムを売る前にご確認ください</h2><ul class="prose"><li>「iPhoneを探す」（アクティベーションロック）と、Googleアカウントのロックは必ず解除してください。解除できない端末は買取できません。</li><li>盗難品・拾得物など、ご本人のものと確認できない端末は買取できません。</li><li>顔写真付きの本人確認書類が必要です。</li><li>壊れている場合は<a href="/kaitori/junk/">壊れたiPhone・ジャンクの買取</a>もご覧ください。</li></ul><h2>赤ロム買取についてよくある質問</h2>${AKAROM_FAQ.map(f => `<h3>${f.q}</h3><p>${f.a}</p>`).join('')}`;
 async function categoryPage(env, slug) {
   const cat = await catalog(env), c = cat.cats.find(x => x.slug === slug); if (!c) return null;
   const px = await prices(cat);
@@ -231,9 +242,10 @@ async function categoryPage(env, slug) {
     const nn = Math.max(0, ...x.rows.map(r => r.new || 0)), uu = Math.max(0, ...x.rows.map(r => r.used || 0));
     return `<tr><td>${x.m.i ? `<img src="/${esc(x.m.i)}" alt="" width="40" height="40" loading="lazy">` : ''}<a href="/kaitori/${slug}/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${nn ? yen(nn) : consultM(x.m) ? CONSULT : 'お問い合わせ'}</td><td class="p u">${uu ? yen(uu) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`).join('');
   const top = ms.slice().sort((a, b) => modelMax(b.rows) - modelMax(a.rows)).slice(0, 3).map(x => x.m.n).join('、');
-  return frame(cat, { title: `${c.label}の買取価格一覧【${ja(px.at)}更新】｜池袋・新宿・鶴見・郵送OK｜${BRAND}`, desc: `${c.label}の買取価格を${ms.length}機種掲載。${top ? top + 'など、' : ''}毎日更新。店頭なら即日現金、郵送買取は全国対応。`,
-    canon: `/kaitori/${slug}/`, h1: `${c.label} 買取価格一覧`, bc: [{ name: 'トップ', url: '/' }, { name: '買取価格一覧', url: '/kaitori/' }, { name: c.label, url: `/kaitori/${slug}/` }],
-    body: `<p class="lead">${esc(c.label)}の買取価格です（${ms.length}機種）。機種名を選ぶと、容量別・状態別の価格をご覧いただけます。${ja(px.at)} ${jaTime(px.at)}時点（日本時間）の上限価格です。</p><p class="note">※上限価格。状態・付属品により変動します。</p>${body}
+  const aka = slug === 'akarom';
+  return frame(cat, { title: aka ? `赤ロム買取｜利用制限「×」「△」のiPhone・スマホも査定｜池袋・新宿・鶴見・郵送OK｜${BRAND}` : `${c.label}の買取価格一覧【${ja(px.at)}更新】｜池袋・新宿・鶴見・郵送OK｜${BRAND}`, desc: aka ? '赤ロム（ネットワーク利用制限×）のiPhone・スマホを買取査定。判定の見方、IMEIの調べ方、必要なものも解説。画面割れ・分割払い中もご相談ください。店頭は現金即払い、郵送買取は全国対応。' : `${c.label}の買取価格を${ms.length}機種掲載。${top ? top + 'など、' : ''}毎日更新。店頭なら即日現金、郵送買取は全国対応。`,
+    canon: `/kaitori/${slug}/`, h1: aka ? '赤ロム買取｜利用制限「×」のiPhone・スマホ' : `${c.label} 買取価格一覧`, ld: aka ? [faqLd(AKAROM_FAQ)] : [], bc: [{ name: 'トップ', url: '/' }, { name: '買取価格一覧', url: '/kaitori/' }, { name: c.label, url: `/kaitori/${slug}/` }],
+    body: `${aka ? `<p class="lead">ネットワーク利用制限が「×」になった赤ロムのiPhone・スマホも買取査定します。携帯電話会社の下取りや他店で断られた端末も、一度ご相談ください。店頭は予約不要・現金即払い、郵送買取は全国対応です。</p><p><a class="cta" href="/?apply=1">赤ロムを無料で査定する</a></p>${akaromTop}<h2>赤ロムの買取価格</h2>` : ''}<p class="lead">${esc(c.label)}の買取価格です（${ms.length}機種）。機種名を選ぶと、容量別・状態別の価格をご覧いただけます。${ja(px.at)} ${jaTime(px.at)}時点（日本時間）の上限価格です。</p><p class="note">※上限価格。状態・付属品により変動します。${aka ? 'ここにない機種も個別にお見積りします。' : ''}</p>${body}${aka ? akaromEnd : ''}
 <p><a class="cta" href="/?apply=1">査定を申し込む</a></p>${moreLinks('')}<h2>ほかのカテゴリー</h2><ul class="cats">${cat.cats.map(x => x.slug === slug ? `<li><b>${esc(x.label)}</b></li>` : `<li><a href="/kaitori/${x.slug}/">${esc(x.label)}</a></li>`).join('')}</ul>${shopCols(cat)}` });
 }
 function modelFaq(m, c, rows, px) {
@@ -264,15 +276,34 @@ function siblingsHtml(cat, m) {
   const sr = seriesOf(m);
   return `${sr ? `<p><a href="/kaitori/${sr.s}/">${esc(sr.n)}シリーズ全機種の買取価格を比べる</a></p>` : ''}${sib.length ? `<h2>${esc(m.se)}のほかの機種</h2><ul class="cats">${sib.map(x => `<li><a href="/kaitori/${x.c}/${x.s}/">${esc(x.n)}</a></li>`).join('')}</ul>` : ''}${b ? `<p><a href="/kaitori/brand/${b.s}/">${esc(b.n)}の買取価格一覧（${b.mac ? '全機種' : '全キャリア'}）</a></p>` : ''}`;
 }
+const storageGb = st => { const v = parseFloat(st); return /TB/i.test(st) ? v * 1024 : v || 0; };
+// iPhone model pages: price summary worked out from the same rows as the table, so it never says anything the table does not
+function modelFacts(m, rows) {
+  const n = rows.filter(r => r.new > 0).sort((a, b) => a.new - b.new); if (!n.length) return null;
+  const lo = n[0], hi = n[n.length - 1], pairs = rows.filter(r => r.new > 0 && r.used > 0);
+  const pct = pairs.length ? Math.round(pairs.reduce((t, r) => t + r.used / r.new, 0) / pairs.length * 100) : 0;
+  const u = rows.filter(r => r.used > 0).sort((a, b) => a.used - b.used);
+  const g = rows.find(r => r.g && r.g.A > 0 && r.g.B > 0 && r.g.A > r.g.B);
+  const lines = [
+    hi !== lo && hi.new > lo.new ? `新品・未使用の上限価格は、${lo.storage}が${yen(lo.new)}、${hi.storage}が${yen(hi.new)}です。容量による差は${yen(hi.new - lo.new)}です。` : `${hi.storage || m.n}の新品・未使用の上限価格は${yen(hi.new)}です。`,
+    pct ? `中古の上限価格は、同じ容量の新品・未使用のおよそ${pct}%です。` : '',
+    g ? `同じ${g.storage}の中古でも、ランクA（使用感が少ない）は${yen(g.g.A)}、ランクB（目立つ傷あり）は${yen(g.g.B)}で、${yen(g.g.A - g.g.B)}の差があります。` : ''
+  ].filter(Boolean);
+  const faq = [];
+  if (u.length) faq.push({ q: `${m.n}の中古はいくらで売れますか？`, a: `中古の上限価格は、${u.length > 1 && u[u.length - 1].used > u[0].used ? `${u[0].storage}で${yen(u[0].used)}、${u[u.length - 1].storage}で${yen(u[u.length - 1].used)}` : `${yen(u[0].used)}`}です。傷やバッテリーの状態、付属品の有無で変わります。` });
+  faq.push({ q: `分割払い中の${m.n}も売れますか？`, a: 'ネットワーク利用制限が「△」（分割支払い中）の端末も査定します。価格は「◯」の端末と異なる場合があります。' });
+  return { lines, faq };
+}
 async function modelPage(env, cslug, mslug) {
   const cat = await catalog(env), c = cat.cats.find(x => x.slug === cslug); if (!c) return null;
   const m = cat.models.find(x => x.c === cslug && x.s === mslug); if (!m) return null;
-  const px = await prices(cat), rows = modelRows(m, px), max = modelMax(rows);
+  const px = await prices(cat), rows = modelRows(m, px).slice().sort((a, b) => storageGb(a.storage) - storageGb(b.storage)), max = modelMax(rows);
   const hasOpen = rows.some(r => r.opened), gk = ['S', 'A', 'B', 'C'].filter(k => rows.some(r => r.g[k]));
   const th = `<th>容量・型番</th><th>新品・未使用</th>${hasOpen ? '<th>開封未使用</th>' : ''}<th>中古</th>${gk.map(k => `<th>中古${k}</th>`).join('')}`;
   const cons = consultM(m);
   const tr = cons ? rows.map(r => `<tr><td>${esc(r.storage || r.name.replace(m.n, '').trim() || r.name)}</td><td class="p" colspan="${th.split('<th>').length - 2}">${CONSULT}</td></tr>`).join('') : rows.map(r => `<tr><td>${esc(r.storage || r.name.replace(m.n, '').trim() || r.name)}</td><td class="p">${r.new ? yen(r.new) : 'お問い合わせ'}</td>${hasOpen ? `<td class="p u">${r.opened ? yen(r.opened) : '—'}</td>` : ''}<td class="p u">${r.used ? yen(r.used) : '—'}</td>${gk.map(k => `<td class="p u">${r.g[k] ? yen(r.g[k]) : '—'}</td>`).join('')}</tr>`).join('');
-  const faq = modelFaq(m, c, rows, px);
+  const facts = !cons && cslug === 'iphone' ? modelFacts(m, rows) : null;
+  const faq = modelFaq(m, c, rows, px); if (facts) faq.splice(1, 0, ...facts.faq);
   let stockBlock = '';
   try {
     const items = (await stock(env)).filter(p => sameModel(m.n, p.model));
@@ -285,7 +316,7 @@ async function modelPage(env, cslug, mslug) {
     body: `<p class="lead">${cons ? esc(m.n) + 'の買取は' + CONSULT + 'です。店舗にお持ち込みのうえ、スタッフにご相談ください。' : esc(m.n) + 'の買取価格です。' + ja(px.at) + ' ' + jaTime(px.at) + '時点（日本時間）。価格は毎日更新しています。'}</p>
 ${m.i ? `<p><img src="/${esc(m.i)}" alt="${esc(m.n)}" width="${m.iw}" height="${m.ih}" style="max-width:200px;max-height:200px;width:auto;height:auto;object-fit:contain"></p>` : ''}
 <div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>${cons ? '<p class="note">※店頭でのご相談となります。</p><p><a class="cta" href="/shops/">店舗を見る</a></p>' : '<p class="note">※上限価格。状態・付属品により変動します。</p><p><a class="cta" href="/?sell=' + esc(rows[0].rjp) + '">この機種の査定を申し込む</a></p><p class="note">店頭は予約不要・現金即払い。郵送買取はヤマト運輸・佐川急便の着払いで送料0円です。</p>'}${stockBlock}
-${cons ? '' : gradeHtml(hasOpen, gk)}${siblingsHtml(cat, m)}<h2>${esc(m.n)}の買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
+${facts ? `<h2>${esc(m.n)}の買取相場のポイント</h2><ul>${facts.lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${cons ? '' : gradeHtml(hasOpen, gk)}${siblingsHtml(cat, m)}<h2>${esc(m.n)}の買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
 ${moreLinks('')}<h2>${esc(m.n)}を売れる店舗</h2>${shopCols(cat)}<p><a href="/kaitori/${cslug}/">${esc(c.label)}の買取価格一覧に戻る</a></p>` });
 }
 
@@ -435,7 +466,7 @@ const PAGES = {
 
 /* ---------- keyword landing pages and guides (built from the live prices; no invented numbers) ---------- */
 const GUIDE_LINKS = [['iPhoneを売る前にやること', '/kaitori/guide/uru-mae/'], ['スマホ買取はどこがいい？選び方', '/kaitori/guide/dokoga-ii/'], ['下取りと買取の違い', '/kaitori/guide/shitadori/'], ['Androidを売る前にやること', '/kaitori/guide/android-uru-mae/'], ['スマホを高く売るコツ7つ', '/kaitori/guide/takaku-uru/']];
-const SELL_LINKS = [['iPhone買取相場・価格ランキング', '/kaitori/soba/'], ['未使用・新品iPhoneの買取', '/kaitori/unused/'], ['故障・画面割れ・ジャンクの買取', '/kaitori/junk/'], ['郵送買取（全国対応）', '/kaitori/mail/'], ['赤ロムの買取', '/kaitori/akarom/']];
+const SELL_LINKS = [['iPhone買取相場・価格ランキング', '/kaitori/soba/'], ['未使用・新品iPhoneの買取', '/kaitori/unused/'], ['壊れたiPhone・ジャンクの買取', '/kaitori/junk/'], ['郵送買取（全国対応）', '/kaitori/mail/'], ['赤ロムの買取', '/kaitori/akarom/']];
 const linkList = (list, here) => `<ul class="cats">${list.filter(([, u]) => u !== here).map(([n, u]) => `<li><a href="${u}">${esc(n)}</a></li>`).join('')}</ul>`;
 /* maker pages (people search "Galaxy 買取 新宿", "MacBook Pro 買取 新宿"): one page per maker, all carriers together */
 const PHONE_CATS = ['docomo', 'au', 'softbank', 'rakuten', 'simfree', 'mvno'];
@@ -468,7 +499,8 @@ const IPHONE_SERIES = [
 ];
 const seriesOf = m => m.c === 'iphone' ? IPHONE_SERIES.find(x => x.se.includes(m.se)) : null;
 const SERIES_LINKS = IPHONE_SERIES.map(x => [`${x.n}の買取価格`, `/kaitori/${x.s}/`]);
-const moreLinks = here => `<h2>iPhoneシリーズから探す</h2>${linkList(SERIES_LINKS, here)}<h2>メーカー・機種から探す</h2>${linkList(BRAND_LINKS, here)}<h2>売り方・状態から探す</h2>${linkList(SELL_LINKS, here)}<h2>売る前に読むガイド</h2>${linkList(GUIDE_LINKS, here)}`;
+const TOP_MODELS = [['iPhone Airの買取価格', '/kaitori/iphone/iphone-air/'], ['iPhone 17 Pro Maxの買取価格', '/kaitori/iphone/iphone-17-pro-max/'], ['iPhone 16 Proの買取価格', '/kaitori/iphone/iphone-16-pro/'], ['iPhone 15の買取価格', '/kaitori/iphone/iphone-15/']];
+const moreLinks = here => `<h2>よく検索されるiPhone</h2>${linkList(TOP_MODELS, here)}<h2>iPhoneシリーズから探す</h2>${linkList(SERIES_LINKS, here)}<h2>メーカー・機種から探す</h2>${linkList(BRAND_LINKS, here)}<h2>売り方・状態から探す</h2>${linkList(SELL_LINKS, here)}<h2>売る前に読むガイド</h2>${linkList(GUIDE_LINKS, here)}`;
 const faqBlock = list => list.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('');
 const ranked = (cat, px, cats, pick) => cat.models.filter(m => cats.includes(m.c)).map(m => { const rows = modelRows(m, px); return { m, rows, v: pick(rows) }; }).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
 const rankTable = (list, cols) => `<div class="tw"><table><thead><tr><th>順位</th><th>機種</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map((x, i) => `<tr><td>${i + 1}</td><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td>${cols.map(c => { const v = c[1](x.rows); return `<td class="p${c[2] ? ' u' : ''}">${v ? yen(v) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -506,13 +538,19 @@ ${and.length ? `<h2>Android・SIMフリースマホの買取相場</h2>${rankTab
       { q: '電源が入らない・水没したスマホも売れますか？', a: '故障・ジャンク品としてお見積りします。部品として価値がある場合もあるため、処分する前にご相談ください。' },
       { q: 'ジャンク品の査定に必要なものは？', a: '商品と、顔写真付きの本人確認書類が必要です。アクティベーションロック（iPhoneを探す）は必ず解除してください。解除できない場合は買取できません。' },
       { q: 'ネットワーク利用制限が「×」（赤ロム）のスマホは？', a: `赤ロムのスマホも買取しています。<a href="/kaitori/akarom/">赤ロムの買取価格</a>をご覧ください。` }];
-    return { title: `故障・画面割れ・ジャンクiPhone買取｜壊れたスマホも査定｜${BRAND}`, desc: '画面割れ・背面割れ・電源が入らない・水没など、故障したiPhoneやジャンクのスマホも買取査定します。池袋・新宿・新大久保・鶴見の店頭は現金即払い、郵送は全国対応。',
-      h1: '故障・画面割れ・ジャンクのiPhone買取', bc: [TOP, { name: '買取価格一覧', url: '/kaitori/' }, { name: '故障・ジャンク買取', url: '/kaitori/junk/' }], ld: [faqLd(faq.map(f => ({ q: f.q, a: f.a.replace(/<[^>]+>/g, '') })))],
-      body: `<p class="lead">画面割れ・背面割れ、電源が入らない、バッテリーが膨張した、水没したなど、壊れたiPhone・スマホも査定します。故障の内容により個別にお見積りします。</p>
+    faq.splice(2, 0,
+      { q: '修理してから売ったほうが高く売れますか？', a: '修理代が買取価格の上がり幅より高くなることがあります。修理に出す前に、壊れたままの状態で一度査定をご利用ください。' },
+      { q: '画面が映らず初期化できないiPhoneは売れますか？', a: 'ご相談ください。別のスマホやパソコンのブラウザーからiCloudにサインインし、「探す」からそのiPhoneを消去してアカウントから削除すると、ロックを解除できる場合があります。' },
+      { q: '壊れたiPhoneは郵送でも買取できますか？', a: 'はい、郵送買取は全国対応です。ただし、バッテリーが膨らんでいる端末は発火の危険があるため、送らずに必ず先にお電話でご相談ください。' });
+    return { title: `壊れたiPhone買取｜画面割れ・故障・水没・ジャンクも査定｜池袋・新宿・鶴見・郵送OK｜${BRAND}`, desc: '壊れたiPhoneの買取査定。画面割れ・背面割れ・電源が入らない・水没も、修理せずそのままご相談ください。池袋・新宿・新大久保・鶴見の店頭は現金即払い、郵送は全国対応。',
+      h1: '壊れたiPhoneの買取｜画面割れ・故障・ジャンク品', bc: [TOP, { name: '買取価格一覧', url: '/kaitori/' }, { name: '壊れたiPhone買取', url: '/kaitori/junk/' }], ld: [faqLd(faq.map(f => ({ q: f.q, a: f.a.replace(/<[^>]+>/g, '') })))],
+      body: `<p class="lead">画面割れ・背面割れ、電源が入らない、バッテリーが膨張した、水没したなど、壊れたiPhone・スマホも査定します。修理やクリーニングは不要です。故障の内容により個別にお見積りします。</p><p><a class="cta" href="/?apply=1">壊れたiPhoneを無料で査定する</a></p>
 <h2>査定できる故障の例</h2><ul class="cats"><li>画面割れ・液晶不良</li><li>背面ガラス割れ</li><li>電源が入らない</li><li>水没・充電できない</li><li>カメラ・Face ID不良</li><li>バッテリー劣化・膨張</li></ul>
+<h2>故障の内容別に、査定で確認すること</h2><div class="tw"><table><thead><tr><th>故障の内容</th><th>確認すること</th></tr></thead><tbody><tr><td>画面割れ</td><td>表示とタッチ操作ができるか、割れがガラスだけか液晶まであるか</td></tr><tr><td>背面割れ</td><td>カメラのレンズ、フレームのゆがみ、ワイヤレス充電</td></tr><tr><td>電源が入らない</td><td>充電の反応、水没の跡、製造番号（IMEI）</td></tr><tr><td>水没</td><td>電源、カメラのくもり、スピーカー・マイクの動作</td></tr><tr><td>Face ID・カメラ・ボタンの不良</td><td>どの機能が使えないか、ほかの機能が正常か</td></tr></tbody></table></div>
+<h2>お見積りがスムーズになる4つの情報</h2><ol class="steps"><li><b>機種名と容量</b>　例：iPhone 14 Pro 256GB</li><li><b>故障の内容</b>　いつから、どの部分がどうなっているか</li><li><b>写真</b>　表・裏・割れている部分</li><li><b>ネットワーク利用制限の判定</b>　「×」の場合は<a href="/kaitori/akarom/">赤ロム買取</a>をご覧ください。</li></ol>
 <h2>故障・ジャンク品を売るときの注意</h2><ol class="steps"><li><b>アクティベーションロックを解除</b>　「iPhoneを探す」がオンのままだと買取できません。</li><li><b>データは消去できる範囲で消去</b>　画面が見えない場合は店頭でご相談ください。</li><li><b>本人確認書類を用意</b>　顔写真付きの書類が必要です。</li></ol>
 <h2>参考：iPhoneの中古買取 上限価格</h2><p>故障品はこの価格から状態に応じて減額となります。正常に動く中古品の上限価格の目安としてご覧ください。</p>${rankTable(ip, [['中古 上限（正常品）', maxUsed, 1]])}
-<h2>故障・ジャンク買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${f.a.includes('<a ') ? f.a : esc(f.a)}</p>`).join('')}<p><a class="cta" href="/?apply=1">無料で査定する（故障・ジャンクを選択）</a></p>${moreLinks('/kaitori/junk/')}${shopCols(cat)}` };
+<h2>壊れたiPhoneの買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${f.a.includes('<a ') ? f.a : esc(f.a)}</p>`).join('')}<p><a class="cta" href="/?apply=1">無料で査定する（故障・ジャンクを選択）</a></p>${moreLinks('/kaitori/junk/')}${shopCols(cat)}` };
   },
   '/kaitori/mail/': async cat => {
     const steps = METHODS[1][2];
@@ -591,7 +629,12 @@ async function shopsIndex(env) {
 }
 const AREA = {   // extra local words people search for (from Google suggestions), per shop
   ikebukuro: { words: '池袋駅西口・西池袋エリア', near: '池袋', also: ['池袋 iPhone買取', '池袋西口 スマホ買取', '池袋 中古スマホ'] },
-  'shinjuku-1': { words: '新宿区百人町（新大久保駅・大久保駅エリア）', near: '新宿・大久保', also: ['新宿 iPhone買取', '大久保 iPhone買取', '新宿 スマホ買取'] },
+  'shinjuku-1': { words: '新宿区百人町（新大久保駅・大久保駅エリア）', near: '新宿・大久保', also: ['新宿 iPhone買取', '大久保 iPhone買取', '新宿 スマホ買取'],
+    title: '新宿のiPhone買取・スマホ買取｜毎日価格更新・現金即払い｜新宿1号店', h1: '新宿のiPhone買取・スマホ買取',
+    route: '<ol class="steps"><li><b>新宿駅から</b>　JR山手線（池袋・上野方面）で1駅、新大久保駅で降ります。</li><li><b>新大久保駅から</b>　徒歩約4分です。</li><li><b>大久保駅（JR総武線）</b>からもお越しいただけます。</li></ol><p>店舗は新宿区百人町にあり、新宿駅の駅前ではありません。初めての方は地図をご確認ください。</p>',
+    faq: [{ q: '新宿駅からの行き方は？', a: 'JR山手線で1駅の新大久保駅で降り、徒歩約4分です。新宿区百人町2-20-2 岡田屋ビル1階にあります。' },
+      { q: '新宿でスマホを売るときに必要なものは？', a: 'お売りいただく商品と、顔写真付きの本人確認書類をお持ちください。予約は不要です。' },
+      { q: '分割払い中や赤ロムのスマホも売れますか？', a: '分割支払い中（△）の端末も、利用制限（×）の赤ロムも査定します。価格は「◯」の端末と異なる場合があります。' }] },
   'shin-okubo': { words: '新宿区百人町（新大久保駅・大久保駅エリア）', near: '新大久保・大久保', also: ['新大久保 iPhone買取', '大久保 スマホ買取', '新宿 中古スマホ'] },
   tsurumi: { words: '横浜市鶴見区・鶴見駅エリア', near: '鶴見・横浜', also: ['鶴見 スマホ買取', '横浜 iPhone買取', '鶴見 中古スマホ'] }
 };
@@ -605,18 +648,20 @@ async function shopPage(env, slug) {
     ...(s.geo ? { geo: { '@type': 'GeoCoordinates', latitude: s.geo[0], longitude: s.geo[1] } } : {}), openingHoursSpecification: hoursSpec(cat), priceRange: '¥¥',
     parentOrganization: { '@id': SITE + '/#org' }, ...(s.map ? { sameAs: [s.map], hasMap: s.map } : {}) };
   const embed = `https://www.google.com/maps?q=${encodeURIComponent(addr)}&output=embed&hl=ja`;
-  return frame(cat, { title: `${s.area}のiPhone・スマホ買取｜${s.name}｜${BRAND}`, desc: `${s.area}でiPhone・スマホ・ゲーム機を高価買取。${s.name}は${s.station ? s.station.name + 'から徒歩約' + s.station.walk + '分、' : ''}${cat.texts.openFrom}〜${cat.texts.openTo}年中無休、店頭は現金即払い。`,
-    canon: `/shops/${s.slug}/`, h1: `${s.area}のiPhone・スマホ買取｜${SHORT} ${s.name}`, bc: [TOP, { name: '店舗一覧', url: '/shops/' }, { name: s.name, url: `/shops/${s.slug}/` }], ld: [ld],
+  return frame(cat, { title: AREA[s.slug]?.title ? `${AREA[s.slug].title}｜${BRAND}` : `${s.area}のiPhone・スマホ買取｜${s.name}｜${BRAND}`, desc: `${s.area}でiPhone・スマホ・ゲーム機を高価買取。${s.name}は${s.station ? s.station.name + 'から徒歩約' + s.station.walk + '分、' : ''}${cat.texts.openFrom}〜${cat.texts.openTo}年中無休、店頭は現金即払い。`,
+    canon: `/shops/${s.slug}/`, h1: AREA[s.slug]?.h1 ? `${AREA[s.slug].h1}｜${SHORT} ${s.name}` : `${s.area}のiPhone・スマホ買取｜${SHORT} ${s.name}`, bc: [TOP, { name: '店舗一覧', url: '/shops/' }, { name: s.name, url: `/shops/${s.slug}/` }], ld: [ld],
     body: `<p class="lead">${esc(s.name)}は、${esc(s.area)}エリアでスマホ・ゲーム機・タブレットの買取を行っています。店頭買取は予約不要・現金即払いです。</p>
 <p><a class="cta" href="/?apply=1">無料で査定・買取を申し込む</a> <a class="cta" style="background:#fff;color:#2C74C4;border:2px solid #2C74C4" href="${telHref(s.tel)}">電話する ${esc(s.tel)}</a></p><p class="note">お店に来られない方は郵送買取も使えます（ヤマト運輸・佐川急便の着払いで送料0円）。</p>
 <h2>店舗情報</h2><dl class="f"><dt>店名</dt><dd>${esc(s.name)}</dd><dt>住所</dt><dd>${esc(s.addr)}</dd><dt>電話番号</dt><dd><a href="${telHref(s.tel)}">${esc(s.tel)}</a></dd><dt>営業時間</dt><dd>${esc(cat.texts.openFrom)}〜${esc(cat.texts.openTo)}（年中無休）</dd>${s.rating ? `<dt>Googleマップの評価</dt><dd>★${esc(s.rating)}（${esc(s.reviews)}件、Googleマップ）</dd>` : ''}</dl>
-<h2>${esc(s.area)}店への行き方</h2><p>${s.station ? `${esc(s.station.name)}から徒歩約${s.station.walk}分です（直線距離からの目安）。` : ''}お越しの際はGoogleマップでご確認ください。${s.map ? `<a href="${esc(s.map)}" rel="noopener">Googleマップで開く</a>` : ''}</p>
+<h2>${esc(s.area)}店への行き方</h2>${AREA[s.slug]?.route || ''}<p>${s.station ? `${esc(s.station.name)}から徒歩約${s.station.walk}分です（直線距離からの目安）。` : ''}お越しの際はGoogleマップでご確認ください。${s.map ? `<a href="${esc(s.map)}" rel="noopener">Googleマップで開く</a>` : ''}</p>
 <iframe class="map" title="${esc(s.name)}の地図" src="${esc(embed)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+${AREA[s.slug]?.h1 ? (() => { const list = ['iphone-18-pro-max', 'iphone-18-pro', 'iphone-17-pro-max', 'iphone-17-pro', 'iphone-17', 'iphone-air', 'iphone-16-pro-max', 'iphone-16-pro', 'iphone-16', 'iphone-15-pro', 'iphone-15', 'iphone-14', 'iphone-13'].map(k => cat.models.find(m => m.c === 'iphone' && m.s === k)).filter(Boolean).map(m => ({ m, rows: modelRows(m, px) }));
+  return `<h2>${esc(s.area)}のiPhone買取価格（機種別）</h2><p class="note">${ja(px.at)} ${jaTime(px.at)}時点（日本時間）の上限価格です。状態・付属品により変わります。</p><div class="tw"><table><thead><tr><th>機種</th><th>新品・未使用 上限</th><th>中古 上限</th></tr></thead><tbody>${list.map(x => { const n = Math.max(0, ...x.rows.map(r => r.new || 0)), u = Math.max(0, ...x.rows.map(r => r.used || 0)); return `<tr><td><a href="/kaitori/iphone/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${n ? yen(n) : '—'}</td><td class="p u">${u ? yen(u) : '—'}</td></tr>`; }).join('')}</tbody></table></div><p><a href="/kaitori/junk/">壊れたiPhoneの買取</a>・<a href="/kaitori/akarom/">赤ロム買取</a>も新宿の店頭でご相談いただけます。</p>`; })() : ''}
 <h2>${esc(s.area)}店の本日の高価買取 上位10機種</h2><p class="note">${ja(px.at)} ${jaTime(px.at)}時点（日本時間）の上限価格です。</p><div class="tw"><table><thead><tr><th>機種</th><th>新品・未使用 上限</th></tr></thead><tbody>${top.map(x => `<tr><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${yen(x.max)}</td></tr>`).join('')}</tbody></table></div>
 ${(() => { const a = AREA[s.slug]; if (!a) return ''; const f = [
   { q: `${a.near}でiPhoneを売るならどこがいい？`, a: `${s.name}は${a.words}にあり、iPhone・Android・iPad・ゲーム機を買取しています。機種別の買取価格を毎日公開し、店頭では予約不要・その場で現金をお支払いします。` },
   { q: `${a.near}で壊れたiPhone・画面割れのスマホも売れますか？`, a: '画面割れ・電源が入らないなどの故障品も査定します。状態に応じて個別にお見積りします。' },
-  { q: `${s.name}の営業時間は？`, a: `${cat.texts.openFrom}〜${cat.texts.openTo}、年中無休です。` }];
+  { q: `${s.name}の営業時間は？`, a: `${cat.texts.openFrom}〜${cat.texts.openTo}、年中無休です。` }, ...(a.faq || [])];
   return `<h2>${esc(a.near)}でiPhone・スマホを売るなら</h2><p>${esc(s.name)}は${esc(a.words)}の買取店です。iPhoneの最新機種から古い機種、未使用品、画面割れなどの故障品まで査定します。</p><h2>よくある質問</h2>${f.map(x => `<h3>${esc(x.q)}</h3><p>${esc(x.a)}</p>`).join('')}<script type="application/ld+json">${json(faqLd(f))}</script>`; })()}
 <h2>買取価格を見る</h2><ul class="cats">${cat.cats.map(x => `<li><a href="/kaitori/${x.slug}/">${esc(x.label)}</a></li>`).join('')}</ul>${moreLinks('')}<p><a class="cta" href="/?apply=1">無料で査定する</a></p>` });
 }
