@@ -733,7 +733,9 @@ html.inline-edit [contenteditable]:focus{outline:2px solid var(--brand);backgrou
 .pv-text p{font-size:.875rem;line-height:1.85;white-space:pre-line}
 .acm{z-index:113}
 .lg{margin:.5rem 0 1rem;padding:1rem;border-radius:var(--r-md,1rem);background:var(--brand-tint);border:1px solid var(--brand-soft);text-align:left}
-.lg[hidden]{display:none}
+.lg[hidden],.lg-ask[hidden]{display:none}
+.lg-ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.125rem .75rem;margin-top:.75rem;font-size:.8125rem;color:var(--muted)}
+.lg-ask button{min-height:2.75rem}
 .lg h3{margin:0 0 .25rem;font-size:1rem;font-weight:900}
 .lg .pill{width:100%;justify-content:center;margin-top:.875rem}
 .lg .lg-links{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-top:.75rem;font-size:.8125rem}
@@ -2004,7 +2006,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
     <div id="mForm">
       <!-- step 1: method -->
       <section class="form" data-step="1">
-        <div class="signin-opt" data-signin><div><b>ログインすると、お客様情報の入力が自動に</b><span>メールに届くコードだけで登録できます。パスワードは不要です。入力の最後にログインすることもできます。</span></div><button type="button" data-signin-open>ログイン・会員登録</button></div>
+        <div class="signin-opt" data-signin><div><b>ログインすると、お客様情報の入力が自動に</b><span>メールに届くコードだけで登録できます。パスワードは不要です。ログインせずにお申し込みいただくこともできます。</span></div><button type="button" data-signin-open>ログイン・会員登録</button></div>
         <div class="mhead"><span class="k">買取申込</span><h2 id="mTitle">買取方法を選んでください</h2></div>
         <div class="methods2">
           <label class="mcard"><input type="radio" name="apWay" id="apShop" value="shop" checked><b>店頭買取</b><span>商品と本人確認書類を持って店舗・オフィスへ。その場で検品・査定し、すぐに現金でお支払いします。</span><em>予約なしでも来店OK（価格は当日査定）</em></label>
@@ -2071,9 +2073,9 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
         <label class="agree"><input type="checkbox" id="fAgree1"><span>買取利用規約・<button type="button" class="pv-link" data-privacy>プライバシーポリシー</button>に同意します</span></label>
         <label class="agree"><input type="checkbox" id="fAgree2">18歳以上です（18歳未満・高校生の方は保護者同意書が必要です）</label>
         <p class="err" id="apAgreeErr" hidden>同意事項にチェックを入れてください。</p>
-        <p class="rq-note lg-hint" data-signin>ご入力のメールアドレスに確認コードを送ります。初めての方は、会員登録（無料）も同時に完了します。</p>
         <div class="lg" id="fLogin" hidden></div>
         <div class="apnav"><button class="pill outline" type="button" data-next="2"><span>‹ 戻る</span></button><button class="pill brand arrow" type="button" id="mSubmit" data-arrow="up-right"><span><span class="lbl">この内容で申し込む</span><i class="ab"></i></span></button></div>
+        <div class="lg-ask" data-signin><span>ログインなしで、そのまま送信できます。</span><button type="button" class="pv-link" data-lg-ask="f">ログインして申し込む</button></div>
       </section>
     </div>
     <!-- step 4: done -->
@@ -2083,6 +2085,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
       <p>申込番号 <span class="apno" id="apNo"></span></p>
       <ol class="next" id="apNext"></ol>
       <div class="mail-to" data-mail-to hidden><div><b>商品の送り先</b><p class="mt-text"></p></div><button type="button" class="mt-copy" data-mail-copy>コピー</button></div>
+      <div class="signin-opt" data-signin><div><span>同じメールアドレスで会員登録（無料）すると、この内容の状況と履歴をマイページで確認できます。</span></div><button type="button" data-join="f">会員登録・ログイン</button></div>
       <p class="lg-code" data-mycode hidden><span>あなたの会員コード</span><b class="num"></b></p>
       <div class="nd-actions" style="justify-content:center"><button class="pill brand" type="button" data-to-mypage hidden><span>マイページへ進む</span></button><button class="pill dark" id="mDoneClose"><span>閉じる</span></button></div>
     </div>
@@ -2166,7 +2169,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
     <div id="byForm">
       <span class="pv-k">ご購入手続き</span>
       <h2 id="byHead">ご注文内容の入力</h2>
-      <div class="signin-opt" data-signin><div><b>ログインすると、お客様情報の入力が自動に</b><span>メールに届くコードだけで登録できます。パスワードは不要です。入力の最後にログインすることもできます。</span></div><button type="button" data-signin-open>ログイン・会員登録</button></div>
+      <div class="signin-opt" data-signin><div><b>ログインすると、お客様情報の入力が自動に</b><span>メールに届くコードだけで登録できます。パスワードは不要です。ログインせずにご注文いただくこともできます。</span></div><button type="button" data-signin-open>ログイン・会員登録</button></div>
       <p class="rq-sub"><span data-by="pickup" id="bySubP">お支払いはご来店時に店舗で（現金・クレジットカード・バーコード決済など）。ご注文から3日間お取り置きします。</span><span data-by="delivery" hidden>お支払い方法は銀行振込（ゆうちょ銀行・ご注文から3日以内）です。各ステップでメールをお送りします。</span></p>
       <ol class="by-steps" aria-label="ご注文の流れ">
         <li><b>ご注文</b><span data-by="pickup">確認メールをお送りします</span><span data-by="delivery" hidden>確認メールで振込先をご案内します</span></li>
@@ -2204,9 +2207,9 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
       <label class="agree"><input type="checkbox" id="byAgree"><span><span data-by="pickup" id="byAgreeP">3日以内のご来店と、</span><span data-by="delivery" hidden>ご注文から3日以内のお振込みと、</span><button type="button" class="pv-link" data-privacy>プライバシーポリシー</button>に同意します</span></label>
       <input type="text" id="byHp" tabindex="-1" autocomplete="off" aria-hidden="true" class="rq-hp">
       <p class="err" id="byErr" hidden></p>
-      <p class="rq-note lg-hint" data-signin>ご入力のメールアドレスに確認コードを送ります。初めての方は、会員登録（無料）も同時に完了します。</p>
       <div class="lg" id="byLogin" hidden></div>
       <div class="rq-send"><button type="button" class="pill brand arrow" id="bySend" data-arrow="up-right"><span><span class="lbl">注文を確定する</span><i class="ab"></i></span></button></div>
+      <div class="lg-ask" data-signin><span>ログインなしで、そのまま送信できます。</span><button type="button" class="pv-link" data-lg-ask="by">ログインして注文する</button></div>
       <p class="rq-note">在庫は全店で共有しています。万一品切れの場合は、ご来店・お振込みの前にご連絡します。<br>商品を返品する場合、商品によっては返品手数料がかかります。</p>
     </div>
     <div class="rq-done" id="byDone" hidden>
@@ -2220,6 +2223,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
         <li><b data-by="pickup">ご来店</b><b data-by="delivery" hidden>ご入金の確認</b><span data-by="pickup" id="byDoneStep2P">期限までに選んだ店舗へお越しください</span><span data-by="delivery" hidden>確認でき次第、メールをお送りします</span></li>
         <li><b data-by="pickup">お支払い・お受け取り</b><b data-by="delivery" hidden>発送</b><span data-by="pickup">現金・クレジットカード・バーコード決済など</span><span data-by="delivery" hidden>追跡番号をメールでお知らせします</span></li>
       </ol>
+      <div class="signin-opt" data-signin><div><span>同じメールアドレスで会員登録（無料）すると、この内容の状況と履歴をマイページで確認できます。</span></div><button type="button" data-join="by">会員登録・ログイン</button></div>
       <p class="lg-code" data-mycode hidden><span>あなたの会員コード</span><b class="num"></b></p>
       <div class="nd-actions" style="justify-content:center"><button class="pill brand" type="button" data-to-mypage hidden><span>マイページへ進む</span></button><button class="pill dark" id="byDoneClose"><span>閉じる</span></button></div>
     </div>
@@ -2883,8 +2887,8 @@ async function relaySend(payload,prefix){ const r=rqRelay(); if(!r) throw new Er
   await fetch(r,{...opt,mode:'no-cors'}); return {ok:true,id:cid,unconfirmed:true}; }
 const relayErr=e=>({busy:'混雑',missing:'入力不足',bank:'お振込先の入力内容をご確認ください',id:'本人確認書類の写真をご確認ください',photo:'写真を保存できませんでした',empty:'商品なし',norelay:'未設定'})[e&&e.message]||(e&&e.message==='Failed to fetch'?'通信エラー':(e&&e.message)||'不明');
 async function relayPost(payload){ const r=rqRelay(); if(!r) throw new Error('norelay'); const res=await fetch(r,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); return res.json(); }
-/* the send buttons say what they do: a visitor signs in with them, a member just sends */
-const mSubLbl=()=>member||!rqRelay()?'この内容で申し込む':'ログインして申し込む', bySubLbl=()=>member||!rqRelay()?'注文を確定する':'ログインして注文する';
+/* the send buttons send at once, signed in or not; logging in is a choice under the button */
+const mSubLbl=()=>'この内容で申し込む', bySubLbl=()=>'注文を確定する';
 function lgSync(){ if(!$('#mSubmit').disabled) $('#mSubmit .lbl').textContent=mSubLbl(); if(!$('#bySend').disabled) $('#bySend .lbl').textContent=bySubLbl();
   ['fEmail','byEmail'].forEach(id=>{ const el=$('#'+id); el.readOnly=!!member; if(member) el.value=member.email; }); }   // a member's order always goes under the address they signed in with, so it is never lost from their history
 /* after sending: the member's code and the way to their profile (マイページ), where the order, points and details are */
@@ -2946,21 +2950,21 @@ $('#acClose').onclick=closeAC; $('#loginBtn').onclick=openAC;
   const go=(n)=>{ if(!rqRelay()&&n<20) return setTimeout(()=>go(n+1),500); relayPost({kind:'promo_'+w,e,t:tk}).then(o=>{ toast(o&&o.ok?(w==='unsub'?'メール配信を停止しました。今後、キャンペーンのメールは届きません。':'メール配信の登録が完了しました。ありがとうございます。'):'このリンクは無効か、期限が切れています。お手数ですが、もう一度お申し込みください。',6000); }).catch(()=>toast('通信できませんでした。時間をおいてもう一度お試しください。',6000)); };
   setTimeout(()=>go(0),1500); } }
 document.addEventListener('click',e=>{ if(e.target.closest('[data-signin-open]')) openAC(); });
-/* 申し込む / 注文する = ログイン: the customer fills the form as before; instead of a plain submit, a 6-digit code is mailed to the address in the
+/* Logging in is optional: the send button sends as a guest. With ログインして申し込む / ログインして注文する a 6-digit code is mailed to the address in the
    form. The right code signs them in (first time: registers them, with their KN code) and the form is sent by itself. */
 const LG={f:{box:'fLogin',email:'fEmail',btn:'mSubmit',info:()=>{ const v=x=>$(x).value.trim(); return {name:v('#fName'),kana:v('#fKana'),tel:v('#fTel'),zip:way()==='mail'?v('#fZip'):'',addr:way()==='mail'?v('#fAddr'):''}; }},
   by:{box:'byLogin',email:'byEmail',btn:'bySend',info:()=>{ const v=x=>$(x).value.trim(), d=byWay()==='delivery'; return {name:v('#byName'),kana:v('#byKana'),tel:v('#byTel'),zip:d?v('#byZip'):'',addr:d?v('#byAddr'):''}; }}};
 let lg=null, lgSent={email:'',t:0};
-function lgClose(){ lg=null; ['f','by'].forEach(k=>{ $('#'+LG[k].box).hidden=true; $('#'+LG[k].btn).hidden=false; }); }
+function lgClose(){ lg=null; ['f','by'].forEach(k=>{ $('#'+LG[k].box).hidden=true; $('#'+LG[k].btn).hidden=false; }); $$('.lg-ask').forEach(x=>x.hidden=!!member); }
 function lgDraw(){ if(!lg) return; const c=LG[lg.k], box=$('#'+c.box), old=$('.ac-code',box), typed=old?old.value:'', msg=lg.msg?`<p class="ac-msg${lg.ok?' ok':''}" role="alert">${esc(lg.msg)}</p>`:'';
   const tels=(site.stores||[]).filter(s=>s.tel).map(s=>`${s.name} ${s.tel}`).join(' ／ ');
-  $('#'+c.btn).hidden=true; box.hidden=false;
+  $('#'+c.btn).hidden=true; $$('.lg-ask').forEach(x=>x.hidden=true); box.hidden=false; const guest='<button type="button" class="pv-link" data-lg="guest">ログインせずに送信する</button>';
   box.innerHTML=lg.sent?`<h3>確認コードを入力</h3><p class="rq-sub"><b>${esc(lg.email)}</b></p><p class="rq-sub">届いた6桁の確認コードを入力すると、そのまま送信されます。コードは10分間有効です。届かない場合は迷惑メールフォルダもご確認ください。</p>
     <label class="fld"><span>確認コード</span><input class="ctl ac-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label>${msg}
     <button type="button" class="pill brand" data-lg="verify" ${lg.busy?'disabled':''}><span>${lg.busy?'確認中…':esc(lg.k==='f'?'ログインして申し込む':'ログインして注文する')}</span></button>
-    <div class="lg-links"><button type="button" class="pv-link" data-lg="resend" ${lg.busy?'disabled':''}>コードを再送する</button><button type="button" class="pv-link" data-lg="email">メールアドレスを変更</button></div>${tels?`<p class="rq-note">コードが届かない場合は、お電話でも受け付けています。<br>${esc(tels)}</p>`:''}`
+    <div class="lg-links"><button type="button" class="pv-link" data-lg="resend" ${lg.busy?'disabled':''}>コードを再送する</button><button type="button" class="pv-link" data-lg="email">メールアドレスを変更</button>${guest}</div>${tels?`<p class="rq-note">コードが届かない場合は、お電話でも受け付けています。<br>${esc(tels)}</p>`:''}`
     :lg.busy?`<p class="rq-sub" role="status">確認コードを送信しています…</p>`
-    :`${msg}<button type="button" class="pill brand" data-lg="resend"><span>確認コードを送る</span></button><div class="lg-links"><button type="button" class="pv-link" data-lg="email">メールアドレスを変更</button></div>${tels?`<p class="rq-note">コードが届かない場合は、お電話でも受け付けています。<br>${esc(tels)}</p>`:''}`;
+    :`${msg}<button type="button" class="pill brand" data-lg="resend"><span>確認コードを送る</span></button><div class="lg-links"><button type="button" class="pv-link" data-lg="email">メールアドレスを変更</button>${guest}</div>${tels?`<p class="rq-note">コードが届かない場合は、お電話でも受け付けています。<br>${esc(tels)}</p>`:''}`;
   const el=$('.ac-code',box); if(el) el.value=typed; }
 async function lgSend(force){ const me=lg; if(!me||me.busy) return;
   // the same address within 9 minutes: the code already sent still works
@@ -2987,18 +2991,24 @@ async function lgVerify(){ const me=lg; if(!me||me.busy) return; const c=LG[me.k
   $('#'+c.btn).click(); }
 async function meNow(){ const t=getToken(); if(!t) return false;
   try{ const o=await relayPost({kind:'me',token:t}); if(o&&o.ok){ member=o.member; pts=o.points||null; acState.orders=o.orders||[]; acState.requests=o.requests||[]; acState.promo=o.promo||''; return true; } if(o&&o.error==='auth'){ member=null; pts=null; setToken(''); } }catch(e){} return !!member; }
-/* true = signed in, go on and send; false = the code box is open now */
-async function lgGate(k){ if(member||!rqRelay()) return true; const c=LG[k], b=$('#'+c.btn);
+/* true = go on and send (a member, or a guest who did not ask to log in); false = the code box is open now */
+async function lgGate(k,ask){ if(member||!rqRelay()) return true; const c=LG[k], b=$('#'+c.btn);
   if(getToken()){ b.disabled=true; const ok=await meNow(); b.disabled=false; if(ok){ syncLoginBtn(); ptDraw(); return true; } }
+  if(!ask) return true;
   lg={k,email:$('#'+c.email).value.trim().toLowerCase(),busy:false,sent:false,msg:'',ok:false}; lgSend(false); return false; }
 /* the relay no longer accepts the session (expired): sign in again, then the same form is sent */
-function lgExpired(k){ member=null; pts=null; setToken(''); syncLoginBtn(); lgGate(k); }
+function lgExpired(k){ member=null; pts=null; setToken(''); syncLoginBtn(); lgGate(k,true); }
 ['f','by'].forEach(k=>{ const box=$('#'+LG[k].box);
   box.addEventListener('click',e=>{ const b=e.target.closest('[data-lg]'); if(!b||!lg) return; const w=b.dataset.lg;
     if(w==='verify') lgVerify(); else if(w==='resend') lgSend(true);
+    else if(w==='guest'){ if(lg.busy) return; lgClose(); $('#'+LG[k].btn).click(); }
     else { lgClose(); if(k==='f') setStep(2); setTimeout(()=>$('#'+LG[k].email).focus(),90); } });
   box.addEventListener('input',e=>{ if(e.target.matches('.ac-code')&&e.target.value.normalize('NFKC').replace(/\D/g,'').length===6) lgVerify(); });
   box.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('.ac-code')){ e.preventDefault(); lgVerify(); } }); });
+document.addEventListener('click',async e=>{ const b=e.target.closest('[data-lg-ask]'); if(!b||lg) return; const k=b.dataset.lgAsk;
+  if(k==='f'?!mAgreed():!byValidate()) return; if(await lgGate(k,true)) $('#'+LG[k].btn).click(); });
+/* after a guest sent the form: register with the same address (the order is matched by it) */
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-join]'); if(!b) return; const em=$('#'+LG[b.dataset.join].email).value.trim(); closeModal(); closeBuy(); setTimeout(()=>{ if(!member) Object.assign(acState,{view:'email',email:em,ok:false}); openAC(); },460); });
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-to-mypage]')) return; closeModal(); closeBuy(); setTimeout(openAC,460); });
 $('#byEmail').addEventListener('input',()=>{ if(lg&&lg.k==='by') lgClose(); });   // another address: a new code
 /* fill the application form from the member profile (only empty fields) */
@@ -3583,7 +3593,8 @@ modal.addEventListener('click',e=>{ if(e.target===modal){ closeModal(); return; 
 $('#fPts').onchange=$('#fReview').onchange=()=>{ $('#apItems2').innerHTML=itemsHTML()||`<li><span>${esc($('#fItem').value)}</span></li>`; };
 $('#mClose').onclick=closeModal; $('#mDoneClose').onclick=closeModal;
 modal.addEventListener('keydown',e=>trap(modal,e));
-$('#mSubmit').onclick=async()=>{ if($('#mSubmit').disabled) return; const ok=$('#fAgree1').checked&&$('#fAgree2').checked; $('#apAgreeErr').hidden=ok; if(!ok){ const a=$('#fAgree1').checked?$('#fAgree2'):$('#fAgree1'); a.focus(); return; }
+function mAgreed(){ const ok=$('#fAgree1').checked&&$('#fAgree2').checked; $('#apAgreeErr').hidden=ok; if(!ok) ($('#fAgree1').checked?$('#fAgree2'):$('#fAgree1')).focus(); return ok; }
+$('#mSubmit').onclick=async()=>{ if($('#mSubmit').disabled||!mAgreed()) return;
   if(!await lgGate('f')) return;
   $('#mSubmit .lbl').textContent='送信中…'; $('#mSubmit').disabled=true;
   const finish=no=>{ $('#apNo').textContent=no;
