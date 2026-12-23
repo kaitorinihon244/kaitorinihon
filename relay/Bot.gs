@@ -117,6 +117,8 @@ function handleOrder_(b) {
   if (o.idDoc) { try { o.idUrl = saveIdPhotos_(id, o.idDoc); } catch (err) { console.error('id photos', err); return { ok: false, error: 'photo' }; } }   // photos first: a saved order always has its photos
   const pts = pointsForOrder_(id, b, o.email, o.tel, 0);   // points used are added to the payout
   if (pts.use) { total += pts.use; itemText += '\nポイント特典 +' + yen_(pts.use); }
+  const zipAddr = o.way === '郵送買取' ? (/^〒\s*(\d{3}-?\d{4})\s*(.*)$/.exec(o.addr) || ['', '', o.addr]) : ['', '', ''];
+  accountForOrder_(o, who, zipAddr[1], zipAddr[2]);
   o.src = srcIn_(b);
   const oTab = ordersTab_(); srcHeader_(oTab, SRC_COL['注文']);
   oTab.appendRow(safeRow_(withSrc_([id, now_(), o.way, o.name, o.kana, o.email, o.tel, o.when, o.addr, itemText, count, total, o.note, '受付', now_()].concat(o.bank ? [o.bank.name, o.bank.branch, o.bank.type, "'" + o.bank.no, o.bank.holder] : ['', '', '', '', ''], o.idDoc ? [o.idDoc.type, o.idDoc.files.length + '枚', o.idUrl] : []), SRC_COL['注文'], o.src)));
@@ -134,11 +136,11 @@ function handleOrder_(b) {
     info: [['お名前', o.name], ['電話', o.tel], [o.way === '店頭買取' ? 'ご来店予定' : '発送予定', o.when], o.addr ? [o.way === '店頭買取' ? '店舗' : 'ご住所', o.addr] : null].filter(Boolean),
     items: items.map(function (it) { return { n: it.name + (it.label ? '（' + it.label + '）' : ''), q: it.qty, a: it.unit * it.qty }; }).concat(pts.use ? [{ n: 'ポイント特典', q: 1, a: pts.use }] : []), total: total, count: count, totalLabel: '買取予定合計（上限）',
     notes: ['※金額は上限です。検品後に確定します。'].concat(o.note ? ['備考: ' + o.note] : []) });
-  const mailNote = o.way === '郵送買取' ? '\n\nお客様への受付メール: ' + (orderMail_(o, id, itemText, total, count) ? '送信済み' : '⚠️ 未送信（お客様へ連絡してください）') : '';
+  const mailNote = o.way === '郵送買取' ? '\n\nお客様への受付メール: ' + (orderMail_(o, id, itemText, total, count, who) ? '送信済み' : '⚠️ 未送信（お客様へ連絡してください）') : '';
   try { tgSend_('🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n下のボタンで状態を変えられます（確認・' + (o.way === '郵送買取' ? '商品到着' : 'ご来店') + '・完了）。または /status ' + id + ' 確認済', undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('order tg', err); }
   sourceStats_();
   promoFromForm_(b, o);
-  return { ok: true, id: id };
+  return { ok: true, id: id, code: who.code || '' };
 }
 
 
@@ -175,7 +177,7 @@ function reviewLines_() {
   if (!u || u.toLowerCase() === 'off' || !/^https:\/\//.test(u)) return [];
   return ['', '【Googleクチコミのお願い】', 'ご利用のご感想を、Googleマップのクチコミでお寄せいただけるとうれしいです。', '下のリンクから店舗のページを開き、「クチコミを書く」を選んでください。', u];
 }
-function orderMail_(o, id, itemText, total, count) {
+function orderMail_(o, id, itemText, total, count, who) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) return false;
   if (!limit_('cm:' + idKey_(o.email), 3, 21600) || !limit_('cm:all', 60, 3600)) return false;
   try {
@@ -191,7 +193,7 @@ function orderMail_(o, id, itemText, total, count) {
       formText,
       '【商品の送り先】', MAIL_TO[0], MAIL_TO[1], '',
       '【今後の流れ】', '1. このメールを受け取りましたら、すぐに発送してください（承認メールをお待ちいただく必要はありません）', '2. 商品・記入済みの買取申込書・本人確認書類（初回のみ住民票の写しなど）を同封し、上記の送り先へ着払いで発送してください', '3. 到着後に検品します', '4. 問題がなければ翌営業日にお振込みします', '',
-      'お申し込み日の当日に発送された商品が価格保証の対象です。', 'ご不明な点は、このメールにご返信ください。']).concat(reviewLines_(), ['', shop]).join('\n');
+      'お申し込み日の当日に発送された商品が価格保証の対象です。', 'ご不明な点は、このメールにご返信ください。']).concat(accountLines_(who || {}), reviewLines_(), ['', shop]).join('\n');
     GmailApp.sendEmail(o.email, '【' + shop + '】郵送買取のお申し込みを受け付けました（' + id + '）', body, opt);
     return true;
   } catch (err) { console.error('order customer mail', err); return false; }
@@ -565,6 +567,7 @@ function handleSale_(b) {
   if (pts.use) { total -= pts.use; itemText += '\nポイント利用 −' + yen_(pts.use); }
   // store pickup is paid at the store, so only delivery orders use the bank transfer
   const pickup = o.way === '店頭受取';
+  accountForOrder_(o, who, o.way === '配送' ? o.zip : '', o.way === '配送' ? o.addr : '');
   o.src = srcIn_(b);
   const sTab = salesTab_(); srcHeader_(sTab, SRC_COL['販売注文']);
   sTab.appendRow(safeRow_(withSrc_([id, now_(), o.way, o.way === '店頭受取' ? o.store : '', o.name, o.kana, o.email, o.tel, o.zip, o.addr, itemText, count, total, o.note, due, pickup ? '来店待ち' : '入金待ち', now_()], SRC_COL['販売注文'], o.src)));
@@ -587,7 +590,7 @@ function handleSale_(b) {
         '振込人名の前に注文番号（' + id.replace(/-/g, '') + '）を入れてください。', '',
         '【今後の流れ】', '1. ご注文の受付（このメール）', '2. ご入金の確認 → 確認メールをお送りします', back ? '3. お取り寄せ（ご入金確認後' + wait + '）→ 発送時に追跡番号をメールでお知らせします' : '3. 発送 → 追跡番号をメールでお知らせします', '', '期限までにご入金が確認できない場合、ご注文はキャンセルとなります。'];
     const body = [noLinks_(o.name) + ' 様', '', 'このたびは' + shop + 'をご利用いただき、ありがとうございます。', '以下の内容でご注文を承りました。', '',
-      lines.map(noLinks_).join('\n'), ''].concat(next, reviewLines_(), ['', shop]).join('\n');
+      lines.map(noLinks_).join('\n'), ''].concat(next, accountLines_(who), reviewLines_(), ['', shop]).join('\n');
     const opt = { name: shop }; if (prop_('NOTIFY_EMAIL')) opt.replyTo = prop_('NOTIFY_EMAIL');
     if (limit_('cm:' + idKey_(o.email), 3, 21600) && limit_('cm:all', 60, 3600)) GmailApp.sendEmail(o.email, '【' + shop + '】ご注文ありがとうございます（' + id + '）', body, opt);
   } catch (err) { console.error('sale customer mail', err); }
@@ -597,7 +600,7 @@ function handleSale_(b) {
     notes: (back ? ['お取り寄せ: ご用意まで' + wait] : []).concat(o.note ? ['備考: ' + o.note] : []) });
   try { tgSend_('🛍 新しい販売注文（' + (pickup ? '来店待ち' : '入金待ち') + '）\n' + lines.join('\n') + staffNote + PRICE_NOTE + (back ? '\n\n⚠️ 取り寄せ商品あり。入荷したらお客様へ連絡してください。' : '') + '\n\n' + (pickup ? '店頭でお支払い後、お渡ししたら下のボタン（または /status ' + id + ' 受取済）' : '入金を確認したら下のボタン（または /paid ' + id + '）'), undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('sale tg', err); }
   promoFromForm_(b, o);
-  return { ok: true, id: id, due: due, total: total };
+  return { ok: true, id: id, due: due, total: total, code: who.code || '' };
 }
 
 function overdueSales_() {

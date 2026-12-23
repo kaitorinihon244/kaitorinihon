@@ -36,11 +36,47 @@ function byToken_(token) {
 
 // Who is ordering. A signed-in customer's order always goes under the address they proved with the code, whatever the form says,
 // so their history and points stay together. Script property LOGIN_REQUIRED = on refuses orders without a valid sign-in
-// (switch it on only after the site with ログインして申し込む is live; old open pages would be refused).
+// (leave it unset: the site sends without a login since Dec 2026, and accountForOrder_ opens the account).
 function orderMember_(b) {
   const m = b.token ? byToken_(b.token) : null;
   if (!m) return prop_('LOGIN_REQUIRED') === 'on' ? { error: 'auth' } : { line: '' };
   return { email: normEmail_(m.v[2]), line: '会員: ' + m.v[0] + ' / コード ' + refCode_(m.v[0]) };
+}
+
+// adds a row to 会員; the lock keeps two customers from getting the same number
+function addMember_(email, info, last, hash, exp) {
+  const lock = LockService.getScriptLock(), got = lock.tryLock(8000);
+  try {
+    const same = function (r) { return String(r[2]).toLowerCase() === email; };
+    const old = findMember_(same); if (old) return { m: old, fresh: false };
+    const n = Number(prop_('MEMBER_SEQ', '0')) + 1; props_().setProperty('MEMBER_SEQ', String(n));
+    membersTab_().appendRow(safeRow_(['M' + ('0000' + n).slice(-5), now_(), email].concat(info, [last, hash, exp])));
+    SpreadsheetApp.flush();
+    return { m: findMember_(same), fresh: true };
+  } finally { if (got) lock.releaseLock(); }
+}
+// Sending a form also opens a free account for the address in it, so every customer has a KN code. The address is not verified yet
+// (最終ログイン stays empty): nothing is shown and no points can be used until the customer logs in with a code mailed to it.
+// The code goes back to the site only for a new account, so typing somebody else's address does not reveal theirs.
+// Never stops an order: on any problem the order is saved without an account.
+function accountForOrder_(o, who, zip, addr) {
+  try {
+    const email = normEmail_(o.email); if (who.email || !validEmail_(email)) return who;
+    let m = findMember_(function (r) { return String(r[2]).toLowerCase() === email; }), fresh = false;
+    if (!m) {
+      if (!limit_('acct:all', 200, 3600)) return who;
+      const a = addMember_(email, [o.name, o.kana, o.tel, zip || '', addr || ''], '', '', ''); m = a.m; fresh = a.fresh;
+    }
+    const code = refCode_(m.v[0]);
+    who.line = '会員: ' + m.v[0] + ' / コード ' + code + (fresh ? '（新規・自動登録、メール未確認）' : m.v[8] ? '（ログインせずに送信）' : '（メール未確認）');
+    if (fresh) who.code = code;
+  } catch (err) { console.error('account', err); }
+  return who;
+}
+// paragraph for the customer's confirmation mail when an account was just opened
+function accountLines_(who) {
+  return who.code ? ['', '【会員登録（無料）】', 'このお申し込みと同時に、会員登録が完了しました。パスワードは不要です。', '会員コード: ' + who.code,
+    'https://kaitorinihon.jp/ の「会員登録・ログイン」にこのメールアドレスを入力し、届いた確認コードでログインすると、状況と履歴を確認できます。'] : [];
 }
 
 function handleMember_(b) {
@@ -74,13 +110,14 @@ function handleMember_(b) {
     const exp = new Date(Date.now() + SESSION_DAYS * 864e5);
     let m = findMember_(function (r) { return String(r[2]).toLowerCase() === email; });
     if (!m) {
-      const n = Number(prop_('MEMBER_SEQ', '0')) + 1; props_().setProperty('MEMBER_SEQ', String(n));
-      membersTab_().appendRow(safeRow_(['M' + ('0000' + n).slice(-5), now_(), email, '', '', '', '', '', now_(), sha_(token), exp]));
-      m = findMember_(function (r) { return String(r[2]).toLowerCase() === email; });
+      m = addMember_(email, ['', '', '', '', ''], now_(), sha_(token), exp).m;
+      if (m.v[9] !== sha_(token)) m.sh.getRange(m.row, 9, 1, 3).setValues([[now_(), sha_(token), exp]]);
       try { tgSend_('👤 新規会員登録\n' + m.v[0] + ' ' + email); } catch (e) {}
     } else {
+      const first = !m.v[8];   // opened by sending a form; this login proves the address
       m.sh.getRange(m.row, 9, 1, 3).setValues([[now_(), sha_(token), exp]]);
       m.v[8] = now_();
+      if (first) try { tgSend_('✅ 会員のメール確認が完了\n' + m.v[0] + ' ' + email); } catch (e) {}
     }
     return { ok: true, token: token, member: memberOut_(m.v) };
   }
