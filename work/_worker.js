@@ -264,15 +264,34 @@ function siblingsHtml(cat, m) {
   const sr = seriesOf(m);
   return `${sr ? `<p><a href="/kaitori/${sr.s}/">${esc(sr.n)}シリーズ全機種の買取価格を比べる</a></p>` : ''}${sib.length ? `<h2>${esc(m.se)}のほかの機種</h2><ul class="cats">${sib.map(x => `<li><a href="/kaitori/${x.c}/${x.s}/">${esc(x.n)}</a></li>`).join('')}</ul>` : ''}${b ? `<p><a href="/kaitori/brand/${b.s}/">${esc(b.n)}の買取価格一覧（${b.mac ? '全機種' : '全キャリア'}）</a></p>` : ''}`;
 }
+const storageGb = st => { const v = parseFloat(st); return /TB/i.test(st) ? v * 1024 : v || 0; };
+// iPhone model pages: price summary worked out from the same rows as the table, so it never says anything the table does not
+function modelFacts(m, rows) {
+  const n = rows.filter(r => r.new > 0).sort((a, b) => a.new - b.new); if (!n.length) return null;
+  const lo = n[0], hi = n[n.length - 1], pairs = rows.filter(r => r.new > 0 && r.used > 0);
+  const pct = pairs.length ? Math.round(pairs.reduce((t, r) => t + r.used / r.new, 0) / pairs.length * 100) : 0;
+  const u = rows.filter(r => r.used > 0).sort((a, b) => a.used - b.used);
+  const g = rows.find(r => r.g && r.g.A > 0 && r.g.B > 0 && r.g.A > r.g.B);
+  const lines = [
+    hi !== lo && hi.new > lo.new ? `新品・未使用の上限価格は、${lo.storage}が${yen(lo.new)}、${hi.storage}が${yen(hi.new)}です。容量による差は${yen(hi.new - lo.new)}です。` : `${hi.storage || m.n}の新品・未使用の上限価格は${yen(hi.new)}です。`,
+    pct ? `中古の上限価格は、同じ容量の新品・未使用のおよそ${pct}%です。` : '',
+    g ? `同じ${g.storage}の中古でも、ランクA（使用感が少ない）は${yen(g.g.A)}、ランクB（目立つ傷あり）は${yen(g.g.B)}で、${yen(g.g.A - g.g.B)}の差があります。` : ''
+  ].filter(Boolean);
+  const faq = [];
+  if (u.length) faq.push({ q: `${m.n}の中古はいくらで売れますか？`, a: `中古の上限価格は、${u.length > 1 && u[u.length - 1].used > u[0].used ? `${u[0].storage}で${yen(u[0].used)}、${u[u.length - 1].storage}で${yen(u[u.length - 1].used)}` : `${yen(u[0].used)}`}です。傷やバッテリーの状態、付属品の有無で変わります。` });
+  faq.push({ q: `分割払い中の${m.n}も売れますか？`, a: 'ネットワーク利用制限が「△」（分割支払い中）の端末も査定します。価格は「◯」の端末と異なる場合があります。' });
+  return { lines, faq };
+}
 async function modelPage(env, cslug, mslug) {
   const cat = await catalog(env), c = cat.cats.find(x => x.slug === cslug); if (!c) return null;
   const m = cat.models.find(x => x.c === cslug && x.s === mslug); if (!m) return null;
-  const px = await prices(cat), rows = modelRows(m, px), max = modelMax(rows);
+  const px = await prices(cat), rows = modelRows(m, px).slice().sort((a, b) => storageGb(a.storage) - storageGb(b.storage)), max = modelMax(rows);
   const hasOpen = rows.some(r => r.opened), gk = ['S', 'A', 'B', 'C'].filter(k => rows.some(r => r.g[k]));
   const th = `<th>容量・型番</th><th>新品・未使用</th>${hasOpen ? '<th>開封未使用</th>' : ''}<th>中古</th>${gk.map(k => `<th>中古${k}</th>`).join('')}`;
   const cons = consultM(m);
   const tr = cons ? rows.map(r => `<tr><td>${esc(r.storage || r.name.replace(m.n, '').trim() || r.name)}</td><td class="p" colspan="${th.split('<th>').length - 2}">${CONSULT}</td></tr>`).join('') : rows.map(r => `<tr><td>${esc(r.storage || r.name.replace(m.n, '').trim() || r.name)}</td><td class="p">${r.new ? yen(r.new) : 'お問い合わせ'}</td>${hasOpen ? `<td class="p u">${r.opened ? yen(r.opened) : '—'}</td>` : ''}<td class="p u">${r.used ? yen(r.used) : '—'}</td>${gk.map(k => `<td class="p u">${r.g[k] ? yen(r.g[k]) : '—'}</td>`).join('')}</tr>`).join('');
-  const faq = modelFaq(m, c, rows, px);
+  const facts = !cons && cslug === 'iphone' ? modelFacts(m, rows) : null;
+  const faq = modelFaq(m, c, rows, px); if (facts) faq.splice(1, 0, ...facts.faq);
   let stockBlock = '';
   try {
     const items = (await stock(env)).filter(p => sameModel(m.n, p.model));
@@ -285,7 +304,7 @@ async function modelPage(env, cslug, mslug) {
     body: `<p class="lead">${cons ? esc(m.n) + 'の買取は' + CONSULT + 'です。店舗にお持ち込みのうえ、スタッフにご相談ください。' : esc(m.n) + 'の買取価格です。' + ja(px.at) + ' ' + jaTime(px.at) + '時点（日本時間）。価格は毎日更新しています。'}</p>
 ${m.i ? `<p><img src="/${esc(m.i)}" alt="${esc(m.n)}" width="${m.iw}" height="${m.ih}" style="max-width:200px;max-height:200px;width:auto;height:auto;object-fit:contain"></p>` : ''}
 <div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>${cons ? '<p class="note">※店頭でのご相談となります。</p><p><a class="cta" href="/shops/">店舗を見る</a></p>' : '<p class="note">※上限価格。状態・付属品により変動します。</p><p><a class="cta" href="/?sell=' + esc(rows[0].rjp) + '">この機種の査定を申し込む</a></p><p class="note">店頭は予約不要・現金即払い。郵送買取はヤマト運輸・佐川急便の着払いで送料0円です。</p>'}${stockBlock}
-${cons ? '' : gradeHtml(hasOpen, gk)}${siblingsHtml(cat, m)}<h2>${esc(m.n)}の買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
+${facts ? `<h2>${esc(m.n)}の買取相場のポイント</h2><ul>${facts.lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${cons ? '' : gradeHtml(hasOpen, gk)}${siblingsHtml(cat, m)}<h2>${esc(m.n)}の買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
 ${moreLinks('')}<h2>${esc(m.n)}を売れる店舗</h2>${shopCols(cat)}<p><a href="/kaitori/${cslug}/">${esc(c.label)}の買取価格一覧に戻る</a></p>` });
 }
 
@@ -468,7 +487,8 @@ const IPHONE_SERIES = [
 ];
 const seriesOf = m => m.c === 'iphone' ? IPHONE_SERIES.find(x => x.se.includes(m.se)) : null;
 const SERIES_LINKS = IPHONE_SERIES.map(x => [`${x.n}の買取価格`, `/kaitori/${x.s}/`]);
-const moreLinks = here => `<h2>iPhoneシリーズから探す</h2>${linkList(SERIES_LINKS, here)}<h2>メーカー・機種から探す</h2>${linkList(BRAND_LINKS, here)}<h2>売り方・状態から探す</h2>${linkList(SELL_LINKS, here)}<h2>売る前に読むガイド</h2>${linkList(GUIDE_LINKS, here)}`;
+const TOP_MODELS = [['iPhone 17 Pro Maxの買取価格', '/kaitori/iphone/iphone-17-pro-max/'], ['iPhone 16 Proの買取価格', '/kaitori/iphone/iphone-16-pro/'], ['iPhone 15の買取価格', '/kaitori/iphone/iphone-15/']];
+const moreLinks = here => `<h2>よく検索されるiPhone</h2>${linkList(TOP_MODELS, here)}<h2>iPhoneシリーズから探す</h2>${linkList(SERIES_LINKS, here)}<h2>メーカー・機種から探す</h2>${linkList(BRAND_LINKS, here)}<h2>売り方・状態から探す</h2>${linkList(SELL_LINKS, here)}<h2>売る前に読むガイド</h2>${linkList(GUIDE_LINKS, here)}`;
 const faqBlock = list => list.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('');
 const ranked = (cat, px, cats, pick) => cat.models.filter(m => cats.includes(m.c)).map(m => { const rows = modelRows(m, px); return { m, rows, v: pick(rows) }; }).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
 const rankTable = (list, cols) => `<div class="tw"><table><thead><tr><th>順位</th><th>機種</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map((x, i) => `<tr><td>${i + 1}</td><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td>${cols.map(c => { const v = c[1](x.rows); return `<td class="p${c[2] ? ' u' : ''}">${v ? yen(v) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
