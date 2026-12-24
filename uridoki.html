@@ -3159,11 +3159,22 @@ function noPriceP(p){ if(!p) return false; const c=p.cat||'';
   if(['Nintendoゲーム機','ゲームソフトSwitch','Xboxゲーム機','VR','ゲームソフト(PS5)','ゲームその他'].includes(c)) return true;
   if(c==='PlayStationゲーム機') return /コントローラー|DualSense|Portal|VR2|PULSE|ディスクドライブ|リモートプレーヤー|ヘッドセット|イヤホン|CFI-?Z/i.test(p.n)&&!/ダブルパック/.test(p.n);
   return false; }
+/* used iPhones and iPads always offer the ranks S / A / B / C. The price of the top rank (S) is the product's used price (kept current by the
+   relay); A, B and C are a share of it (site.rankPct, default 94 / 84 / 65 %), rounded to ¥100. Lists and search show only the highest price.
+   A product that already has its own rank options (hand-set, with carrier judgement) keeps them. */
+const RANK_NAMES=['Sランク','Aランク','Bランク','Cランク'];
+function rankify(p,sp){
+  if(!(p.t==='iphone'||(p.t==='tablet'&&/ipad/i.test(p.n||'')&&!/用|keyboard|folio|pencil|ケース|フィルム|trackpad/i.test(p.n||'')))) return sp;
+  const pct=Array.isArray(site.rankPct)&&site.rankPct.length===3?site.rankPct:[94,84,65];
+  return sp.map(c=>{ if(c.type!=='used'||c.options.some(o=>/ランク/.test(o.label))) return c;
+    const top=Math.max(0,...c.options.map(o=>+o.price||0)); if(!(top>0)) return c;
+    return {...c,options:RANK_NAMES.map((n,i)=>({label:n,price:i?Math.round(top*(+pct[i-1]||100)/10000)*100:top}))}; });
+}
 function specOf(p){
-  if(Array.isArray(p.opts)&&p.opts.length) return p.opts;
+  if(Array.isArray(p.opts)&&p.opts.length) return rankify(p,p.opts);
   const ofs=offers(p), multi=ofs.length>1;
   const mk=k=>ofs.filter(o=>has(o[k])).map(o=>({label:multi?o.label:'通常',price:+o[k]}));
-  return [{type:'new',label:'新品',options:mk('new')},{type:'used',label:'中古',options:mk('used')}].filter(c=>c.options.length);
+  return rankify(p,[{type:'new',label:'新品',options:mk('new')},{type:'used',label:'中古',options:mk('used')}].filter(c=>c.options.length));
 }
 const priced=c=>c.options.filter(o=>+o.price>0);
 /* price mode: 買取 shows what we pay; 販売 shows what we sell for (buy price + markup, rounded up).
