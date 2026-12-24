@@ -173,6 +173,35 @@ function icDownload_() {
    iPad (the tablets themselves, not keyboards or Pencils): new and used = their price + rules.moipad; used iPads released 2021 or later also + rules.moipad21.
    If the pages cannot be read or look different, those products fall back to the 1-chome rules and nothing is written from a partial download. */
 const MO_BASE = 'https://mobileone.co.jp';
+// Products the site splits per capacity (src split:) whose 商品マスタ row is one grouped row ("iPhone 11 64GB/256GB/512GB"): [rjp, name, price on the site when this list was made, parent rjp]. 12 mini is left out on purpose (kept on its old prices).
+const MO_SPLIT = [["RJP-000067","iPhone 11 Pro Max 64GB",37000,""],
+  ["RJP-001089","iPhone 11 Pro Max 256GB",40000,"RJP-000067"],
+  ["RJP-001090","iPhone 11 Pro Max 512GB",43000,"RJP-000067"],
+  ["RJP-000068","iPhone 11 Pro 64GB",32000,""],
+  ["RJP-001091","iPhone 11 Pro 256GB",35000,"RJP-000068"],
+  ["RJP-001092","iPhone 11 Pro 512GB",37000,"RJP-000068"],
+  ["RJP-000069","iPhone 11 64GB",23000,""],
+  ["RJP-001093","iPhone 11 128GB",25000,"RJP-000069"],
+  ["RJP-001094","iPhone 11 256GB",27000,"RJP-000069"],
+  ["RJP-000070","iPhone Xs Max 64GB",28000,""],
+  ["RJP-001095","iPhone Xs Max 256GB",30000,"RJP-000070"],
+  ["RJP-001096","iPhone Xs Max 512GB",33000,"RJP-000070"],
+  ["RJP-000071","iPhone Xs 64GB",20000,""],
+  ["RJP-001097","iPhone Xs 256GB",22000,"RJP-000071"],
+  ["RJP-001098","iPhone Xs 512GB",23000,"RJP-000071"],
+  ["RJP-000072","iPhone XR 64GB",18000,""],
+  ["RJP-001099","iPhone XR 128GB",19000,"RJP-000072"],
+  ["RJP-001100","iPhone XR 256GB",21000,"RJP-000072"],
+  ["RJP-000073","iPhone 8 Plus 64GB",15000,""],
+  ["RJP-001101","iPhone 8 Plus 256GB",16000,"RJP-000073"],
+  ["RJP-000074","iPhone 8 64GB",12000,""],
+  ["RJP-001102","iPhone 8 256GB",13000,"RJP-000074"],
+  ["RJP-000085","iPhone SE2 64GB",13000,""],
+  ["RJP-001103","iPhone SE2 128GB",14000,"RJP-000085"],
+  ["RJP-001104","iPhone SE2 256GB",15000,"RJP-000085"],
+  ["RJP-000095","iPhone 12 64GB",20000,""],
+  ["RJP-001107","iPhone 12 128GB",25000,"RJP-000095"],
+  ["RJP-001108","iPhone 12 256GB",26000,"RJP-000095"]];
 const MO_SECTIONS = [['iphone', '144', 60], ['ipad', '149', 60]];   // [kind, cat2, minimum rows to trust the page]
 // 12 mini, 12 Pro, 13, 13 mini stay on the 1-chome rules (the owner wants their prices as they were)
 function moKept_(name) { return /^iphone\s*(12\s*mini|12\s*pro|13|13\s*mini)\s+\d+\s*(gb|tb)/i.test(String(name || '').normalize('NFKC')); }
@@ -413,6 +442,24 @@ function autoPrices() {
     const before = prev[rjp] || [oldNew, oldUsed];
     if (newP !== before[0] || (usedP !== '' && usedP !== before[1])) changes.push({ rjp: rjp, name: name, from: before[0], to: newP });
     master.getRange(i + 1, 5, 1, 2).setValues([[newP, usedP]]);   // the bots' listed price follows
+  }
+  // grouped master rows: price each capacity by its own name (iPhone 11 and older exactly mobileone, iPhone 12 plain + the raise), and the grouped master row follows its first capacity
+  if (mo) {
+    const have = {}; rows.forEach(function (r) { have[r[0]] = true; });
+    const mIdx = {}; for (let i = 1; i < mv.length; i++) mIdx[mv[i][0]] = i;
+    MO_SPLIT.forEach(function (s) {
+      const rjp = s[0], name = s[1]; if (have[rjp]) return;
+      const hit = moMatch_('iphone', name, '', mo); if (!hit) return;
+      const pl = moPlus_(hit.kind, name, rules), pv = prev[rjp], oldU = (pv && pv[1] > 0) ? pv[1] : s[2];
+      const newP = pl.setNew && hit.new > 0 ? hit.new + pl.newPlus : 0, usedBase = hit.used > 0 ? hit.used : '';
+      const usedP = usedBase === '' ? '' : icRaise_(usedBase, pl.usedPlus);
+      if (usedP !== '' && oldU > 0 && !ok(oldU, usedP)) { skipped.push(rjp + ' ' + name.slice(0, 30) + ' 中古 ' + oldU + '→' + usedP); return; }
+      if (usedP === '' && !(newP > 0)) return;
+      rows.push([rjp, name, newP, usedP, '', '{}', hit.title, 'モバイルワン', stamp, usedBase]);
+      if (usedP !== '' && usedP !== oldU) changes.push({ rjp: rjp, name: name, from: oldU, to: usedP });
+      const par = s[3] || rjp;   // the grouped master row (the first capacity's price)
+      if (!s[3] && mIdx[par]) master.getRange(mIdx[par] + 1, 5, 1, 2).setValues([[newP || '', usedP]]);
+    });
   }
   // overwrite in place, then clear only the rows left over below: the tab is never empty, so the site never reads a half-written list
   const sh = priceTab_(), oldLast = sh.getLastRow();
