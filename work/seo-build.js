@@ -109,7 +109,7 @@ Sitemap: ${SITE}/sitemap-shop.xml
 const idx = path.join(out, 'index.html');
 let html = fs.readFileSync(idx, 'utf8');
 const org = {
-  '@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '/#org', name: brand, legalName: T.legalName || undefined, alternateName: ['Kaitori Nihon', 'KAITORI', 'Kaitorinihon', 'kaitorinihon.jp', '買取日本', 'Royal Japan'],
+  '@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '/#org', areaServed: { '@type': 'Country', name: 'Japan' }, name: brand, legalName: T.legalName || undefined, alternateName: ['Kaitori Nihon', 'KAITORI', 'Kaitorinihon', 'kaitorinihon.jp', '買取日本', 'Royal Japan'],
   url: SITE + '/', logo: SITE + '/app-icon-512.png',
   sameAs: [T.instagramUrl, T.tiktokUrl, T.xUrl, T.youtubeUrl, T.lineUrl, T.facebookUrl].filter(Boolean)
 };
