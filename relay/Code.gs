@@ -92,6 +92,7 @@ function doPost(e) {
     logRow_(id, r, blobs.length, folder.getUrl());
     try { sendMail_(id, r, blobs, folder.getUrl(), receiptUrl); } catch (err) { console.error('mail', err); }
     try { sendTelegram_(id, r, blobs, receiptUrl); } catch (err) { console.error('telegram', err); }
+    try { autoReplyConsult_(id, r); } catch (err) { console.error('autoReply', err); }   // price / receipt mail to the customer → Reply.gs
     return json_({ ok: true, id: id });
   } catch (err) {
     console.error(err);

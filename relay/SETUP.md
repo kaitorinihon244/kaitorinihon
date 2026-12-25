@@ -215,6 +215,16 @@ Every product on the site has an RJP code (RJP-000001…). The JAN stays in the 
 - Keep photos only as long as needed (privacy policy says 3 years); turn on 2-step verification for the shop Google account and do not share the folder.
 - 27 Nov 2026: site with the ID-photo step uploaded to Cloudflare Pages; `ID_PHOTO_REQUIRED` set to `on` (photos are now mandatory for mail-in orders). To switch off, delete that property in Project Settings → Script properties.
 
+## Inquiry auto-reply and mail from Telegram (25 Dec 2026, Reply.gs)
+- New file in the Apps Script project: `Reply.gs` (paste it, save, then publish Code.gs + Bot.gs + Reply.gs together as a new version).
+- **Automatic:** when someone sends a 未掲載商品の相談 with an e-mail address in the contact field the relay mails them straight away.
+  - Price mail ("1点あたり ¥下限 〜 ¥上限") only when the model is found ONCE in the price list (商品マスタ + 買取価格 tab; same name and capacity, or an Apple model number such as MU8F2J/A) AND 状態 is 新品・未開封 (top = new price, low = 94 %) or 中古（傷が少ない） (top = used price, low = 65 %). Prices outside ¥1,000–¥500,000 are never quoted.
+  - Every other case (開封済み・未使用, 傷・使用感あり, ジャンク, model not found or unclear) → a polite "received, we will contact you within 1 business day" mail without a price, and Telegram tells you to send the price yourself.
+  - Phone / LINE contacts: nothing is sent.
+  - Limits: 2 automatic mails per address per 6 hours, 40 per hour, `AUTO_REPLY_DAILY` (default 40) per day. Turn it all off: Script property `AUTO_REPLY` = `off`.
+- **From Telegram** (registered chats only): `/mail RQ-261222-2155-589 本文` (or an e-mail address instead of the number) sends the text inside a professional mail (greeting by name, closing, shop details). `/quote RQ-… 6000` or `/quote RQ-… 4000-8000 補足` sends a price mail. Both answer with a copy of what was sent; 30 per hour at most.
+- Everything sent is listed in the tab 返信ログ (time, number, address, kind, subject, content). The 相談 tab gets a column 自動返信.
+
 ## Stock from Supabase (27 Nov 2026)
 - The 販売 mode stock badges ("在庫あり N点") now read the Supabase view `public.web_products_for_sale` (project vqfreyiveytlolsaaypy) with the publishable key, sent in the `apikey` header. If Supabase fails, the site falls back to the old `?stock=1` list of the relay. CSP `connect-src` allows the Supabase host (work/build-site.ps1).
 - Phones appear when in stock and "show on website" is on; sold phones drop out by themselves.

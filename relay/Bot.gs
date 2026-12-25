@@ -325,9 +325,11 @@ function commandLog_(text) {
 
 function handleCommand_(text, chat) {
   // phones capitalise the first word and the slash is easy to miss: "Paid S-..." works the same as "/paid S-..."
-  text = text.normalize('NFKC').replace(/^\/?(paid|ship|status|orders?|help)(?=\s|@|$)/i, function (x, w) { return '/' + w.toLowerCase(); });
+  const rawText = text;   // /mail and /quote keep the typed text as it is (no full-width → half-width change)
+  text = text.normalize('NFKC').replace(/^\/?(paid|ship|status|orders?|help|mail|quote)(?=\s|@|$)/i, function (x, w) { return '/' + w.toLowerCase(); });
   const cmd = (text.match(/^\/(\w+)/) || [])[1];
   const arg = text.replace(/^\/\w+(@\w+)?\s*/, '');
+  const rawArg = rawText.replace(/^\/?\w+(@\w+)?\s*/, '');
   if (cmd === 'register') {
     if (!limit_('reg:' + chat, 5, 3600)) return;   // too many wrong keys from this chat
     if (arg && arg === adminKey_()) {
@@ -346,6 +348,8 @@ function handleCommand_(text, chat) {
     case 'orders': return tgSend_(ordersText_(), chat);
     case 'order': return tgSend_(orderDetail_(arg), chat);
     case 'status': return tgSend_(setStatus_(arg), chat);
+    case 'mail': return tgSend_(mailCommand_(rawArg), chat);       // Reply.gs: professional mail to a customer
+    case 'quote': return tgSend_(quoteCommand_(rawArg), chat);     // Reply.gs: price mail to a customer
     case 'paid': return tgSend_(salePaidCommand_(arg), chat);
     case 'ship': return tgSend_(saleShip_(arg), chat);
     case 'in': return tgSend_(stockIn_(arg), chat);
@@ -365,6 +369,10 @@ function helpText_() {
     '/status 番号 状態 — 状態を変更',
     '　買取: ' + ORDER_STATUSES.join(' / '),
     '　販売（S-）: ' + SALE_STATUSES.join(' / '),
+    '【お客様へのメール】',
+    '/mail RQ番号またはメールアドレス 本文 — 本文を丁寧なメールにして送信',
+    '/quote RQ番号 金額 [補足] — 買取価格のメールを送信（金額は 6000 または 4000-8000）',
+    '　相談の自動返信は 返信ログ の表で確認できます（止める: Script property AUTO_REPLY = off）',
     '【オンライン販売の入金・発送】',
     '/paid 番号 [入金額] — 入金確認にして、お客様にメール',
     '/ship 番号 配送業者 追跡番号 — 発送済にして、追跡番号をメール',
