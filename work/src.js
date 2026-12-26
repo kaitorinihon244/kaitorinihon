@@ -26,6 +26,22 @@ function srcData(){ try{ const d=JSON.parse(localStorage.getItem(SRC_KEY)||sessi
 /* Google Analytics 4, same rule as loadGA() in uridoki.html: only for visitors who accepted all cookies.
    Skipped when the page has already loaded it (/upgrade18/ has its own loader). */
 const GA_ID='G-GJCHT41QT0';
-if(consentAll()&&!window.gtag){ window.dataLayer=window.dataLayer||[]; window.gtag=function(){ window.dataLayer.push(arguments); }; window.gtag('js',new Date()); window.gtag('config',GA_ID,{anonymize_ip:true});
+function loadGA(){ if(!consentAll()||window.gtag) return; window.dataLayer=window.dataLayer||[]; window.gtag=function(){ window.dataLayer.push(arguments); }; window.gtag('js',new Date()); window.gtag('config',GA_ID,{anonymize_ip:true});
   const s=document.createElement('script'); s.async=true; s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID; document.head.appendChild(s); }
+loadGA();
+
+/* Cookie banner on the worker's pages: same text, choices and storage key as #ckBar in uridoki.html (keep them in step).
+   Not on /upgrade18/, which is its own page. */
+const consent=()=>{ try{ return localStorage.getItem('kaitori-consent')||''; }catch(e){ return 'off'; } };   // storage blocked: the choice could not be kept, so do not ask
+function showBar(){
+  if(consent()||document.getElementById('ckBar')) return;
+  const css=document.createElement('style');
+  css.textContent='.ckb{position:fixed;left:50%;bottom:16px;z-index:20;transform:translateX(-50%);width:min(860px,calc(100% - 24px));display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 18px;border-radius:16px;background:#fff;color:#1E2A3B;border:1px solid #D5DEEA;box-shadow:0 18px 40px -16px rgba(15,23,42,.45)}.ckb p{flex:1;min-width:min(260px,100%);margin:0;font-size:13px;line-height:1.7}.ckb b{display:block;font-size:14px}.ckb a{color:#1D4ED8;text-decoration:underline;margin-left:4px}.ckb div{display:flex;gap:8px}.ckb button{font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid #16233A;background:#fff;color:#16233A;cursor:pointer}.ckb #ckAll{background:#16233A;color:#fff}.ckb button:focus-visible,.ckb a:focus-visible{outline:3px solid #60A5FA;outline-offset:2px}body:has(.ckb) .lfab{display:none}@media(max-width:600px){.ckb{bottom:8px;padding:12px 14px}.ckb p{font-size:12px;line-height:1.6;min-width:100%}.ckb div{width:100%}.ckb button{flex:1;padding:8px 10px}}@media print{.ckb{display:none}}';
+  const bar=document.createElement('div'); bar.className='ckb'; bar.id='ckBar'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Cookieの使用について');
+  bar.innerHTML='<p><b>Cookieの使用について</b>当サイトでは、お気に入り・表示設定・ログイン状態の保存のためにCookie等（ブラウザの保存機能）を使用します。「同意する」を選ぶと、アクセス解析（Googleアナリティクス）にも使用します。広告には使用しません。<a href="/cookie/">Cookieポリシー</a></p><div><button type="button" id="ckMin">必要なもののみ</button><button type="button" id="ckAll">同意する</button></div>';
+  const choose=v=>{ try{ localStorage.setItem('kaitori-consent',v); }catch(e){} bar.remove(); css.remove(); loadGA(); };
+  bar.querySelector('#ckMin').onclick=()=>choose('essential'); bar.querySelector('#ckAll').onclick=()=>choose('all');
+  document.head.appendChild(css); document.body.appendChild(bar);
+}
+if(!location.pathname.startsWith('/upgrade18')) setTimeout(showBar,2600);
 })();
