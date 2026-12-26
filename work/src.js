@@ -23,4 +23,9 @@ function srcData(){ try{ const d=JSON.parse(localStorage.getItem(SRC_KEY)||sessi
   if(!d.first||(d.first.s==='直接'&&cur)) d.first=cur||{s:'直接（ブックマーク・URL入力など）',m:'',c:'',lp:location.pathname.slice(0,80),t:Date.now()};
   if(cur) d.last=cur;
   try{ store().setItem(SRC_KEY,JSON.stringify(d)); }catch(e){} }
+/* Google Analytics 4, same rule as loadGA() in uridoki.html: only for visitors who accepted all cookies.
+   Skipped when the page has already loaded it (/upgrade18/ has its own loader). */
+const GA_ID='G-GJCHT41QT0';
+if(consentAll()&&!window.gtag){ window.dataLayer=window.dataLayer||[]; window.gtag=function(){ window.dataLayer.push(arguments); }; window.gtag('js',new Date()); window.gtag('config',GA_ID,{anonymize_ip:true});
+  const s=document.createElement('script'); s.async=true; s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID; document.head.appendChild(s); }
 })();
