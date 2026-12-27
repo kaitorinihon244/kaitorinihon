@@ -5,7 +5,8 @@
  * Japanese font. The form itself is never changed: it is used as the background of every page. Values that do not
  * fit are made smaller and wrapped; when there are more than 10 item rows, more pages are added (same background,
  * only the application number, date, name and the further item rows are filled in).
- * Left blank on purpose: 査定金額 / 合計 / 総合計 (final prices), 必要書類 boxes, the seal box (印) and 買取日本 社内用.
+ * Left blank on purpose: 必要書類 boxes, the seal box (印) and 買取日本 社内用. 査定金額 / 合計 / 総合計 stay blank on the
+ * application; the final-price form of a deal (Deals.gs) fills them from the agreed prices (item.price, data.total).
  *
  * This file is plain JavaScript with no Apps Script calls, so the same code is tested outside Apps Script.
  * appPdfBuild_(PDFLib, fontkit, templateBytes, fontBytes, data) → Promise<Uint8Array>
@@ -51,7 +52,8 @@ var APP_PDF_BOX = {
 var APP_PDF_JOB = { '会社員': [[102.2, 125.0, 149.2, 156.8]], '自営業': [[132.6, 155.4, 149.2, 156.8]], 'アルバイト': [[163.0, 200.9, 149.2, 156.8]],
   '学生': [[208.5, 223.7, 149.2, 156.8]], 'その他': [[231.3, 246.5, 149.2, 156.8], [102.2, 109.8, 160.4, 168.0]] };
 // item table columns: 備考（JAN）, 仕様・IMEI, 商品名, 状態, 容量, [査定金額], 数量, [合計]
-var APP_PDF_COL = { note: [30, 108.7], spec: [111.7, 210.7], name: [213.7, 313.5], cond: [316.5, 366.7], cap: [369.7, 415.5], qty: [477.7, 507] };
+var APP_PDF_COL = { note: [30, 108.7], spec: [111.7, 210.7], name: [213.7, 313.5], cond: [316.5, 366.7], cap: [369.7, 415.5], price: [419, 462.5], qty: [477.7, 507], line: [510, 554.5] };
+var APP_PDF_GRAND = [437, 554.5, 581, 593.5];   // 総合計 (before the printed 円)
 var APP_PDF_ROW0 = 429.7, APP_PDF_ROWH = 15;
 
 function appPdfClean_(s) {   // one line of plain text: no control characters, no characters the font cannot print well
@@ -120,7 +122,8 @@ function appPdfRows_(items) {
     const mk = appPdfClean_(it.maker), md = appPdfClean_(it.model);
     const name = (mk && md.toLowerCase().indexOf(mk.toLowerCase()) === 0 ? md : [mk, md].filter(String).join(' ')) || appPdfClean_(it.name);
     const note = [it.color, it.acc, it.note].map(appPdfClean_).filter(String).join(' / ');
-    const base = { note: note, name: name, cond: appPdfClean_(it.cond), cap: appPdfClean_(it.cap) };
+    const price = Math.max(0, Math.round(Number(it.price) || 0));
+    const base = { note: note, name: name, cond: appPdfClean_(it.cond), cap: appPdfClean_(it.cap), price: price };
     if (ids.length > 1) {
       ids.forEach(function (id) { rows.push(Object.assign({}, base, { spec: id, qty: 1 })); });
       if (qty > ids.length) rows.push(Object.assign({}, base, { spec: '', qty: qty - ids.length }));
@@ -205,7 +208,7 @@ function appFontTrim_(bytes, text) {
 }
 /* every character the PDF may print: the customer's answers (as typed and after NFKC normalisation) and fixed text */
 function appPdfChars_(d) {
-  const s = JSON.stringify(d || {}) + '0123456789（）/ -・T';
+  const s = JSON.stringify(d || {}) + '0123456789,（）/ -・T';
   const set = {}; for (const ch of s + s.normalize('NFKC')) set[ch] = 1;
   return Object.keys(set).join('');
 }
@@ -251,13 +254,15 @@ async function appPdfBuild_(PDFLib, fontkit, templateBytes, fontBytes, d) {
         if (d.bank.type === '普通') appPdfTick_(page, PDFLib, B.futsu); else if (d.bank.type === '当座') appPdfTick_(page, PDFLib, B.toza);
         put('acct', d.bank.no, { oneLine: true, max: 10 }); put('holder', d.bank.holder);
       }
-      if (d.way === 'mail') appPdfTick_(page, PDFLib, B.transfer);
+      if (d.way === 'mail' || d.pay === 'bank') appPdfTick_(page, PDFLib, B.transfer);
     }
+    if (d.total > 0 && p === pages - 1) appPdfFit_(page, font, Math.round(d.total).toLocaleString('ja-JP'), APP_PDF_GRAND, { color: ink, align: 'right', oneLine: true, max: 10 });
     rows.slice(p * APP_PDF_ROWS, (p + 1) * APP_PDF_ROWS).forEach(function (r, i) {
       const top = APP_PDF_ROW0 + i * APP_PDF_ROWH + 0.8, bot = top + APP_PDF_ROWH - 1.6, C = APP_PDF_COL;
       const cell = function (k, v, o) { appPdfFit_(page, font, v, [C[k][0], C[k][1], top, bot], Object.assign({ color: ink, max: 7, min: 3.5 }, o || {})); };
       cell('note', r.note); cell('spec', r.spec, { oneLine: true }); cell('name', r.name); cell('cond', r.cond, { align: 'center' }); cell('cap', r.cap, { align: 'center' });
       cell('qty', String(r.qty), { align: 'center', oneLine: true, max: 8 });
+      if (r.price > 0) { cell('price', r.price.toLocaleString('ja-JP'), { align: 'right', oneLine: true, max: 8 }); cell('line', (r.price * r.qty).toLocaleString('ja-JP'), { align: 'right', oneLine: true, max: 8 }); }
     });
   }
   doc.setTitle('買取申込書 ' + d.id); doc.setAuthor('買取日本'); doc.setCreator('買取日本 受付リレー'); doc.setProducer('買取日本');

@@ -155,7 +155,7 @@ function handleMember_(b) {
     const mine = pointsTab_().getDataRange().getValues().slice(1).filter(function (r) { return normEmail_(r[1]) === email && (r[3] === '紹介' || r[3] === '紹介（継続）') && r[5] !== '取消'; });
     points.friends = mine.filter(function (r) { return r[3] === '紹介'; }).length;
     points.earned = mine.filter(function (r) { return r[5] === '確定'; }).reduce(function (a, r) { return a + (Number(r[2]) || 0); }, 0);
-    return { ok: true, member: memberOut_(m.v), orders: orders, requests: requests, points: points, promo: promoState_(email) };
+    return { ok: true, member: memberOut_(m.v), orders: orders, requests: requests, points: points, promo: promoState_(email), deals: dealsOf_(email) };
   }
 
   if (b.kind === 'profile') {

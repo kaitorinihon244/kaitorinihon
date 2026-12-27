@@ -357,7 +357,7 @@ function handleCommand_(text, chat) {
     case 'pdf': return tgSend_(appRetryCommand_(arg), chat);       // AppForm.gs: make the 買取申込書 PDF again
     case 'mail': return tgSend_(mailCommand_(rawArg), chat);       // Reply.gs: professional mail to a customer
     case 'quote': return tgSend_(quoteCommand_(rawArg), chat);     // Reply.gs: price mail to a customer
-    case 'paid': return tgSend_(salePaidCommand_(arg), chat);
+    case 'paid': return tgSend_(/^\s*DL-/i.test(arg) ? dealPaidCommand_(arg) : salePaidCommand_(arg), chat);   // DL-… = buyback deal (Deals.gs)
     case 'ship': return tgSend_(saleShip_(arg), chat);
     case 'in': return tgSend_(stockIn_(arg), chat);
     case 'sold': return tgSend_(stockSold_(arg), chat);
@@ -383,6 +383,7 @@ function helpText_() {
     '　相談の自動返信は 返信ログ の表で確認できます（止める: Script property AUTO_REPLY = off）',
     '【オンライン販売の入金・発送】',
     '/paid 番号 [入金額] — 入金確認にして、お客様にメール',
+    '/paid DL-番号 — 買取代金を振り込んだら（ポイント確定）',
     '/ship 番号 配送業者 追跡番号 — 発送済にして、追跡番号をメール',
     '　例: /ship S-261105-1234 ヤマト 123456789012',
     '【在庫】',
