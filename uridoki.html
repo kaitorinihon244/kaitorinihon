@@ -860,6 +860,9 @@ button.cimg{cursor:pointer;width:auto}
 .bank-h{margin-top:.5rem;padding-top:.875rem;border-top:1px solid var(--line)}
 .bank-h b{display:block;font-size:.9375rem;font-weight:900}
 .bank-h span{display:block;margin-top:.125rem;font-size:.75rem;color:var(--muted)}
+.ac-card{display:flex;flex-direction:column;align-items:center;gap:.375rem;background:#fff;color:#000;border:1px solid var(--line);border-radius:.875rem;padding:.875rem .75rem .625rem;margin:.25rem 0 .5rem}
+.ac-card .ac-bc{width:100%;max-width:340px;height:72px;display:block}
+.ac-card b{font-size:1rem;letter-spacing:.18em;color:#000}
 .bank-note{margin-top:.375rem;font-size:.6875rem;line-height:1.5;color:var(--muted)}
 /* ID photos (mail-in applications): two slots, each a preview and a pick button */
 .id-guide{margin:.25rem 0 .625rem;padding:.625rem .75rem;border-radius:var(--r-sm);background:var(--brand-tint);font-size:.75rem;line-height:1.6;color:var(--foreground)}
@@ -2841,6 +2844,11 @@ const ptBal=()=>member&&pts?pts.balance:0;
 const ptOn=id=>$('#'+id).checked?ptBal():0;
 function ptDraw(){ const b=ptBal(); [['fPts','買取金額に上乗せします。'],['byPts','ご購入金額から値引きします。']].forEach(([id,eff])=>{ $('#'+id+'Wrap').hidden=!b; if(!b) $('#'+id).checked=false; $('#'+id+'T').innerHTML=`<span>ポイントを使う（${b.toLocaleString()}pt）</span><small style="display:block;opacity:.7">${eff}</small>`; }); }
 const PT_ST={'保留':'確定待ち','確定':'確定','取消':'取消'};
+/* the member card: the KN code as a Code 128 barcode (set B), read by the shops' stock app (camera) or a USB scanner */
+const C128='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
+function code128(t){ const c=[104]; let sum=104; [...t].forEach((ch,i)=>{ const v=ch.charCodeAt(0)-32; if(v<0||v>94) return; c.push(v); sum+=v*(c.length-1); }); c.push(sum%103,106);
+  let x=12, r=''; c.forEach(k=>{ [...C128[k]].forEach((w,i)=>{ if(i%2===0) r+=`<rect x="${x}" width="${w}" height="56"/>`; x+=+w; }); });
+  return `<svg class="ac-bc" viewBox="0 0 ${x+12} 56" preserveAspectRatio="none" role="img" aria-label="${esc(t)}"><rect width="${x+12}" height="56" fill="#fff"/><g fill="#000">${r}</g></svg>`; }
 function ptSection(){ if(!pts) return '';
   const hist=(pts.history||[]).length?`<ul class="ac-list">${pts.history.map(h=>`<li><b class="num">${h.points>0?'+':'−'}${Math.abs(h.points).toLocaleString()}pt</b><span>${esc(h.kind)}</span><span class="ac-st">${esc(PT_ST[h.status]||h.status)}</span><small>${esc(acDate(h.date))}　${esc(h.order)}</small></li>`).join('')}</ul>`:'';
   const rep=pts.repeat||0, st=pts.friends?`<p class="rq-note">ご紹介済み ${pts.friends.toLocaleString()}人　これまでの紹介ポイント ${(pts.earned||0).toLocaleString()}pt</p>`:'';
@@ -2849,8 +2857,13 @@ function ptSection(){ if(!pts) return '';
     <input type="hidden" id="acRef" value="https://kaitorinihon.jp/?ref=${esc(pts.code)}">${st}
     <p class="rq-note">このコードはずっと変わりません。お友だちが初めてご利用になるとき、コードを入力するか、リンクから申し込むと、完了後にあなたとお友だちに${pts.each.toLocaleString()}ptずつ差し上げます。</p>
     ${rep?`<p class="rq-note">その後もお友だちが買取・購入のお取引を完了するたびに、あなたに${rep.toLocaleString()}ptが加算されます。</p>`:''}${pts.min?`<p class="rq-note">対象はお取引金額が${pts.min.toLocaleString()}円以上の場合です。</p>`:''}`:'';
+  const item=pts.item||0;
+  const perItem=item?`<p class="rq-note">お売りいただいた商品ごとに${item.toLocaleString()}ptを差し上げます（ウェブからのお申し込みも同じです）。</p>`:'';
+  const signNote=pts.pending&&pts.signup?`<p class="rq-note">会員登録の${pts.signup.toLocaleString()}ptは、初めてのお取引の完了後に使えます。</p>`:'';
+  const card=pts.code?`<h3 class="ac-h">会員証</h3><div class="ac-card">${code128(pts.code)}<b class="num">${esc(pts.code)}</b></div>
+    <p class="rq-note">店頭で商品をお売りいただくときは、このバーコードをスタッフにお見せください。</p>${perItem}`:'';
   return `<h3 class="ac-h">ポイント</h3><p class="rq-sub"><b class="num" style="font-size:1.75rem;color:var(--brand)">${pts.balance.toLocaleString()}pt</b>　<span>1pt＝1円</span></p>
-    ${pts.pending?`<p class="rq-note">確定待ち ${pts.pending.toLocaleString()}pt（お取引の完了後に使えるようになります）</p>`:''}${share}
+    ${pts.pending?`<p class="rq-note">確定待ち ${pts.pending.toLocaleString()}pt（お取引の完了後に使えるようになります）</p>`:''}${signNote}${card}${share}
     <p class="rq-note">ポイントは次のご購入の値引き、または買取金額への上乗せに使えます。現金との交換はできません。ご自身のお申し込みは対象外です。</p>${hist}`; }
 /* orders and sales: the order number is made here, so the relay can skip a resend it already saved.
    If the browser cannot read the relay's reply (flaky network, or the viewer blocks reading it),
@@ -2877,7 +2890,7 @@ const AC_ERR={email:'メールアドレスの形式で入力してください�
 const acDate=v=>{ const t=String(v||''); if(!/GMT/.test(t)) return t; const d=new Date(t.replace(/\s*\(.*$/,'')); return isNaN(d)?t:new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(d); };
 function acDraw(){ const s=acState, msg=s.msg?`<p class="ac-msg${s.ok?' ok':''}" role="status">${esc(s.msg)}</p>`:'';
   let h='';
-  if(!member&&s.view==='email') h=`<span class="pv-k">MEMBER</span><h2 id="acHead">会員登録・ログイン</h2><p class="ac-promo"><b>ポイントと紹介コード</b>会員登録すると、あなた専用の紹介コードがもらえます。お友だちが買取・購入するたびにポイントが貯まり、買取金額への上乗せやご購入の値引きに使えます。</p><p class="rq-sub">メールアドレスに届く確認コードでログインします。パスワードは不要です。初めての方はそのまま会員登録されます。</p>
+  if(!member&&s.view==='email') h=`<span class="pv-k">MEMBER</span><h2 id="acHead">会員登録・ログイン</h2><p class="ac-promo"><b>ポイントと紹介コード</b>会員登録で500pt（初めてのお取引の完了後に使えます）。お売りいただくと1点につき500pt。会員証のバーコードは店頭でも使えます。会員登録すると、あなた専用の紹介コードがもらえます。お友だちが買取・購入するたびにポイントが貯まり、買取金額への上乗せやご購入の値引きに使えます。</p><p class="rq-sub">メールアドレスに届く確認コードでログインします。パスワードは不要です。初めての方はそのまま会員登録されます。</p>
     <label class="fld"><span>メールアドレス</span><input class="ctl" id="acEmail" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(s.email)}"></label>${msg}
     <div class="nd-actions"><button class="pill brand arrow" id="acSend" data-arrow="right" ${s.busy?'disabled':''}><span>${s.busy?'送信中…':'確認コードを送る'}<i class="ab"></i></span></button></div>
     <p class="rq-note">会員になると、買取申込でお名前・ご住所の入力が自動になり、申込状況をいつでも確認できます。ログイン状態は<button type="button" class="pv-link" data-cookie-policy>Cookie</button>への同意がある場合のみ次回まで保存されます。</p>`;

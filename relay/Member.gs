@@ -52,6 +52,7 @@ function addMember_(email, info, last, hash, exp) {
     const n = Number(prop_('MEMBER_SEQ', '0')) + 1; props_().setProperty('MEMBER_SEQ', String(n));
     membersTab_().appendRow(safeRow_(['M' + ('0000' + n).slice(-5), now_(), email].concat(info, [last, hash, exp])));
     SpreadsheetApp.flush();
+    signupBonus_(email);
     return { m: findMember_(same), fresh: true };
   } finally { if (got) lock.releaseLock(); }
 }
@@ -150,7 +151,7 @@ function handleMember_(b) {
       .filter(function (r) { return String(r[9]).toLowerCase().indexOf(email) >= 0; })
       .slice(-20).reverse()
       .map(function (r) { return { id: r[0], date: String(r[1]), name: r[2], status: r[12] }; });
-    const points = pointsOf_(email); points.code = refCode_(m.v[0]); points.each = referralPoints_(); points.repeat = repeatPoints_(); points.min = pointMin_();
+    const points = pointsOf_(email); points.code = refCode_(m.v[0]); points.each = referralPoints_(); points.repeat = repeatPoints_(); points.min = pointMin_(); points.signup = signupPoints_(); points.item = itemPoints_();
     const mine = pointsTab_().getDataRange().getValues().slice(1).filter(function (r) { return normEmail_(r[1]) === email && (r[3] === '紹介' || r[3] === '紹介（継続）') && r[5] !== '取消'; });
     points.friends = mine.filter(function (r) { return r[3] === '紹介'; }).length;
     points.earned = mine.filter(function (r) { return r[5] === '確定'; }).reduce(function (a, r) { return a + (Number(r[2]) || 0); }, 0);
@@ -264,6 +265,12 @@ function pointsForOrder_(id, b, email, tel, max) {
       if (why) out.notes.push('紹介: ' + ref.v[0] + ' さんのコードですが、初回特典は対象外（' + why + '）');
       else { first = true; add(ref.v[2], pt, '紹介'); add(friend, pt, '紹介特典'); out.notes.push('紹介: ' + ref.v[0] + ' さんの紹介（' + (min ? yen_(min) + '以上の' : '') + '取引が完了すると双方に ' + pt + 'pt）'); }
     }
+    // selling to us online: POINT_ITEM per item (pending; confirmed with the order like every other bonus)
+    const per = itemPoints_();
+    if (per && b.kind === 'order' && validEmail_(friend)) {
+      const n = itemCount_(b);
+      add(friend, per * n, '買取ポイント'); out.notes.push('買取ポイント: ' + n + '点 × ' + per + 'pt（取引が完了すると確定）');
+    }
     // every later order of a friend who was introduced earlier: the introducer earns again (POINT_REPEAT) once that order is completed
     const rp = repeatPoints_();
     if (!first && rp && validEmail_(friend)) {
@@ -296,5 +303,86 @@ function pointsSettle_(id, kind, status) {
       const to = small && v[i][3] !== '利用' ? '取消' : next;
       if (v[i][5] !== to) sh.getRange(i + 1, 6, 1, 2).setValues([[to, now_()]]);
     }
+    if (next === '確定' && kind === 'order' && !small) { const f = findById_(id); if (f) signupConfirm_(f.values[5]); }   // the first sale unlocks the sign-up bonus
   } catch (err) { console.error('points settle', err); }
 }
+
+/* ---------- member card points (27 Dec 2026) ----------
+   - Every new member gets POINT_SIGNUP (default 500) as 登録特典, pending: it becomes usable with their first completed sale to us
+     (online buyback marked 支払済・完了, or a sale scanned in a shop). grantSignupBonusAll() gives it once to members from before.
+   - Selling to us earns POINT_ITEM (default 500) per item: online as 買取ポイント (pending until the order is completed, cancelled
+     with it), in a shop as 店頭買取 (confirmed at once). POINT_MIN (default ¥5,000) applies to both, like the referral bonus.
+   - Shops: the member shows the barcode on マイページ (their KN code). The stock app scans it and calls kind 'shopPoints' from its
+     server with SHOP_POINTS_KEY (made by createShopPointsKey(), kept only in Script properties and in the stock app's server settings). */
+function signupPoints_() { const v = Number(prop_('POINT_SIGNUP', '500')); return v > 0 ? Math.floor(v) : 0; }
+function itemPoints_() { const v = Number(prop_('POINT_ITEM', '500')); return v > 0 ? Math.floor(v) : 0; }
+function itemCount_(b) {
+  const n = (Array.isArray(b.items) ? b.items : []).reduce(function (t, it) { return t + Math.max(0, Math.min(99, Math.floor(Number(it && it.qty) || 0))); }, 0);
+  return Math.max(1, Math.min(99, n));   // typed items (empty cart) count as 1
+}
+function signupBonus_(email) {
+  try {
+    const pt = signupPoints_(), e = normEmail_(email), key = mailKey_(e);
+    if (!pt || !validEmail_(e)) return false;
+    const has = pointsTab_().getDataRange().getValues().slice(1).some(function (r) { return r[3] === '登録特典' && r[5] !== '取消' && mailKey_(r[1]) === key; });
+    if (has) return false;
+    pointsTab_().appendRow(safeRow_([now_(), e, pt, '登録特典', 'SIGNUP', '保留', now_()]));
+    return true;
+  } catch (err) { console.error('signup bonus', err && err.message); return false; }
+}
+function signupConfirm_(email) {
+  try {
+    const key = mailKey_(email); if (!key) return;
+    const sh = pointsTab_(), v = sh.getDataRange().getValues();
+    for (let i = 1; i < v.length; i++) if (v[i][3] === '登録特典' && v[i][5] === '保留' && mailKey_(v[i][1]) === key) sh.getRange(i + 1, 6, 1, 2).setValues([['確定', now_()]]);
+  } catch (err) { console.error('signup confirm', err && err.message); }
+}
+/** Run once from the editor: gives the sign-up bonus (pending until their first sale) to every member who does not have it yet. */
+function grantSignupBonusAll() {
+  const v = membersTab_().getDataRange().getValues(); let n = 0;
+  for (let i = 1; i < v.length; i++) if (v[i][0] && signupBonus_(v[i][2])) n++;
+  console.log('sign-up bonus given to ' + n + ' members (pending until their first sale)');
+  return n;
+}
+/** Run once from the editor: makes the key the stock app uses to give shop points. Copy it into the stock app's server
+ *  setting RELAY_SHOP_POINTS_KEY. Running it again makes a new key (the old one stops working). */
+function createShopPointsKey() {
+  const k = 'shp-' + Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+  props_().setProperty('SHOP_POINTS_KEY', k);
+  console.log('SHOP_POINTS_KEY (put it in the stock app as RELAY_SHOP_POINTS_KEY): ' + k);
+}
+// kind 'shopPoints' from the stock app's server: { key, action: 'lookup' | 'give', code: 'KN…', items, total, ref, shop, staff }
+function shopPoints_(b) {
+  const key = prop_('SHOP_POINTS_KEY');
+  if (!key || typeof b.key !== 'string' || b.key !== key) { limit_('shopkey:bad', 30, 3600); return { ok: false, error: 'key' }; }
+  if (!limit_('shopkey:ok', 600, 3600)) return { ok: false, error: 'busy' };
+  const s = function (v, n) { return String(v == null ? '' : v).normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n); };
+  const code = s(b.code, 20).toUpperCase().replace(/\s/g, '');
+  const m = memberByRef_(code); if (!m) return { ok: false, error: 'member' };
+  const email = normEmail_(m.v[2]), who = { member: m.v[0], name: String(m.v[3] || ''), code: refCode_(m.v[0]) };
+  const out = function (extra) { const p = pointsOf_(email); return Object.assign({ ok: true }, who, { balance: p.balance, pending: p.pending }, extra || {}); };
+  if (b.action === 'lookup') return out();
+  if (b.action !== 'give') return { ok: false, error: 'action' };
+  const items = Math.floor(Number(b.items)), total = Math.floor(Number(b.total)), ref = s(b.ref, 60);
+  if (!(items >= 1 && items <= 50)) return { ok: false, error: 'items' };
+  if (!(total >= 0 && total <= 10000000)) return { ok: false, error: 'total' };
+  if (!/^[A-Za-z0-9_-]{4,60}$/.test(ref)) return { ok: false, error: 'ref' };
+  const id = 'SHOP-' + ref, min = pointMin_(), per = itemPoints_();
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return { ok: false, error: 'busy' };
+  let added = 0, firstSale = false;
+  try {
+    const rows = pointsTab_().getDataRange().getValues().slice(1);
+    const done = rows.filter(function (r) { return r[4] === id && r[3] === '店頭買取'; })[0];
+    if (done) return out({ duplicate: true, added: Number(done[2]) || 0 });   // the same sale sent twice: points only once
+    if (min && total < min) return out({ added: 0, below: min });
+    if (per) {
+      added = per * items;
+      pointsTab_().appendRow(safeRow_([now_(), email, added, '店頭買取', id, '確定', now_()]));
+      firstSale = rows.some(function (r) { return r[3] === '登録特典' && r[5] === '保留' && mailKey_(r[1]) === mailKey_(email); });
+      signupConfirm_(email);
+    }
+  } finally { lock.releaseLock(); }
+  try { tgSend_('🏪 店頭買取ポイント ' + who.member + ' +' + added + 'pt（' + items + '点' + (b.shop ? ' / ' + s(b.shop, 40) : '') + (b.staff ? ' / ' + s(b.staff, 40) : '') + '）' + (firstSale ? '\n🎁 登録特典 ' + signupPoints_() + 'pt も使えるようになりました' : '')); } catch (err) { console.error('shop points tg', err && err.message); }
+  return out({ added: added, signupUnlocked: firstSale });
+}
+

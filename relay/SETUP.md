@@ -289,3 +289,10 @@ Commands: `/rules`, `/cut android|ipad|watch|duo|pro <yen>`, `/up iphone|mac <ye
 - 配信: タブ「配信」に1行追加 → 件名・本文（`{{name}}` はお名前に置き換わります）・対象（全員／買取経験者／購入経験者／会員）を入れ、状態を「テスト送信」にすると NOTIFY_EMAIL に1通届きます。よければ状態を「送信」にします。予約日時（例 2026/12/25 10:00）を入れると、その時刻まで待ちます。「停止」で止められます。
 - すべてのメールに停止リンクと会社名・住所が付きます。住所と電話は Script property `PROMO_ADDRESS` / `PROMO_TEL` で変更できます。1日の送信上限（Gmail）を超えないよう、注文メール用に30通を残して少しずつ送ります。
 - マイページの「お取引履歴」には、買取・購入ごとの状態と、ポイントの付与（確定／確定待ち）・利用が出ます。ポイントはスタッフが状態を変更（Telegramのボタン等）して初めて確定します。
+
+## Member card points (27 Dec 2026, Member.gs + Code.gs)
+- New members get 500 points (登録特典) that become usable with their first completed sale to us. Selling to us earns 500 points per item (online and in shops). Amounts: Script properties `POINT_SIGNUP`, `POINT_ITEM` (0 = off); `POINT_MIN` (¥5,000) applies.
+- Publish: replace `Code.gs` and `Member.gs`, save, then Deploy → Manage deployments → pencil → Version: New version → Deploy.
+- Run once from the editor: `grantSignupBonusAll` (gives older members their 500, pending) and `createShopPointsKey` (prints the shop key).
+- In Netlify (stock app site) → Site configuration → Environment variables, add `RELAY_SHOP_POINTS_KEY` = that key, then redeploy the stock app. Never paste the key in chat, email or GitHub.
+

@@ -69,6 +69,7 @@ function doPost(e) {
     if (body.kind === 'order') return json_(handleOrder_(body));   // site 買取申込 → Bot.gs
     if (body.kind === 'sale') return json_(handleSale_(body));     // site 購入カート → Bot.gs
     if (body.kind === 'master') return json_(handleMaster_(body));   // product master sync → Bot.gs
+    if (body.kind === 'shopPoints') return json_(shopPoints_(body));   // stock app: member card scanned in a shop → Member.gs
     if (/^(auth_start|auth_verify|me|profile|logout)$/.test(body.kind || '')) return json_(handleMember_(body));   // 会員 → Member.gs
     if (/^promo_(set|confirm|unsub)$/.test(body.kind || '')) return json_(handlePromo_(body));   // メール配信の同意・停止 → Promo.gs
     const r = clean_(body);
