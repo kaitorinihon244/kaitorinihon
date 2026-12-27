@@ -196,7 +196,7 @@ Every product on the site has an RJP code (RJP-000001…). The JAN stays in the 
   platform size are in `logos/` (see logos/README.txt); icons and the share image the site serves are in `brand/` and the build copies them.
 - Category price pages take their prices and date from the relay's price feed when built (site.json if the feed is down).
 
-## Application form attached to the mail-in confirmation (26 Nov 2026)
+## Application form attached to the mail-in confirmation (26 Nov 2026; replaced on 27 Dec 2026, see below)
 
 - Every 郵送買取 confirmation email now carries `買取日本_買取申込書.pdf` and asks the customer to print it, fill in the bank
   account and the device details (spec, IMEI, condition) as far as they know them, and put it in the parcel.
@@ -289,6 +289,54 @@ Commands: `/rules`, `/cut android|ipad|watch|duo|pro <yen>`, `/up iphone|mac <ye
 - 配信: タブ「配信」に1行追加 → 件名・本文（`{{name}}` はお名前に置き換わります）・対象（全員／買取経験者／購入経験者／会員）を入れ、状態を「テスト送信」にすると NOTIFY_EMAIL に1通届きます。よければ状態を「送信」にします。予約日時（例 2026/12/25 10:00）を入れると、その時刻まで待ちます。「停止」で止められます。
 - すべてのメールに停止リンクと会社名・住所が付きます。住所と電話は Script property `PROMO_ADDRESS` / `PROMO_TEL` で変更できます。1日の送信上限（Gmail）を超えないよう、注文メール用に30通を残して少しずつ送ります。
 - マイページの「お取引履歴」には、買取・購入ごとの状態と、ポイントの付与（確定／確定待ち）・利用が出ます。ポイントはスタッフが状態を変更（Telegramのボタン等）して初めて確定します。
+
+## Filled 買取申込書 PDF for every buyback application (27 Dec 2026, AppPdf.gs + AppForm.gs)
+
+What it does: when a customer sends the buyback form (店頭 or 郵送), the relay saves the order exactly as before and then fills in
+our 買取申込書 (the blank `買取日本_買取申込書.pdf` in Drive is the background, never changed) with the customer's answers.
+This is the application form, not a receipt. The finished PDF goes to a private Drive folder:
+
+    買取書/To Print/YYYY-MM/YYYY-MM-DD_KT-xxxxxx-xxxx.pdf      (no customer name in the file name)
+
+and a row in the private Sheet `買取書/買取書 管理（非公開）`: application number, date, method, status, PDF link, times.
+Status: `PDF pending` → `Not printed` (→ `Printed` later, see the printer section) or `PDF failed`.
+Telegram gets only `📄 New 買取書 ready` and the number. Bank details, addresses and the PDF never go to Telegram, email or logs.
+Left blank on purpose: 査定金額, 合計, 総合計, 必要書類 boxes, the seal box (印) and 買取日本 社内用.
+If making the PDF fails 3 times, the application is still kept (注文 tab), the row says `PDF failed`, Telegram and NOTIFY_EMAIL get
+`⚠️ 買取書 PDF failed: <number>`, and `/pdf <number>` in Telegram tries again.
+Mail-in customers no longer get the blank form by email: the mail says the shop prepares it and asks for a note with the number.
+
+### Publish it (owner, once)
+1. Open the Apps Script project 買取日本 受付リレー.
+2. Add two new script files with **＋ → Script**: name them `AppPdf` and `AppForm`, and paste the contents of `relay/AppPdf.gs`
+   and `relay/AppForm.gs` from GitHub (the whole file each time).
+3. Replace the contents of `Untitled.gs` (= Bot.gs) with `relay/Bot.gs`, and `Member.gs` with `relay/Member.gs`. Save (Ctrl+S).
+4. In the function list at the top, choose `setupApplicationForms` and press **Run**. Google asks for permission to
+   connect to external services (it downloads the PDF library and the font once): allow it.
+   The log shows three links: the private folder, the private Sheet, and a TEST form made with made-up data
+   (`買取書/_test/TEST_買取書.pdf`). Open the test form and check that it looks right.
+5. **Deploy → Manage deployments → pencil → Version: New version → Deploy**. The web-app URL stays the same.
+6. Share the folder `買取書` (this also covers the Sheet inside it) only with approved staff Google accounts:
+   right-click → Share → add each address as Viewer (or Editor if they will move files). Keep "General access" on
+   **Restricted**. Never choose "Anyone with the link". The script switches link sharing off again if it is ever turned on.
+
+The library (pdf-lib 1.17.1, fontkit 1.1.1) and the font (BIZ UD Gothic, SIL Open Font License) are downloaded once into
+`買取書/_system` and used only if their SHA-256 fingerprints match the ones in AppForm.gs.
+
+### Printing later (not built yet; AUTO_PRINT = false)
+Nothing prints today. The Script property `AUTO_PRINT` is set to `false` by the setup and nothing in the relay sends
+anything to a printer. When an office printer is wanted, the plan is an office computer that does only this:
+1. Install **Google Drive for desktop** on the office PC, signed in with a staff account that the owner shared `買取書` with
+   (Editor, because it moves files). `買取書/To Print` and `買取書/Printed` then appear as normal folders.
+2. A small watcher program (to be written then, e.g. PowerShell + SumatraPDF) checks `To Print/YYYY-MM` every minute and,
+   only when its own setting `AUTO_PRINT = true`:
+   - prints each new PDF **once** on A4, portrait, at **100 % / actual size** (no "fit to page"),
+   - then moves the file to `Printed/YYYY-MM` (same name). A file is printed only if it is still in To Print, so it is
+     never printed twice; a failed print leaves it in To Print.
+3. Within an hour (the hourly run, or sooner after the next application) the relay sees the moved file and sets the Sheet row
+   to `Printed` with the time. Nothing else is needed on the relay side.
+Until then, staff open the folder or the Sheet link and print by hand (A4, 100 %).
+
 
 ## Member card points (27 Dec 2026, Member.gs + Code.gs)
 - New members get 500 points (登録特典) that become usable with their first completed sale to us. Selling to us earns 500 points per item (online and in shops). Amounts: Script properties `POINT_SIGNUP`, `POINT_ITEM` (0 = off); `POINT_MIN` (¥5,000) applies.

@@ -111,6 +111,9 @@ function handleOrder_(b) {
   const count = items.reduce(function (a, it) { return a + it.qty; }, 0);
   const id = clientId_(b.cid, 'KT') || 'KT-' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyMMdd') + '-' + Math.floor(1000 + Math.random() * 9000);
   if (findById_(id)) return { ok: true, id: id };   // the site resent an order it already sent
+  // the same application sent again with a new number (two tabs, back button): the first number is returned, nothing is saved twice
+  const fp = 'fp:' + idKey_([o.way, o.email, o.tel, items.map(function (it) { return it.name + '|' + it.label + '|' + it.qty; }).join(';'), s(b.freeText, 400)].join('#'));
+  const fpId = CacheService.getScriptCache().get(fp); if (fpId) return { ok: true, id: fpId };
   if (!limit_('o:' + idKey_(o.email || o.tel), 5, 3600)) return { ok: false, error: 'busy' };
   let itemText = items.map(function (it) { return (it.rjp ? '[' + it.rjp + '] ' : '') + it.name + (it.label ? '（' + it.label + '）' : '') + ' ×' + it.qty + (it.unit ? ' ' + yen_(it.unit) : ''); }).join('\n');
   o.idUrl = '';
@@ -119,6 +122,7 @@ function handleOrder_(b) {
   if (pts.use) { total += pts.use; itemText += '\nポイント特典 +' + yen_(pts.use); }
   const zipAddr = o.way === '郵送買取' ? (/^〒\s*(\d{3}-?\d{4})\s*(.*)$/.exec(o.addr) || ['', '', o.addr]) : ['', '', ''];
   accountForOrder_(o, who, zipAddr[1], zipAddr[2]);
+  const visits = appVisits_(o.email, o.tel, id);   // for the 買取書: first time or 2nd time and later (AppForm.gs)
   o.src = srcIn_(b);
   const oTab = ordersTab_(); srcHeader_(oTab, SRC_COL['注文']);
   oTab.appendRow(safeRow_(withSrc_([id, now_(), o.way, o.name, o.kana, o.email, o.tel, o.when, o.addr, itemText, count, total, o.note, '受付', now_()].concat(o.bank ? [o.bank.name, o.bank.branch, o.bank.type, "'" + o.bank.no, o.bank.holder] : ['', '', '', '', ''], o.idDoc ? [o.idDoc.type, o.idDoc.files.length + '枚', o.idUrl] : []), SRC_COL['注文'], o.src)));
@@ -138,6 +142,8 @@ function handleOrder_(b) {
     notes: ['※金額は上限です。検品後に確定します。'].concat(o.note ? ['備考: ' + o.note] : []) });
   const mailNote = o.way === '郵送買取' ? '\n\nお客様への受付メール: ' + (orderMail_(o, id, itemText, total, count, who) ? '送信済み' : '⚠️ 未送信（お客様へ連絡してください）') : '';
   try { tgSend_('🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n下のボタンで状態を変えられます（確認・' + (o.way === '郵送買取' ? '商品到着' : 'ご来店') + '・完了）。または /status ' + id + ' 確認済', undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('order tg', err); }
+  CacheService.getScriptCache().put(fp, id, 900);
+  appQueue_(id, appFromOrder_(b, o, id, who, visits));   // filled 買取申込書 PDF, made in the background (AppForm.gs)
   sourceStats_();
   promoFromForm_(b, o);
   return { ok: true, id: id, code: who.code || '' };
@@ -149,11 +155,12 @@ function handleOrder_(b) {
 function bankIn_(x) {
   x = x || {};
   const t = function (v, n) { return String(v == null ? '' : v).normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n); };
-  const b = { name: t(x.name, 60), branch: t(x.branch, 60), type: t(x.type, 4), no: t(x.no, 30).replace(/[\s-]/g, ''), holder: t(x.holder, 60) };
+  const b = { name: t(x.name, 60), branch: t(x.branch, 60), branchNo: t(x.branchNo, 6).replace(/\D/g, ''), type: t(x.type, 4), no: t(x.no, 30).replace(/[\s-]/g, ''), holder: t(x.holder, 60) };
+  if (b.branchNo && !/^\d{3}$/.test(b.branchNo)) return null;
   return b.name && b.branch && ['普通', '当座', '貯蓄'].indexOf(b.type) >= 0 && /^\d{4,14}$/.test(b.no) && b.holder ? b : null;
 }
 function bankMask_(b) { return b.name + ' ' + b.branch + ' ' + b.type + ' ****' + b.no.slice(-4) + ' ' + b.holder; }
-// The blank 買取申込書 (PDF) attached to the mail-in confirmation: a file called 買取日本_買取申込書.pdf in your own Drive.
+// The blank 買取申込書 (PDF): a file called 買取日本_買取申込書.pdf in your own Drive. It is the background of the filled form (AppForm.gs).
 // To change the form, upload the new PDF with that name and move the old one to the bin; nothing else needs touching.
 const FORM_NAME = '買取日本_買取申込書.pdf';
 function applicationForm_() {
@@ -164,7 +171,7 @@ function applicationForm_() {
       const it = DriveApp.searchFiles("title = '" + FORM_NAME + "' and 'me' in owners and trashed = false");
       if (it.hasNext()) { f = it.next(); c.setProperty('APPLICATION_PDF_ID', f.getId()); }
     }
-    if (!f) { console.error('application form not found in Drive'); try { tgSend_('⚠️ 買取申込書PDFがDriveに見つからないため、添付なしで受付メールを送りました（ファイル名: ' + FORM_NAME + '）'); } catch (e) {} return null; }
+    if (!f) { console.error('application form not found in Drive'); try { if (limit_('formmissing', 1, 3600)) tgSend_('⚠️ 白紙の買取申込書PDFがDriveに見つかりません。買取書PDFを作れません（ファイル名: ' + FORM_NAME + '）'); } catch (e) {} return null; }
     return f.getBlob().setName(FORM_NAME);
   } catch (err) { console.error('application form', err); return null; }
 }
@@ -183,16 +190,15 @@ function orderMail_(o, id, itemText, total, count, who) {
   try {
     const shop = prop_('SHOP_NAME', '買取日本'); const opt = { name: shop };
     if (prop_('NOTIFY_EMAIL')) opt.replyTo = prop_('NOTIFY_EMAIL');
-    // the blank 買取申込書 goes with every mail-in confirmation; without the file the mail still goes out, without this paragraph
-    const form = applicationForm_(); if (form) opt.attachments = [form];
-    const formText = form ? '【買取申込書（PDF）を添付しています】\n印刷して、お振込先の口座情報と、端末の情報（仕様・IMEI・状態など）を、わかる範囲でご記入ください。\n記入した申込書は、商品と一緒に同封してお送りください。\n' : '';
+    // the 買取申込書 is filled in by the shop from the answers in the form (AppForm.gs); nothing to print for the customer
+    const formText = '【買取申込書】\nご入力内容をもとに、当店で買取申込書を作成します。印刷やご記入は不要です。\n箱の中に、申込番号（' + id + '）を書いたメモを入れてください。\n';
     const body = [noLinks_(o.name) + ' 様', '', 'このたびは' + shop + 'をご利用いただき、ありがとうございます。', '以下の内容で郵送買取のお申し込みを受け付けました。', '',
       '申込番号: ' + id, '発送予定日: ' + noLinks_(o.when), '', '【商品】', noLinks_(itemText), (total > 0 ? '合計（上限）: ' + yen_(total) + '　' + count + '点' : '点数: ' + count + '点'), (total > 0 ? '※表示金額は上限です。検品後に正式な金額をご連絡します。' : '※金額は商品の状態を確認のうえ、検品後にご連絡します。'), '',
       '【お振込先（ご入力内容）】', noLinks_(bankMask_(o.bank)), '※誤りがある場合は、このメールにご返信ください。', '']
       .concat(o.idDoc ? ['【本人確認書類】', o.idDoc.type + 'の写真（' + o.idDoc.files.length + '枚）を受け付けました。', 'ご本人確認の写真はこの申込みでお預かりしましたので、メール等で改めてお送りいただく必要はありません。', 'お写真は本人確認のためにのみ使用し、非公開で厳重に保管します。', ''] : [], [
       formText,
       '【商品の送り先】', MAIL_TO[0], MAIL_TO[1], '',
-      '【今後の流れ】', '1. このメールを受け取りましたら、すぐに発送してください（承認メールをお待ちいただく必要はありません）', '2. 商品・記入済みの買取申込書・本人確認書類（初回のみ住民票の写しなど）を同封し、上記の送り先へ着払いで発送してください', '3. 到着後に検品します', '4. 問題がなければ翌営業日にお振込みします', '',
+      '【今後の流れ】', '1. このメールを受け取りましたら、すぐに発送してください（承認メールをお待ちいただく必要はありません）', '2. 商品・申込番号を書いたメモ・本人確認書類（初回のみ住民票の写しなど）を同封し、上記の送り先へ着払いで発送してください', '3. 到着後に検品します', '4. 問題がなければ翌営業日にお振込みします', '',
       'お申し込み日の当日に発送された商品が価格保証の対象です。', 'ご不明な点は、このメールにご返信ください。']).concat(accountLines_(who || {}), reviewLines_(), ['', shop]).join('\n');
     GmailApp.sendEmail(o.email, '【' + shop + '】郵送買取のお申し込みを受け付けました（' + id + '）', body, opt);
     return true;
@@ -326,7 +332,7 @@ function commandLog_(text) {
 function handleCommand_(text, chat) {
   // phones capitalise the first word and the slash is easy to miss: "Paid S-..." works the same as "/paid S-..."
   const rawText = text;   // /mail and /quote keep the typed text as it is (no full-width → half-width change)
-  text = text.normalize('NFKC').replace(/^\/?(paid|ship|status|orders?|help|mail|quote)(?=\s|@|$)/i, function (x, w) { return '/' + w.toLowerCase(); });
+  text = text.normalize('NFKC').replace(/^\/?(paid|ship|status|orders?|help|mail|quote|pdf)(?=\s|@|$)/i, function (x, w) { return '/' + w.toLowerCase(); });
   const cmd = (text.match(/^\/(\w+)/) || [])[1];
   const arg = text.replace(/^\/\w+(@\w+)?\s*/, '');
   const rawArg = rawText.replace(/^\/?\w+(@\w+)?\s*/, '');
@@ -348,6 +354,7 @@ function handleCommand_(text, chat) {
     case 'orders': return tgSend_(ordersText_(), chat);
     case 'order': return tgSend_(orderDetail_(arg), chat);
     case 'status': return tgSend_(setStatus_(arg), chat);
+    case 'pdf': return tgSend_(appRetryCommand_(arg), chat);       // AppForm.gs: make the 買取申込書 PDF again
     case 'mail': return tgSend_(mailCommand_(rawArg), chat);       // Reply.gs: professional mail to a customer
     case 'quote': return tgSend_(quoteCommand_(rawArg), chat);     // Reply.gs: price mail to a customer
     case 'paid': return tgSend_(salePaidCommand_(arg), chat);
@@ -367,6 +374,7 @@ function helpText_() {
     '/orders — 未完了の注文と相談',
     '/order 番号 — 詳細（例: /order KT-261102-1234）',
     '/status 番号 状態 — 状態を変更',
+    '/pdf 番号 — 買取書PDFを作り直す（PDF failed のとき）',
     '　買取: ' + ORDER_STATUSES.join(' / '),
     '　販売（S-）: ' + SALE_STATUSES.join(' / '),
     '【お客様へのメール】',

@@ -94,7 +94,7 @@
 92|トッ|Back to top
 93|パソ|Computers
 94|ブラ|Black
-95|フリ|Name reading (katakana or alphabet)
+95|フリ|Name reading (katakana)
 96|メー|Maker
 97|メニ|Menu
 98|ログ|Sign in
@@ -539,7 +539,7 @@
 537|営業|Open {0}–{1}
 538|会員|Member no. {0} {1}
 539|確認|We'll send you a confirmation email
-540|口座|Account holder (katakana or alphabet) *
+540|口座|Account holder (katakana) *
 541|新品|New⟨①⟩{0}⟨/①⟩
 542|申込|Application no. ⟨①⟩⟨/①⟩
 543|全国|Sell in store at {0} locations
@@ -1114,3 +1114,128 @@
 1157|店頭|When you sell items in one of our shops, show this barcode to the staff.
 1159|会員|Get {0} points for signing up (usable after your first completed deal), and {2} points for every {1} item you sell to us. Your member card barcode also works in our shops. As a member you also get your own referral code: you collect points every time a friend sells or buys, and you can add them to a buyback price or use them as a discount on a purchase.
 1160|お売|You get {0} points for each item you sell (the same for applications on the website).
+1161|学生|Student
+1162|種類|Type
+1163|女性|Female
+1164|性別|Gender
+1165|男性|Male
+1166|容量|Storage
+1167|ご職|Occupation
+1168|愛知|Aichi
+1169|愛媛|Ehime
+1170|茨城|Ibaraki
+1171|岡山|Okayama
+1172|沖縄|Okinawa
+1173|会社|Company employee
+1174|岩手|Iwate
+1175|岐阜|Gifu
+1176|宮崎|Miyazaki
+1177|宮城|Miyagi
+1178|京都|Kyoto
+1179|熊本|Kumamoto
+1180|群馬|Gunma
+1181|広島|Hiroshima
+1182|香川|Kagawa
+1183|高知|Kochi
+1184|佐賀|Saga
+1185|埼玉|Saitama
+1186|三重|Mie
+1187|山形|Yamagata
+1188|山口|Yamaguchi
+1189|山梨|Yamanashi
+1190|滋賀|Shiga
+1191|自営|Self-employed
+1192|秋田|Akita
+1193|新潟|Niigata
+1194|青森|Aomori
+1195|静岡|Shizuoka
+1196|石川|Ishikawa
+1197|千葉|Chiba
+1198|大阪|Osaka
+1199|大分|Oita
+1200|長崎|Nagasaki
+1201|長野|Nagano
+1202|鳥取|Tottori
+1203|島根|Shimane
+1204|東京|Tokyo
+1205|徳島|Tokushima
+1206|栃木|Tochigi
+1207|奈良|Nara
+1208|付属|Accessories
+1209|富山|Toyama
+1210|福井|Fukui
+1211|福岡|Fukuoka
+1212|福島|Fukushima
+1213|兵庫|Hyogo
+1214|北海|Hokkaido
+1215|鹿児|Kagoshima
+1216|状態|Condition *
+1217|神奈|Kanagawa
+1218|生年|Date of birth
+1219|和歌|Wakayama
+1220|アル|Part-time worker
+1221|ご職|Occupation *
+1222|回答|Prefer not to say
+1223|機種|Model *
+1224|商品|Item details
+1225|市区|City / ward *
+1226|商品|Item {0}
+1227|性別|Gender (optional)
+1228|生年|Date of birth *
+1229|都道|Prefecture *
+1230|例:|e.g. civil servant
+1231|例:|e.g. Toshima-ku
+1232|＋ |+ Add an item
+1233|スマ|Smartphone
+1234|新品|New, box opened
+1235|町名|Street and number *
+1236|例:|e.g. silver
+1237|例:|e.g. black
+1238|お申|Items to sell *
+1239|その|Other ({0})
+1240|建物|Building name and room number
+1241|例:|e.g. {0}GB
+1242|例:|e.g. Apple
+1243|IM|IMEI / serial
+1244|イン|Invoice registration number
+1245|ご職|Occupation (other) *
+1246|状態|Please choose the condition
+1247|例:|e.g. {0} {1}
+1248|例:|e.g. Hidaka Bldg. {0}
+1249|IM|IMEI / serial number
+1250|ご職|Please choose your occupation
+1251|機種|Please enter the model
+1252|口座|Account number ({0} digits) *
+1253|支店|Branch code ({0} digits) *
+1254|生年|Please check your date of birth
+1255|都道|Please choose the prefecture
+1256|IM|An IMEI has {0} digits
+1257|口座|The account number has {0} digits
+1258|支店|The branch code has {0} digits
+1259|同じ|The same number is entered {0} times
+1260|例:|e.g. iPhone {0} Pro
+1261|例:|e.g. Nishi-Ikebukuro {0}-{1}-{2}
+1262|フリ|Please write the name reading in katakana
+1263|{0|Please enter a number from {0} to {1}
+1264|例:|e.g. box, cable (leave empty if none)
+1265|イン|Invoice registration number (businesses only, optional)
+1266|シリ|A serial number has {0} to {1} letters and digits
+1267|郵便|Please enter the {0}-digit postal code
+1268|イン|An invoice registration number is "T" and {0} digits
+1269|台数|More numbers than items ({0}) are entered
+1270|IM|IMEI / serial number ({0} per device, separated by spaces)
+1271|IM|Please check the IMEI (the last {0} digit does not match)
+1272|・買|· Receiving buyback applications, preparing the buyback application form, appraisal, inspection and payment
+1273|・振|· Bank name, branch name, branch code, account type, account number and account holder for payment
+1274|住所|No address was found. Please check the postal code and enter your address.
+1275|古物|Please enter your current home address. The Secondhand Goods Dealers Act requires us to check your identity and keep a record of the transaction.
+1276|※振|* Your bank details are used only to pay for mail-in buybacks into your own account.
+1277|ゆう|For Japan Post Bank (Yucho), enter the branch name, branch code and {0}-digit account number used for transfers from other banks.
+1278|・お|· Items you apply to sell (model, storage, colour, condition, accessories, IMEI / serial number), appraisal and buyback details and history, and your inquiries
+1279|・お|· Name, name reading, date of birth, age, gender, occupation, address, phone number, email address and invoice registration number (businesses only)
+1280|お申|Right after applying (planned for {0}), send your items with a note showing your application number to the address below. We prepare the buyback application form for you.
+1281|ご入|We use the personal information you enter to check your identity and record the transaction as the Secondhand Goods Dealers Act requires, to prepare the buyback application form, and to pay you. Bank details are used only for the transfer.
+1282|色・|Enter the colour, IMEI and accessories as far as you know them. To find the IMEI ({0} digits), dial *#{1}# on the phone or look under "About" in Settings.
+1283|郵送|Used only to pay for a mail-in buyback into an account in your own name. The full account number is kept only on the private buyback application form and in our internal records, never in emails, social media or chat.
+1284|お申|Right after applying, send your items with a note showing your application number and your ID documents (first time only: a copy of your residence certificate or similar). We prepare the buyback application form, so you do not need to print or fill in anything. We inspect the items on arrival and, if all is well, pay on the next business day.
+1285|当店|To prevent unauthorised access, loss, damage, alteration or leaks of personal information, we take necessary and appropriate safety measures, such as managing access rights, encrypting communication and training our staff. Buyback application forms, bank details and copies of ID documents are kept in a private place that only assigned staff can open. We never post them in emails, social media or chat, or share them through links that anyone can open.

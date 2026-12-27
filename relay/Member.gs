@@ -40,7 +40,7 @@ function byToken_(token) {
 function orderMember_(b) {
   const m = b.token ? byToken_(b.token) : null;
   if (!m) return prop_('LOGIN_REQUIRED') === 'on' ? { error: 'auth' } : { line: '' };
-  return { email: normEmail_(m.v[2]), line: '会員: ' + m.v[0] + ' / コード ' + refCode_(m.v[0]) };
+  return { email: normEmail_(m.v[2]), memberCode: refCode_(m.v[0]), line: '会員: ' + m.v[0] + ' / コード ' + refCode_(m.v[0]) };
 }
 
 // adds a row to 会員; the lock keeps two customers from getting the same number
@@ -68,7 +68,7 @@ function accountForOrder_(o, who, zip, addr) {
       if (!limit_('acct:all', 200, 3600)) return who;
       const a = addMember_(email, [o.name, o.kana, o.tel, zip || '', addr || ''], '', '', ''); m = a.m; fresh = a.fresh;
     }
-    const code = refCode_(m.v[0]);
+    const code = refCode_(m.v[0]); who.memberCode = code;
     who.line = '会員: ' + m.v[0] + ' / コード ' + code + (fresh ? '（新規・自動登録、メール未確認）' : m.v[8] ? '（ログインせずに送信）' : '（メール未確認）');
     if (fresh) who.code = code;
   } catch (err) { console.error('account', err); }
