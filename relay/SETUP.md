@@ -344,3 +344,10 @@ Until then, staff open the folder or the Sheet link and print by hand (A4, 100 %
 - Run once from the editor: `grantSignupBonusAll` (gives older members their 500, pending) and `createShopPointsKey` (prints the shop key).
 - In Netlify (stock app site) → Site configuration → Environment variables, add `RELAY_SHOP_POINTS_KEY` = that key, then redeploy the stock app. Never paste the key in chat, email or GitHub.
 
+
+
+## Final-price deals (Deals.gs)
+1. In Apps Script add a file `Deals.gs` (copy relay/Deals.gs) and replace `Code.gs`, `Untitled.gs` (= Bot.gs), `Member.gs` and `AppPdf.gs` with the repository versions. Save.
+2. Deploy → Manage deployments → pencil → Version: New version → Deploy (same web-app URL).
+3. If not done yet: run `createShopPointsKey()` once and put the key into Netlify as `RELAY_SHOP_POINTS_KEY` (stock app). The same key is used for member points and deals.
+4. The tab 買取確定 and the Drive folder `買取書/確定` are made on the first deal. Share them only with staff accounts.

@@ -2951,9 +2951,10 @@ async function acCall(payload,onOk){ acState.busy=true; acState.msg=''; acDraw()
 /* ---- final prices (deals, relay Deals.gs): after the price is agreed in the shop or for a mail-in phone, the customer sees it here,
    opens the 買取申込書 PDF and agrees (bank transfer: the account is typed here, sent once and never kept in the browser) or refuses ---- */
 let dealDraft={};   // bank details being typed, per deal: page memory only, emptied when sent or on logout
+const DEAL_TOT={bank:'合計（銀行振込）',cash:'合計（店頭で現金）'};
 const DEAL_ST_TXT={'提示中':'ご確認ください','承諾':'同意済み','辞退':'辞退','支払済':'お支払い済み'};
 function dealsSection(){ const L=acState.deals||[]; if(!L.length) return '';
-  return `<h3 class="ac-h">最終買取価格</h3>${L.map(d=>{ const open=d.status==='提示中', bank=d.pay==='bank';
+  return `<h3 class="ac-h">最終買取価格</h3>${L.map(d=>{ const open=d.status==='提示中', bank=d.pay==='bank'; const totTxt=DEAL_TOT[bank?'bank':'cash'];
     const items=d.items.map(it=>`<li><span>${esc(it.name)}${it.cap?' '+esc(it.cap):''}${it.qty>1?' ×'+it.qty:''}<small>${esc(it.cond)}</small></span><b class="num">¥${(it.price*it.qty).toLocaleString()}</b></li>`).join('');
     const bankForm=open&&bank?`<p class="rq-note">お振込先の口座（ご本人名義）</p><div class="row2f">
       <label class="fld"><span>金融機関名</span><input class="ctl" data-dk="name" value="${esc((dealDraft[d.id]||{}).name||'')}" placeholder="例: 三井住友銀行" autocomplete="off"></label>
@@ -2964,7 +2965,7 @@ function dealsSection(){ const L=acState.deals||[]; if(!L.length) return '';
       <label class="fld"><span>口座名義（カタカナ）</span><input class="ctl" data-dk="holder" value="${esc((dealDraft[d.id]||{}).holder||'')}" placeholder="例: ヤマダ タロウ" autocomplete="off"></label></div>`:'';
     const note=open?'':d.status==='承諾'?(bank?'<p class="rq-note">ありがとうございます。ご指定の口座へお振込みします。</p>':'<p class="rq-note">ありがとうございます。店頭で現金をお受け取りください。</p>'):d.status==='支払済'?'<p class="rq-note">お支払いが完了しました。ポイントはマイページに反映されます。</p>':'<p class="rq-note">今回の買取は辞退されました。</p>';
     return `<div class="ac-deal" data-deal="${esc(d.id)}"><div class="ac-deal-h"><b>${esc(d.id)}</b><span class="ac-st">${esc(DEAL_ST_TXT[d.status]||d.status)}</span></div>
-      <ul class="ac-deal-items">${items}</ul><p class="ac-deal-total"><span>合計（${bank?'銀行振込':'店頭で現金'}）</span><b class="num">¥${d.total.toLocaleString()}</b></p>
+      <ul class="ac-deal-items">${items}</ul><p class="ac-deal-total"><span>${esc(totTxt)}</span><b class="num">¥${d.total.toLocaleString()}</b></p>
       ${d.pdf?`<button type="button" class="pill outline" data-dealpdf="${esc(d.id)}"><span>買取申込書（PDF）を見る</span></button>`:'<p class="rq-note">買取申込書（PDF）を作成中です。少し後にもう一度開いてください。</p>'}
       ${bankForm}${note}${open?`<div class="nd-actions"><button type="button" class="pill brand" data-dealans="agree" ${acState.busy?'disabled':''}><span>この金額で同意する</span></button><button type="button" class="pill outline" data-dealans="refuse" ${acState.busy?'disabled':''}><span>辞退する</span></button></div>`:''}</div>`; }).join('')}`; }
 acm.addEventListener('click',e=>{ const pdfB=e.target.closest('[data-dealpdf]'), ans=e.target.closest('[data-dealans]'); if(!pdfB&&!ans) return;

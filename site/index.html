@@ -871,6 +871,13 @@ button.cimg{cursor:pointer;width:auto}
 .bank-h{margin-top:.5rem;padding-top:.875rem;border-top:1px solid var(--line)}
 .bank-h b{display:block;font-size:.9375rem;font-weight:900}
 .bank-h span{display:block;margin-top:.125rem;font-size:.75rem;color:var(--muted)}
+.ac-deal{border:2px solid var(--brand);border-radius:1rem;padding:.875rem;margin:.25rem 0 .75rem;display:flex;flex-direction:column;gap:.5rem;background:var(--background)}
+.ac-deal-h{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.ac-deal-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.375rem}
+.ac-deal-items li{display:flex;justify-content:space-between;gap:.75rem;font-size:.875rem}
+.ac-deal-items small{display:block;color:var(--muted);font-size:.75rem}
+.ac-deal-total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:.5rem;font-weight:700}
+.ac-deal-total b{font-size:1.375rem;color:var(--brand)}
 .ac-card{display:flex;flex-direction:column;align-items:center;gap:.375rem;background:#fff;color:#000;border:1px solid var(--line);border-radius:.875rem;padding:.875rem .75rem .625rem;margin:.25rem 0 .5rem}
 .ac-card .ac-bc{width:100%;max-width:340px;height:72px;display:block}
 .ac-card b{font-size:1rem;letter-spacing:.18em;color:#000}
@@ -2939,6 +2946,7 @@ function acDraw(){ const s=acState, msg=s.msg?`<p class="ac-msg${s.ok?' ok':''}"
     const promoBox=`<h3 class="ac-h">お得な情報メール</h3><p class="rq-note" style="margin-top:0">キャンペーンやお得な買取情報をメールでお届けします。いつでも停止できます。</p><label class="agree"><input type="checkbox" id="acPromo" ${s.promo==='配信中'?'checked':''} ${s.busy?'disabled':''}><span>キャンペーンのメールを受け取る</span></label>`;
     const req=s.requests&&s.requests.length?`<h3 class="ac-h">未掲載商品のご相談</h3><ul class="ac-list">${s.requests.map(r=>`<li><b>${esc(r.id)}</b><span>${esc(acDate(r.date))}　${esc(r.name)}</span><span class="ac-st">${esc(r.status)}</span></li>`).join('')}</ul>`:'';
     h=`<span class="pv-k">MY PAGE</span><h2 id="acHead">マイページ</h2><p class="rq-sub">会員番号 ${esc(m.id)}　${esc(m.email)}</p>
+    ${dealsSection()}
     ${ptSection()}
     ${promoBox}
     <h3 class="ac-h">お客様情報</h3><p class="rq-note" style="margin-top:0">買取申込のときに自動で入力されます。</p>
@@ -2955,7 +2963,38 @@ function acDraw(){ const s=acState, msg=s.msg?`<p class="ac-msg${s.ok?' ok':''}"
 async function acCall(payload,onOk){ acState.busy=true; acState.msg=''; acDraw();
   try{ const out=await relayPost(payload); acState.busy=false; if(!out||!out.ok){ const e=out&&out.error||'failed'; if(e==='auth'){ member=null; setToken(''); syncLoginBtn(); acState.view='email'; } acState.msg=AC_ERR[e]||AC_ERR.failed; acState.ok=false; acDraw(); return; } onOk(out); }
   catch(err){ acState.busy=false; acState.msg=AC_ERR[err.message]||AC_ERR.failed; acState.ok=false; acDraw(); } }
-function loadMe(){ const t=getToken(); if(!t) return; relayPost({kind:'me',token:t}).then(out=>{ if(out&&out.ok){ member=out.member; acState.orders=out.orders||[]; acState.requests=out.requests||[]; acState.promo=out.promo||''; pts=out.points||null; ptDraw(); } else if(out&&out.error==='auth'){ member=null; pts=null; setToken(''); } syncLoginBtn(); if(acOpen) acDraw(); }).catch(()=>{}); }
+/* ---- final prices (deals, relay Deals.gs): after the price is agreed in the shop or for a mail-in phone, the customer sees it here,
+   opens the 買取申込書 PDF and agrees (bank transfer: the account is typed here, sent once and never kept in the browser) or refuses ---- */
+let dealDraft={};   // bank details being typed, per deal: page memory only, emptied when sent or on logout
+const DEAL_TOT={bank:'合計（銀行振込）',cash:'合計（店頭で現金）'};
+const DEAL_ST_TXT={'提示中':'ご確認ください','承諾':'同意済み','辞退':'辞退','支払済':'お支払い済み'};
+function dealsSection(){ const L=acState.deals||[]; if(!L.length) return '';
+  return `<h3 class="ac-h">最終買取価格</h3>${L.map(d=>{ const open=d.status==='提示中', bank=d.pay==='bank'; const totTxt=DEAL_TOT[bank?'bank':'cash'];
+    const items=d.items.map(it=>`<li><span>${esc(it.name)}${it.cap?' '+esc(it.cap):''}${it.qty>1?' ×'+it.qty:''}<small>${esc(it.cond)}</small></span><b class="num">¥${(it.price*it.qty).toLocaleString()}</b></li>`).join('');
+    const bankForm=open&&bank?`<p class="rq-note">お振込先の口座（ご本人名義）</p><div class="row2f">
+      <label class="fld"><span>金融機関名</span><input class="ctl" data-dk="name" value="${esc((dealDraft[d.id]||{}).name||'')}" placeholder="例: 三井住友銀行" autocomplete="off"></label>
+      <label class="fld"><span>支店名</span><input class="ctl" data-dk="branch" value="${esc((dealDraft[d.id]||{}).branch||'')}" placeholder="例: 新宿支店" autocomplete="off"></label>
+      <label class="fld"><span>支店番号（3桁）</span><input class="ctl" data-dk="branchNo" value="${esc((dealDraft[d.id]||{}).branchNo||'')}" inputmode="numeric" maxlength="3" placeholder="例: 123" autocomplete="off"></label>
+      <label class="fld"><span>口座種別</span><select class="ctl" data-dk="type"><option value="普通">普通</option><option value="当座"${(dealDraft[d.id]||{}).type==='当座'?' selected':''}>当座</option></select></label>
+      <label class="fld"><span>口座番号（7桁）</span><input class="ctl" data-dk="no" value="${esc((dealDraft[d.id]||{}).no||'')}" inputmode="numeric" maxlength="8" placeholder="例: 1234567" autocomplete="off"></label>
+      <label class="fld"><span>口座名義（カタカナ）</span><input class="ctl" data-dk="holder" value="${esc((dealDraft[d.id]||{}).holder||'')}" placeholder="例: ヤマダ タロウ" autocomplete="off"></label></div>`:'';
+    const note=open?'':d.status==='承諾'?(bank?'<p class="rq-note">ありがとうございます。ご指定の口座へお振込みします。</p>':'<p class="rq-note">ありがとうございます。店頭で現金をお受け取りください。</p>'):d.status==='支払済'?'<p class="rq-note">お支払いが完了しました。ポイントはマイページに反映されます。</p>':'<p class="rq-note">今回の買取は辞退されました。</p>';
+    return `<div class="ac-deal" data-deal="${esc(d.id)}"><div class="ac-deal-h"><b>${esc(d.id)}</b><span class="ac-st">${esc(DEAL_ST_TXT[d.status]||d.status)}</span></div>
+      <ul class="ac-deal-items">${items}</ul><p class="ac-deal-total"><span>${esc(totTxt)}</span><b class="num">¥${d.total.toLocaleString()}</b></p>
+      ${d.pdf?`<button type="button" class="pill outline" data-dealpdf="${esc(d.id)}"><span>買取申込書（PDF）を見る</span></button>`:'<p class="rq-note">買取申込書（PDF）を作成中です。少し後にもう一度開いてください。</p>'}
+      ${bankForm}${note}${open?`<div class="nd-actions"><button type="button" class="pill brand" data-dealans="agree" ${acState.busy?'disabled':''}><span>この金額で同意する</span></button><button type="button" class="pill outline" data-dealans="refuse" ${acState.busy?'disabled':''}><span>辞退する</span></button></div>`:''}</div>`; }).join('')}`; }
+acm.addEventListener('click',e=>{ const pdfB=e.target.closest('[data-dealpdf]'), ans=e.target.closest('[data-dealans]'); if(!pdfB&&!ans) return;
+  const t=getToken(); if(!t) return;
+  if(pdfB){ const w=window.open('','_blank'); relayPost({kind:'dealPdf',token:t,id:pdfB.dataset.dealpdf}).then(out=>{ if(!out||!out.ok){ if(w) w.close(); acState.msg='PDFを開けませんでした。少し後にもう一度お試しください。'; acState.ok=false; acDraw(); return; }
+    const bin=atob(out.pdf), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); const url=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
+    if(w) w.location.href=url; else location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000); }).catch(()=>{ if(w) w.close(); }); return; }
+  const card=ans.closest('[data-deal]'), id=card.dataset.deal, answer=ans.dataset.dealans; const pay={kind:'dealAnswer',token:t,id,answer};
+  if(answer==='refuse'&&!confirm('この買取を辞退しますか？商品はお返しします。')) return;
+  if(answer==='agree'&&card.querySelector('[data-dk]')){ const b={}; card.querySelectorAll('[data-dk]').forEach(x=>b[x.dataset.dk]=(x.value||'').normalize('NFKC').trim()); dealDraft[id]={...b};
+    b.no=b.no.replace(/[\s-]/g,''); const bad=!b.name||!b.branch?'金融機関名と支店名を入力してください':!/^\d{3}$/.test(b.branchNo)?'支店番号は3桁の数字です':!/^\d{7}$/.test(b.no)?'口座番号は7桁の数字です':!/^[ァ-ヶー・\s（）()]+$/.test(b.holder)?'口座名義をカタカナで入力してください':'';
+    if(bad){ acState.msg=bad; acState.ok=false; acDraw(); return; } pay.bank=b; }
+  acCall(pay,out=>{ delete dealDraft[id]; acState.deals=(acState.deals||[]).map(d=>d.id===id?out.deal:d); acState.msg=answer==='agree'?'同意を受け付けました。ありがとうございます。':'辞退を受け付けました。'; acState.ok=true; acDraw(); }); });
+function loadMe(){ const t=getToken(); if(!t) return; relayPost({kind:'me',token:t}).then(out=>{ if(out&&out.ok){ member=out.member; acState.deals=out.deals||[]; acState.orders=out.orders||[]; acState.requests=out.requests||[]; acState.promo=out.promo||''; pts=out.points||null; ptDraw(); } else if(out&&out.error==='auth'){ member=null; pts=null; setToken(''); } syncLoginBtn(); if(acOpen) acDraw(); }).catch(()=>{}); }
 acm.addEventListener('click',e=>{ if(e.target===acm){ closeAC(); return; } const id=e.target.closest('button')?.id;
   if(id==='acSend'){ const email=($('#acEmail').value||'').trim(); acState.email=email; if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ acState.msg=AC_ERR.email; acState.ok=false; acDraw(); return; }
     acCall({kind:'auth_start',email},()=>{ acState.view='code'; acState.msg=''; acDraw(); setTimeout(()=>$('#acCode')?.focus(),60); }); }
@@ -2966,7 +3005,7 @@ acm.addEventListener('click',e=>{ if(e.target===acm){ closeAC(); return; } const
     if(navigator.share) navigator.share({title:'買取日本 紹介コード',text}).catch(()=>{}); else window.open('https://line.me/R/msg/text/?'+encodeURIComponent(text),'_blank','noopener'); }
   if(id==='acBackEmail'){ acState.view='email'; acState.msg=''; acDraw(); }
   if(id==='acSave'){ const v=s=>($(s).value||'').trim(); acCall({kind:'profile',token:getToken(),name:v('#acName'),kana:v('#acKana'),tel:v('#acTel'),zip:v('#acZip'),addr:v('#acAddr')},out=>{ member=out.member; syncLoginBtn(); fillFromMember(); fillBuyFromMember(); closeAC(); toast('保存しました。'); }); }   // back to where they were: the received order, the form or the page
-  if(id==='acLogout'){ const t=getToken(); setToken(''); member=null; pts=null; ptDraw(); acState={view:'email',email:'',busy:false,msg:'ログアウトしました。',ok:true,orders:null,requests:null}; syncLoginBtn(); acDraw(); relayPost({kind:'logout',token:t}).catch(()=>{}); } });
+  if(id==='acLogout'){ const t=getToken(); setToken(''); member=null; dealDraft={}; pts=null; ptDraw(); acState={view:'email',email:'',busy:false,msg:'ログアウトしました。',ok:true,orders:null,requests:null}; syncLoginBtn(); acDraw(); relayPost({kind:'logout',token:t}).catch(()=>{}); } });
 acm.addEventListener('change',e=>{ if(e.target.id!=='acPromo') return; const on=e.target.checked;
   acCall({kind:'promo_set',token:getToken(),on,via:'マイページ'},out=>{ acState.promo=out.state||''; acState.msg=on?'メール配信に登録しました。':'メール配信を停止しました。'; acState.ok=true; acDraw(); }); });
 acm.addEventListener('keydown',e=>{ trap(acm,e); if(e.key==='Escape'){ e.stopPropagation(); closeAC(); } if(e.key==='Enter'&&e.target.matches('#acEmail')) $('#acSend')?.click(); if(e.key==='Enter'&&e.target.matches('#acCode')) $('#acVerify')?.click(); });
@@ -2974,6 +3013,7 @@ function openAC(){ acFocus=document.activeElement; acState.msg=''; acDraw(); if(
 function closeAC(){ if(!acOpen) return; acOpen=false; hideOverlay(acm,null,400); startScroll(); acFocus?.focus?.(); }
 $('#acClose').onclick=closeAC; $('#loginBtn').onclick=openAC;
 /* メール内のリンク: ?promo=confirm|unsub&e=…&t=… */
+{ const q=new URLSearchParams(location.search); if(q.get('account')==='1'){ try{ q.delete('account'); history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash); }catch(e){} setTimeout(()=>openAC(),400); } }
 { const q=new URLSearchParams(location.search), w=q.get('promo'); if(w==='confirm'||w==='unsub'){ const e=q.get('e')||'', tk=q.get('t')||''; try{ history.replaceState(null,'',location.pathname); }catch(_){}
   const go=(n)=>{ if(!rqRelay()&&n<20) return setTimeout(()=>go(n+1),500); relayPost({kind:'promo_'+w,e,t:tk}).then(o=>{ toast(o&&o.ok?(w==='unsub'?'メール配信を停止しました。今後、キャンペーンのメールは届きません。':'メール配信の登録が完了しました。ありがとうございます。'):'このリンクは無効か、期限が切れています。お手数ですが、もう一度お申し込みください。',6000); }).catch(()=>toast('通信できませんでした。時間をおいてもう一度お試しください。',6000)); };
   setTimeout(()=>go(0),1500); } }
