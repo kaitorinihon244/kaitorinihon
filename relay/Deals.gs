@@ -25,7 +25,7 @@ function dealItems_(v) { try { return JSON.parse(String(v[9] || '[]')); } catch 
 function dealCount_(items) { return items.reduce(function (t, it) { return t + (Number(it.qty) || 1); }, 0); }
 function dealPublic_(v) {   // what the customer and the stock app may see (no bank number)
   const items = dealItems_(v);
-  return { id: v[0], date: String(v[1]), way: v[5], order: v[6] || '', shop: v[7] || '', items: items.map(function (it) { return { name: it.name, cap: it.cap || '', cond: it.cond || '', qty: Number(it.qty) || 1, price: Number(it.price) || 0 }; }),
+  return { id: v[0], date: String(v[1]), way: v[5], order: v[6] || '', shop: v[7] || '', items: items.map(function (it) { return { name: it.name, cap: it.cap || '', cond: it.cond || '', qty: Number(it.qty) || 1, price: Number(it.price) || 0, pcode: it.pcode || '' }; }),
     total: Number(v[10]) || 0, pay: v[11] === '振込' ? 'bank' : 'cash', status: v[12], pdf: String(v[18]) === 'ready', answered: String(v[14] || ''), paidAt: String(v[15] || '') };
 }
 function dealsOf_(email) {
@@ -44,6 +44,12 @@ function staffDeal_(b) {
     const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map(function (x) { return s(x, 20); }).slice(0, 100);
     const rows = dealsTab_().getDataRange().getValues().slice(1).filter(function (r) { return ids.indexOf(String(r[0])) >= 0; });
     return { ok: true, deals: rows.map(dealPublic_) };
+  }
+  if (b.action === 'list') {   // one member's deals (newest first), for the stock app's customer page
+    const code = s(b.code, 20).toUpperCase().replace(/\s/g, '');
+    if (!/^KN[0-9A-F]{8}$/.test(code)) return { ok: false, error: 'member' };
+    const rows = dealsTab_().getDataRange().getValues().slice(1).filter(function (r) { return String(r[4]) === code; });
+    return { ok: true, deals: rows.reverse().slice(0, 30).map(dealPublic_) };
   }
   if (b.action === 'paid' || b.action === 'cancel') return dealSetPaid_(s(b.id, 20), b.action, s(b.staff, 60));
   if (b.action !== 'create') return { ok: false, error: 'action' };
