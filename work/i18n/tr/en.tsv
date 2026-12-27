@@ -94,7 +94,7 @@
 92|トッ|Back to top
 93|パソ|Computers
 94|ブラ|Black
-95|フリ|Name reading (katakana or alphabet)
+95|フリ|Name reading (katakana)
 96|メー|Maker
 97|メニ|Menu
 98|ログ|Sign in
@@ -539,7 +539,7 @@
 537|営業|Open {0}–{1}
 538|会員|Member no. {0} {1}
 539|確認|We'll send you a confirmation email
-540|口座|Account holder (katakana or alphabet) *
+540|口座|Account holder (katakana) *
 541|新品|New⟨①⟩{0}⟨/①⟩
 542|申込|Application no. ⟨①⟩⟨/①⟩
 543|全国|Sell in store at {0} locations
@@ -1107,3 +1107,128 @@
 1105|あな|Your member code
 1106|送信|Sending this also creates your free account. No password needed.
 1107|状況|To see the status and history, log in to My Page with the email address you entered.
+1108|学生|Student
+1110|種類|Type
+1111|女性|Female
+1112|性別|Gender
+1114|男性|Male
+1117|容量|Storage
+1118|ご職|Occupation
+1119|愛知|Aichi
+1120|愛媛|Ehime
+1121|茨城|Ibaraki
+1122|岡山|Okayama
+1123|沖縄|Okinawa
+1124|会社|Company employee
+1125|岩手|Iwate
+1126|岐阜|Gifu
+1127|宮崎|Miyazaki
+1128|宮城|Miyagi
+1129|京都|Kyoto
+1130|熊本|Kumamoto
+1131|群馬|Gunma
+1132|広島|Hiroshima
+1133|香川|Kagawa
+1134|高知|Kochi
+1135|佐賀|Saga
+1136|埼玉|Saitama
+1137|三重|Mie
+1138|山形|Yamagata
+1139|山口|Yamaguchi
+1140|山梨|Yamanashi
+1141|滋賀|Shiga
+1142|自営|Self-employed
+1143|秋田|Akita
+1144|新潟|Niigata
+1145|青森|Aomori
+1146|静岡|Shizuoka
+1147|石川|Ishikawa
+1148|千葉|Chiba
+1149|大阪|Osaka
+1150|大分|Oita
+1151|長崎|Nagasaki
+1152|長野|Nagano
+1153|鳥取|Tottori
+1154|島根|Shimane
+1155|東京|Tokyo
+1156|徳島|Tokushima
+1157|栃木|Tochigi
+1158|奈良|Nara
+1162|付属|Accessories
+1163|富山|Toyama
+1164|福井|Fukui
+1165|福岡|Fukuoka
+1166|福島|Fukushima
+1167|兵庫|Hyogo
+1168|北海|Hokkaido
+1169|鹿児|Kagoshima
+1170|状態|Condition *
+1171|神奈|Kanagawa
+1172|生年|Date of birth
+1173|和歌|Wakayama
+1174|アル|Part-time worker
+1175|ご職|Occupation *
+1178|回答|Prefer not to say
+1179|機種|Model *
+1180|商品|Item details
+1185|市区|City / ward *
+1186|商品|Item {0}
+1187|性別|Gender (optional)
+1188|生年|Date of birth *
+1190|都道|Prefecture *
+1191|例:|e.g. civil servant
+1192|例:|e.g. Toshima-ku
+1194|＋ |+ Add an item
+1196|スマ|Smartphone
+1198|新品|New, box opened
+1199|町名|Street and number *
+1200|例:|e.g. silver
+1201|例:|e.g. black
+1207|お申|Items to sell *
+1209|その|Other ({0})
+1210|建物|Building name and room number
+1212|例:|e.g. {0}GB
+1213|例:|e.g. Apple
+1214|IM|IMEI / serial
+1215|イン|Invoice registration number
+1220|ご職|Occupation (other) *
+1221|状態|Please choose the condition
+1224|例:|e.g. {0} {1}
+1225|例:|e.g. Hidaka Bldg. {0}
+1226|IM|IMEI / serial number
+1227|ご職|Please choose your occupation
+1230|機種|Please enter the model
+1231|口座|Account number ({0} digits) *
+1232|支店|Branch code ({0} digits) *
+1233|生年|Please check your date of birth
+1234|都道|Please choose the prefecture
+1240|IM|An IMEI has {0} digits
+1241|口座|The account number has {0} digits
+1242|支店|The branch code has {0} digits
+1245|同じ|The same number is entered {0} times
+1246|例:|e.g. iPhone {0} Pro
+1247|例:|e.g. Nishi-Ikebukuro {0}-{1}-{2}
+1249|フリ|Please write the name reading in katakana
+1251|{0|Please enter a number from {0} to {1}
+1253|例:|e.g. box, cable (leave empty if none)
+1255|イン|Invoice registration number (businesses only, optional)
+1256|シリ|A serial number has {0} to {1} letters and digits
+1257|郵便|Please enter the {0}-digit postal code
+1258|イン|An invoice registration number is "T" and {0} digits
+1259|台数|More numbers than items ({0}) are entered
+1260|IM|IMEI / serial number ({0} per device, separated by spaces)
+1263|IM|Please check the IMEI (the last {0} digit does not match)
+1265|・買|· Receiving buyback applications, preparing the buyback application form, appraisal, inspection and payment
+1266|・振|· Bank name, branch name, branch code, account type, account number and account holder for payment
+1267|住所|No address was found. Please check the postal code and enter your address.
+1268|古物|Please enter your current home address. The Secondhand Goods Dealers Act requires us to check your identity and keep a record of the transaction.
+1270|※振|* Your bank details are used only to pay for mail-in buybacks into your own account.
+1271|ゆう|For Japan Post Bank (Yucho), enter the branch name, branch code and {0}-digit account number used for transfers from other banks.
+1272|・お|· Items you apply to sell (model, storage, colour, condition, accessories, IMEI / serial number), appraisal and buyback details and history, and your inquiries
+1273|・お|· Name, name reading, date of birth, age, gender, occupation, address, phone number, email address and invoice registration number (businesses only)
+1274|お申|Right after applying (planned for {0}), send your items with a note showing your application number to the address below. We prepare the buyback application form for you.
+1275|ご入|We use the personal information you enter to check your identity and record the transaction as the Secondhand Goods Dealers Act requires, to prepare the buyback application form, and to pay you. Bank details are used only for the transfer.
+1276|色・|Enter the colour, IMEI and accessories as far as you know them. To find the IMEI ({0} digits), dial *#{1}# on the phone or look under "About" in Settings.
+1277|郵送|Used only to pay for a mail-in buyback into an account in your own name. The full account number is kept only on the private buyback application form and in our internal records, never in emails, social media or chat.
+1278|お申|Right after applying, send your items with a note showing your application number and your ID documents (first time only: a copy of your residence certificate or similar). We prepare the buyback application form, so you do not need to print or fill in anything. We inspect the items on arrival and, if all is well, pay on the next business day.
+1279|当店|To prevent unauthorised access, loss, damage, alteration or leaks of personal information, we take necessary and appropriate safety measures, such as managing access rights, encrypting communication and training our staff. Buyback application forms, bank details and copies of ID documents are kept in a private place that only assigned staff can open. We never post them in emails, social media or chat, or share them through links that anyone can open.

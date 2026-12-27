@@ -754,6 +754,21 @@ async function relayPrint(cat, params) {
   return r.json();
 }
 const XML_H = { 'content-type': 'text/xml; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+/* postal code → prefecture / city / town for the buyback form (/api/zip/1710021). The page asks its own site, so the visitor's
+   browser never contacts another service; only the 7 digits are passed on (zipcloud, Japan Post data). Cached for 30 days. */
+async function zipLookup(zip, ctx) {
+  const key = new Request(SITE + '/api/zip/' + zip), cache = caches.default;
+  const hit = await cache.match(key); if (hit) return hit;
+  const json = (o, st, age) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=' + age, 'x-content-type-options': 'nosniff' } });
+  try {
+    const r = await fetch('https://zipcloud.ibsnet.co.jp/api/search?zipcode=' + zip, { cf: { cacheTtl: 2592000 } });
+    const d = await r.json(), x = d && Array.isArray(d.results) && d.results[0];
+    if (!x) return json({ ok: false }, 404, 86400);
+    const res = json({ ok: true, pref: String(x.address1 || ''), city: String(x.address2 || ''), town: String(x.address3 || '') }, 200, 2592000);
+    ctx.waitUntil(cache.put(key, res.clone()));
+    return res;
+  } catch (e) { return json({ ok: false }, 502, 0); }
+}
 async function printEndpoint(req, env, token, test) {
   const cat = await catalog(env);
   if (!cat.relay) return new Response('not configured', { status: 503, headers: { 'cache-control': 'no-store' } });
@@ -832,6 +847,7 @@ export default {
     { const pm = /^\/print\/([A-Za-z0-9_-]{16,100})(\/test)?\/?$/.exec(path);
       if (pm) { try { return await printEndpoint(req, env, pm[1], !!pm[2]); } catch (e) { console.error(String(e && e.stack || e)); return new Response('error', { status: 502, headers: { 'cache-control': 'no-store' } }); } } }
     if (req.method !== 'GET' && req.method !== 'HEAD') return env.ASSETS.fetch(req);
+    { const zm = /^\/api\/zip\/(\d{7})$/.exec(path); if (zm) return zipLookup(zm[1], ctx); }
     // pages of an old, unrelated site that used this domain: tell Google they are gone for good (410) so they leave the index faster
     if (path === '/index.php' || /^\/product\/[0-9]+\.html?$/.test(path) || /^\/(lite|sustainability|kokuyo)\/?$/.test(path)) {
       return new Response('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>このページはありません｜買取日本</title><p>このページは削除されました。</p><p><a href="/">買取日本 トップページ</a> ・ <a href="/kaitori/">買取価格一覧</a></p>', { status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'public, max-age=86400' } });

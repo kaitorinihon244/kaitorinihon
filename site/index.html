@@ -872,6 +872,15 @@ button.cimg{cursor:pointer;width:auto}
 .bank-h b{display:block;font-size:.9375rem;font-weight:900}
 .bank-h span{display:block;margin-top:.125rem;font-size:.75rem;color:var(--muted)}
 .bank-note{margin-top:.375rem;font-size:.6875rem;line-height:1.5;color:var(--muted)}
+.fhint{font-size:.6875rem;line-height:1.5;color:var(--muted)}
+.itd{display:flex;flex-direction:column;gap:.75rem}
+.itc{border:1px solid var(--line);border-radius:.75rem;padding:.75rem;display:flex;flex-direction:column;gap:.625rem;background:var(--background)}
+.itc-h{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;font-size:.8125rem;font-weight:800}
+.itc-h small{display:block;font-weight:500;color:var(--muted);font-size:.6875rem}
+.itc .row2f{gap:.625rem}
+.itc .ctl{padding:.6rem .8rem}
+.itc-del{border:0;background:none;color:var(--price);font-size:.75rem;font-weight:700;cursor:pointer;padding:.25rem}
+.itd-add{align-self:flex-start;margin-top:.25rem}
 /* ID photos (mail-in applications): two slots, each a preview and a pick button */
 .id-guide{margin:.25rem 0 .625rem;padding:.625rem .75rem;border-radius:var(--r-sm);background:var(--brand-tint);font-size:.75rem;line-height:1.6;color:var(--foreground)}
 .id-slots{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
@@ -2006,7 +2015,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
           <label class="mcard"><input type="radio" name="apWay" id="apMail" value="mail"><b>郵送買取</b><span>お申し込み後、すぐに発送できます。到着後に検品し、翌営業日にお振込みします。</span><em>全国対応・東京と同じ価格</em></label>
         </div>
         <div class="fld"><span>お申込み商品</span><ul class="apitems" id="apItems"></ul></div>
-        <label class="fld" id="apFreeWrap" hidden><span>商品名・型番・数量（カートが空の場合）</span><textarea class="ctl" id="fItem" rows="3" placeholder="例: iPhone17 Pro 256GB 未開封 ×1" style="resize:none"></textarea><small class="err" hidden></small></label>
+        <div class="fld" id="apDetWrap"><span id="apDetH">商品の詳細</span><small class="fhint" id="apDetHint">色・IMEI・付属品は、わかる範囲でご入力ください。IMEI（15桁の数字）は、スマホで「*#06#」に発信するか、設定の「情報」で確認できます。</small><div class="itd" id="apDet"></div><button type="button" class="pill outline itd-add" id="apAddItem" hidden><span>＋ 商品を追加</span></button></div>
         <div class="apnav"><span></span><button class="pill brand arrow" type="button" data-next="2" data-arrow="right"><span>お客様情報へ<i class="ab"></i></span></button></div>
       </section>
       <!-- step 2: customer info -->
@@ -2017,7 +2026,20 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
           <label class="fld"><span>フリガナ *</span><input class="ctl" id="fKana" required placeholder="ヤマダ タロウ"><small class="err" hidden></small></label>
           <label class="fld"><span>メールアドレス *</span><input class="ctl" id="fEmail" type="email" required placeholder="you@example.com" autocomplete="email"><small class="err" hidden></small></label>
           <label class="fld"><span>電話番号 *</span><input class="ctl" id="fTel" type="tel" required placeholder="090-0000-0000" autocomplete="tel"><small class="err" hidden></small></label>
+          <label class="fld"><span>生年月日 *</span><input class="ctl" id="fDob" type="date" autocomplete="bday"><small class="err" hidden></small></label>
+          <label class="fld"><span>性別（任意）</span><select class="ctl" id="fGender"><option value="">回答しない</option><option value="男">男性</option><option value="女">女性</option></select></label>
+          <label class="fld"><span>ご職業 *</span><select class="ctl" id="fJob"><option value="">選んでください</option><option value="会社員">会社員</option><option value="自営業">自営業</option><option value="アルバイト">アルバイト</option><option value="学生">学生</option><option value="その他">その他</option></select><small class="err" hidden></small></label>
+          <label class="fld" id="fJobOtherWrap" hidden><span>ご職業（その他） *</span><input class="ctl" id="fJobOther" maxlength="20" placeholder="例: 公務員" autocomplete="off"><small class="err" hidden></small></label>
         </div>
+        <div class="bank-h"><b>ご住所</b><span>古物営業法にもとづく本人確認と取引の記録のため、ご本人の現住所をご入力ください。</span></div>
+        <div class="row2f">
+          <label class="fld"><span>郵便番号 *</span><input class="ctl" id="fZip" inputmode="numeric" maxlength="8" placeholder="171-0021" autocomplete="postal-code"><small class="err" hidden></small><small class="fhint" id="zipHint" hidden></small></label>
+          <label class="fld"><span>都道府県 *</span><select class="ctl" id="fPref" autocomplete="address-level1"></select><small class="err" hidden></small></label>
+          <label class="fld"><span>市区町村 *</span><input class="ctl" id="fCity" placeholder="例: 豊島区" autocomplete="address-level2"><small class="err" hidden></small></label>
+          <label class="fld"><span>町名・番地 *</span><input class="ctl" id="fStreet" placeholder="例: 西池袋1-10-2" autocomplete="address-line1"><small class="err" hidden></small></label>
+        </div>
+        <label class="fld"><span>建物名・部屋番号</span><input class="ctl" id="fBldg" placeholder="例: 日高ビル503" autocomplete="address-line2"></label>
+        <label class="fld"><span>インボイス登録番号（事業者の方のみ・任意）</span><input class="ctl" id="fInvoice" maxlength="16" placeholder="T1234567890123" autocomplete="off"><small class="err" hidden></small></label>
         <label class="fld" data-for="shop"><span>ご来店店舗 *</span><select class="ctl" id="fStore"></select><small class="err" hidden></small></label>
         <input type="text" name="website" id="fWebsite" tabindex="-1" autocomplete="off" aria-hidden="true" class="rq-hp">
         <div class="row2f" data-for="shop">
@@ -2025,20 +2047,17 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
           <label class="fld"><span>ご来店時間帯</span><select class="ctl" id="fVisitTime"><option>10:00〜12:00</option><option>12:00〜14:00</option><option>14:00〜16:00</option><option>16:00〜17:00</option></select></label>
         </div>
         <div data-for="mail" hidden>
-          <div class="row2f">
-            <label class="fld"><span>郵便番号 *</span><input class="ctl" id="fZip" inputmode="numeric" placeholder="101-0000" autocomplete="postal-code"><small class="err" hidden></small></label>
-            <label class="fld"><span>発送予定日 *</span><input class="ctl" id="fShip" type="date"><small class="err" hidden></small></label>
-          </div>
-          <label class="fld"><span>ご住所 *</span><input class="ctl" id="fAddr" placeholder="東京都千代田区〇〇 1-2-3" autocomplete="street-address"><small class="err" hidden></small></label>
-          <div class="bank-h"><b>お振込先の口座</b><span>買取代金のお振込みに使います。ご本人名義の口座をご入力ください。</span></div>
+          <label class="fld"><span>発送予定日 *</span><input class="ctl" id="fShip" type="date"><small class="err" hidden></small></label>
+          <div class="bank-h"><b>お振込先の口座</b><span>郵送買取の代金を、ご本人名義の口座へお振込みするためにだけ使います。口座番号の全桁は、非公開の買取申込書と社内の記録にだけ保存し、メール・SNS・チャットには載せません。</span></div>
           <div class="row2f">
             <label class="fld"><span>金融機関名 *</span><input class="ctl" id="fBank" placeholder="例: 三菱UFJ銀行" autocomplete="off"><small class="err" hidden></small></label>
             <label class="fld"><span>支店名 *</span><input class="ctl" id="fBranch" placeholder="例: 新宿支店" autocomplete="off"><small class="err" hidden></small></label>
-            <label class="fld"><span>口座種別 *</span><select class="ctl" id="fAcctType"><option>普通</option><option>当座</option><option>貯蓄</option></select></label>
-            <label class="fld"><span>口座番号 *</span><input class="ctl" id="fAcct" inputmode="numeric" placeholder="例: 1234567" autocomplete="off"><small class="err" hidden></small></label>
+            <label class="fld"><span>支店番号（3桁） *</span><input class="ctl" id="fBranchNo" inputmode="numeric" maxlength="3" placeholder="例: 123" autocomplete="off"><small class="err" hidden></small></label>
+            <label class="fld"><span>口座種別 *</span><select class="ctl" id="fAcctType"><option value="普通">普通</option><option value="当座">当座</option></select></label>
+            <label class="fld"><span>口座番号（7桁） *</span><input class="ctl" id="fAcct" inputmode="numeric" maxlength="8" placeholder="例: 1234567" autocomplete="off"><small class="err" hidden></small></label>
           </div>
           <label class="fld"><span>口座名義（カタカナ） *</span><input class="ctl" id="fHolder" placeholder="例: ヤマダ タロウ" autocomplete="off"><small class="err" hidden></small></label>
-          <p class="bank-note">ゆうちょ銀行の方は、他行からの振込用の店名（支店名）と口座番号をご入力ください。</p>
+          <p class="bank-note">ゆうちょ銀行の方は、他行からの振込用の店名（支店名）・店番（支店番号）・7桁の口座番号をご入力ください。</p>
           <div class="bank-h id-h"><b>本人確認書類の写真（2枚）</b><span>古物営業法にもとづく本人確認のため、書類の写真を2枚お送りください。確認以外には使いません。</span></div>
           <label class="fld"><span>書類の種類 *</span><select class="ctl" id="fIdType"><option value="">選んでください</option><option value="運転免許証">運転免許証</option><option value="パスポート">パスポート</option><option value="在留カード">在留カード</option><option value="マイナンバーカード">マイナンバーカード</option></select><small class="err" hidden></small></label>
           <p class="id-guide" id="idGuide" hidden></p>
@@ -2063,6 +2082,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
         <label class="agree"><input type="checkbox" id="fPromo"><span>キャンペーン・お得な情報のメールを受け取る（任意・いつでも停止できます）</span></label>
         <label class="agree" id="fPtsWrap" hidden><input type="checkbox" id="fPts"><span id="fPtsT"></span></label>
         <label class="agree" id="fReviewWrap" hidden><input type="checkbox" id="fReview"><span id="fReviewT"></span></label>
+        <p class="rq-note">ご入力の個人情報は、古物営業法にもとづく本人確認と取引の記録、買取申込書の作成、買取代金のお支払いのために使います。口座情報はお振込みにだけ使います。</p>
         <label class="agree"><input type="checkbox" id="fAgree1"><span>買取利用規約・<button type="button" class="pv-link" data-privacy>プライバシーポリシー</button>に同意します</span></label>
         <label class="agree"><input type="checkbox" id="fAgree2">18歳以上です（18歳未満・高校生の方は保護者同意書が必要です）</label>
         <p class="err" id="apAgreeErr" hidden>同意事項にチェックを入れてください。</p>
@@ -2411,18 +2431,19 @@ Cookieやブラウザのローカルストレージは、ウェブサイトが�
 本ポリシーは、必要に応じて変更することがあります。変更後の内容は当サイトに掲載した時点から効力を生じます。
 ■ 7. お問い合わせ
 Cookie等の取り扱いに関するお問い合わせは、店舗一覧に記載の各店舗までご連絡ください。`,
-  privacyDate:"2026年10月29日 制定",
+  privacyDate:"2026年12月27日 改定",
   privacy:`{brand}（以下「当店」といいます）は、買取サービスをご利用いただくお客様の個人情報を、個人情報の保護に関する法律（個人情報保護法）その他の関係法令に従い、以下のとおり適切に取り扱います。
 ■ 1. 取得する個人情報
-・お名前、フリガナ、生年月日、性別、ご住所、電話番号、メールアドレス
+・お名前、フリガナ、生年月日、年齢、性別、職業、ご住所、電話番号、メールアドレス、インボイス登録番号（事業者の方のみ）
 ・本人確認書類（運転免許証、マイナンバーカードの表面、健康保険証、パスポート等）の記載事項および写し
-・振込先の金融機関名、支店名、口座番号、口座名義
-・お申込み商品、査定・買取の内容と履歴、お問い合わせの内容
+・振込先の金融機関名、支店名、支店番号、口座種別、口座番号、口座名義
+・お申込み商品（機種名、容量、色、状態、付属品、IMEI・シリアル番号）、査定・買取の内容と履歴、お問い合わせの内容
 ・当サイトの閲覧履歴、端末情報、Cookie等の識別子
 ※マイナンバー（個人番号）は取得しません。裏面のコピーはお送りいただかないようお願いします。
 ■ 2. 利用目的
 当店は、取得した個人情報を次の目的で利用します。
-・買取のお申込み受付、査定、検品、代金のお支払い
+・買取のお申込み受付、買取申込書の作成、査定、検品、代金のお支払い
+※振込先の口座情報は、郵送買取の代金をお客様ご本人の口座へお振込みするためにだけ利用します。
 ・古物営業法および犯罪による収益の移転防止に関する法律に基づく本人確認と取引記録の作成・保存
 ・お申込みやお問い合わせへのご連絡、郵送キットの発送
 ・キャンペーン、新サービス等のご案内（ご希望されない場合はいつでも停止できます）
@@ -2437,7 +2458,7 @@ Cookie等の取り扱いに関するお問い合わせは、店舗一覧に記�
 ■ 4. 業務の委託
 当店は、配送、決済・振込、システム運用などの業務を外部に委託する場合があります。その際は、個人情報を適切に取り扱う委託先を選び、必要かつ適切な監督を行います。
 ■ 5. 安全管理措置
-当店は、個人情報への不正アクセス、紛失、破損、改ざん、漏えいを防ぐため、アクセス権限の管理、通信の暗号化、従業員への教育など、必要かつ適切な安全管理措置を講じます。
+当店は、個人情報への不正アクセス、紛失、破損、改ざん、漏えいを防ぐため、アクセス権限の管理、通信の暗号化、従業員への教育など、必要かつ適切な安全管理措置を講じます。買取申込書、口座情報および本人確認書類の写しは、閲覧できる担当者を限定した非公開の場所に保存し、メール・SNS・チャットへの掲載や、誰でも開けるリンクでの共有はしません。
 ■ 6. 保存期間
 本人確認記録および取引記録は、古物営業法等の定めに従い、取引の日から3年間（法令でそれより長い期間が定められている場合はその期間）保存します。保存期間を過ぎた情報は、復元できない方法で廃棄します。
 ■ 7. Cookie等の利用
@@ -2949,7 +2970,10 @@ document.addEventListener('click',e=>{ if(e.target.closest('[data-signin-open]')
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-join]'); if(!b) return; const em=$(b.dataset.join==='f'?'#fEmail':'#byEmail').value.trim(); if(!member) Object.assign(acState,{view:'email',email:em,ok:false}); openAC(); });
 document.addEventListener('click',e=>{ if(e.target.closest('[data-to-mypage]')) openAC(); });   // opens on top, so closing it or saving returns to the received order
 /* fill the application form from the member profile (only empty fields) */
-function fillFromMember(){ if(!member) return; const map={'#fName':member.name,'#fKana':member.kana,'#fEmail':member.email,'#fTel':member.tel,'#fZip':member.zip,'#fAddr':member.addr};
+function fillFromMember(){ if(!member) return;
+  // a saved address "東京都豊島区西池袋1-2-3 ビル" is split into prefecture, city and the rest
+  const ad=String(member.addr||'').trim(), pf=PREFS.find(x=>ad.startsWith(x))||'', rest=ad.slice(pf.length).trim(), cm=rest.match(/^(.+?[市区町村])(.*)$/);
+  const map={'#fName':member.name,'#fKana':member.kana,'#fEmail':member.email,'#fTel':member.tel,'#fZip':member.zip,'#fPref':pf,'#fCity':pf&&cm?cm[1]:'','#fStreet':pf&&cm?cm[2].trim():rest};
   for(const k in map){ const el=$(k); if(el&&!el.value&&map[k]) el.value=map[k]; } }
 /* request for an unlisted product: the visitor's own device sends it (share sheet / LINE / mail),
    because public visitors cannot write to the page. Photos are shrunk before sharing. */
@@ -3231,9 +3255,10 @@ function sbGrade(c){ const {cond,opt}=optOf(c), t=cond&&cond.type; if(t==='new'|
 /* one request per cart line; resolves {kr:'KR-1, KR-2', fail:''} and never rejects (the shop is notified either way) */
 async function sbBuyback(pl,m){
   try{ const v=s=>($(s).value||'').trim(), store=v('#fStore'), shopId=m==='shop'?await sbShopId(store):null;
-    const lines=cart.length?cart.slice(0,10).map(c=>{ const p=findP(c.id), n=p?p.n:'', st=(n.match(/\d+\s?(?:GB|TB)/i)||[''])[0]; return {model:((sbBrand(n)+' '+n.replace(st,'')).replace(/\s+/g,' ').trim()),storage:st.replace(/\s/g,''),grade:sbGrade(c),note:lineLabel(c)+' ×'+c.qty}; }):[{model:v('#fItem').slice(0,120),storage:'',grade:'used_a',note:''}];
+    const lines=cart.length?cart.slice(0,10).map(c=>{ const p=findP(c.id), n=p?p.n:'', st=(n.match(/\d+\s?(?:GB|TB)/i)||[''])[0]; return {model:((sbBrand(n)+' '+n.replace(st,'')).replace(/\s+/g,' ').trim()),storage:st.replace(/\s/g,''),grade:sbGrade(c),note:lineLabel(c)+' ×'+c.qty}; })
+      :freeItems.map(freeDetail).filter(d=>d.model).slice(0,10).map(d=>({model:[d.maker,d.model].filter(Boolean).join(' ').slice(0,120),storage:d.cap,grade:/^新品・未開封/.test(d.cond)?'unused':/^新品/.test(d.cond)?'unused':/傷・使用感|ジャンク/.test(d.cond)?'used_c':'used_a',note:d.cond+' ×'+d.qty}));
     const res=await Promise.allSettled(lines.map(l=>sbRpc('submit_buyback_request',{_model:l.model,_storage:l.storage,_grade:l.grade,_method:m==='shop'?'store':'mail',_name:v('#fName'),_phone:v('#fTel'),_email:v('#fEmail'),_shop_id:shopId,
-      _preferred_date:m==='shop'&&v('#fVisit')?v('#fVisit'):null,_postal_code:m==='mail'?v('#fZip'):'',_address:m==='mail'?v('#fAddr'):'',_condition_note:l.note,_message:(pts&&pts.code?'会員コード '+pts.code+' ':'')+(m==='shop'?store+' ':'')+v('#fNote'),_website:v('#fWebsite')})));
+      _preferred_date:m==='shop'&&v('#fVisit')?v('#fVisit'):null,_postal_code:m==='mail'?v('#fZip'):'',_address:m==='mail'?addrText():'',_condition_note:l.note,_message:(pts&&pts.code?'会員コード '+pts.code+' ':'')+(m==='shop'?store+' ':'')+v('#fNote'),_website:v('#fWebsite')})));
     const ok=res.filter(r=>r.status==='fulfilled').map(r=>r.value), bad=res.filter(r=>r.status==='rejected').map(r=>r.reason.message);
     return {kr:ok.join(', '),fail:bad.length?bad[0]:''}; }
   catch(e){ return {kr:'',fail:(e&&e.message)||'失敗'}; } }
@@ -3492,10 +3517,65 @@ const way=()=>$('input[name="apWay"]:checked').value;
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const rvBuyOn=()=>{ const el=$('#fReview'); return !!(el&&el.checked&&RVB()>0&&cart.length); };
 function itemsHTML(){ if(!cart.length) return ''; const rv=rvBuyOn()?RVB():0, pu=ptOn('fPts'); return cart.map(c=>{ const p=findP(c.id); return `<li><span>${esc(p.n)}<small>${esc(lineLabel(c))} × ${c.qty}</small></span><b>${yen(unitOf(c)*c.qty)}</b></li>`; }).join('')+(rv?`<li><span>クチコミ特典<small>Googleクチコミのご投稿</small></span><b>+${yen(rv)}</b></li>`:'')+(pu?`<li><span>ポイント特典</span><b>+${yen(pu)}</b></li>`:'')+`<li class="tot"><span>買取予定合計（上限）</span><b>${yen(cartTotal()+rv+pu)}</b></li>`; }
+/* ---- 買取申込書 details: every answer below is printed on the shop's filled 買取申込書 (relay AppForm.gs) ----
+   Cart lines get colour, IMEI / serial and accessories; with an empty cart the customer adds item rows.
+   Nothing here is kept in the browser's storage: it lives in this page's memory until the form is sent or closed. */
+const PREFS=['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県','新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県','静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県','鳥取県','島根県','岡山県','広島県','山口県','徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県','熊本県','大分県','宮崎県','鹿児島県','沖縄県'];
+const KINDS=['スマートフォン','タブレット','パソコン','スマートウォッチ','その他'];
+const CONDS=['新品・未開封','新品・開封済み','中古（傷が少ない）','中古（傷・使用感あり）','故障・ジャンク'];
+let det={}, freeItems=[];   // det: cart line → {color, ids, acc}; freeItems: rows typed in with an empty cart
+const lineKey=c=>[c.id,c.ci,c.oi,c.sb?c.sb.code:''].join('|');
+const nk=s=>String(s||'').normalize('NFKC');
+const idList=s=>nk(s).toUpperCase().split(/[\s,、，;／/]+/).map(x=>x.replace(/-/g,'')).filter(Boolean);
+const luhn=d=>{ let sum=0; for(let i=0;i<d.length;i++){ let x=+d[d.length-1-i]; if(i%2){ x*=2; if(x>9) x-=9; } sum+=x; } return sum%10===0; };
+// one IMEI (15 digits, check digit right) or a serial number (8–14 letters and digits); '' = fine
+function idErr(s,qty){ const l=idList(s); if(!l.length) return '';
+  for(const x of l){ if(/^\d+$/.test(x)){ if(x.length!==15) return 'IMEIは15桁の数字です'; if(!luhn(x)) return 'IMEIの数字をご確認ください（最後の1桁が合いません）'; } else if(!/^[A-Z0-9]{8,14}$/.test(x)) return 'シリアル番号は英数字8〜14文字です'; }
+  if(new Set(l).size!==l.length) return '同じ番号が2回入力されています';
+  if(l.length>qty) return `台数（${qty}台）より多い番号が入力されています`; return ''; }
+const capOf=n=>/\//.test(n)?'':((String(n).match(/\d+\s?(?:GB|TB)/i)||[''])[0].replace(/\s/g,''));
+function cartDetail(c){ const p=findP(c.id)||{}, n=p.n||'', cap=capOf(n), d=det[lineKey(c)]||{};
+  return {maker:sbBrand(n),model:(cap?n.replace(/\d+\s?(?:GB|TB)/i,''):n).replace(/\s+/g,' ').trim(),cap,cond:lineLabel(c),color:(d.color||'').trim(),acc:(d.acc||'').trim(),ids:idList(d.ids),qty:c.qty}; }
+function freeDetail(f){ return {kind:f.kind||'',maker:(f.maker||'').trim(),model:(f.model||'').trim(),cap:nk(f.cap).trim(),cond:f.cond||'',color:(f.color||'').trim(),acc:(f.acc||'').trim(),ids:idList(f.ids),qty:Math.max(1,Math.min(99,parseInt(nk(f.qty),10)||1))}; }
+const allDetails=()=>cart.length?cart.slice(0,50).map(cartDetail):freeItems.map(freeDetail).filter(d=>d.model);
+const fldT=(lab,f,val,ph,extra)=>`<label class="fld"><span>${lab}</span><input class="ctl" data-f="${f}" value="${esc(val||'')}" placeholder="${esc(ph)}" autocomplete="off"${extra||''}><small class="err" hidden></small></label>`;
+const fldS=(lab,f,val,opts,first)=>`<label class="fld"><span>${lab}</span><select class="ctl" data-f="${f}">${first?`<option value="">${first}</option>`:''}${opts.map(o=>`<option value="${esc(o)}"${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select><small class="err" hidden></small></label>`;
+function drawDet(){ const box=$('#apDet'); $('#apAddItem').hidden=!!cart.length||freeItems.length>=20;
+  $('#apDetH').textContent=cart.length?'商品の詳細':'お申込み商品 *';
+  if(cart.length){ box.innerHTML=cart.slice(0,50).map(c=>{ const p=findP(c.id)||{}, d=det[lineKey(c)]||{};
+    return `<div class="itc" data-key="${esc(lineKey(c))}" data-qty="${c.qty}"><div class="itc-h"><span>${esc(p.n||'')}<small>${esc(lineLabel(c))} × ${c.qty}</small></span></div><div class="row2f">${fldT('色','color',d.color,'例: ブラック')}${fldT(c.qty>1?'IMEI・シリアル番号（1台ずつ、スペース区切り）':'IMEI・シリアル番号','ids',d.ids,c.qty>1?'例: 356789012345678 351234567890123':'例: 356789012345678',' autocapitalize="characters"')}</div>${fldT('付属品','acc',d.acc,'例: 箱・ケーブル（なしの場合は空欄）')}</div>`; }).join(''); return; }
+  if(!freeItems.length) freeItems.push({qty:1});
+  box.innerHTML=freeItems.map((f,i)=>`<div class="itc" data-fi="${i}"><div class="itc-h"><span>商品 ${i+1}</span>${freeItems.length>1?`<button type="button" class="itc-del" data-fidel="${i}">削除</button>`:''}</div>
+    <div class="row2f">${fldS('種類','kind',f.kind,KINDS,'選んでください')}${fldT('メーカー','maker',f.maker,'例: Apple')}${fldT('機種名 *','model',f.model,'例: iPhone 17 Pro')}${fldT('容量','cap',f.cap,'例: 256GB')}${fldS('状態 *','cond',f.cond,CONDS,'選んでください')}${fldT('色','color',f.color,'例: シルバー')}${fldT('IMEI・シリアル番号','ids',f.ids,'例: 356789012345678',' autocapitalize="characters"')}${fldT('数量','qty',f.qty||1,'1',' inputmode="numeric" maxlength="2"')}</div>${fldT('付属品','acc',f.acc,'例: 箱・ケーブル（なしの場合は空欄）')}</div>`).join(''); }
+$('#apDet').addEventListener('input',e=>{ const el=e.target.closest('[data-f]'); if(!el) return; const card=el.closest('.itc'), f=el.dataset.f;
+  if(card.dataset.key!=null){ const k=card.dataset.key; (det[k]=det[k]||{})[f]=el.value; } else freeItems[+card.dataset.fi][f]=el.value;
+  const fld=el.closest('.fld'); if(fld.classList.contains('bad')){ fld.classList.remove('bad'); $('.err',fld).hidden=true; } });
+$('#apDet').addEventListener('click',e=>{ const b=e.target.closest('[data-fidel]'); if(!b) return; freeItems.splice(+b.dataset.fidel,1); drawDet(); });
+$('#apAddItem').onclick=()=>{ if(freeItems.length>=20) return; freeItems.push({qty:1}); drawDet(); $(`#apDet [data-fi="${freeItems.length-1}"] select`)?.focus(); };
+function detBad(el,msg){ const fld=el.closest('.fld'), er=$('.err',fld); fld.classList.add('bad'); er.hidden=false; er.textContent=msg; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+function validateDet(){ let ok=true;
+  $$('#apDet .itc').forEach(card=>{ const g=f=>$(`[data-f="${f}"]`,card), qty=card.dataset.key!=null?+card.dataset.qty:Math.max(1,parseInt(nk(g('qty').value),10)||1);
+    if(card.dataset.fi!=null){ if(!g('model').value.trim()){ detBad(g('model'),'機種名を入力してください'); ok=false; } if(!g('cond').value){ detBad(g('cond'),'状態を選んでください'); ok=false; }
+      const q=nk(g('qty').value).trim(); if(q&&!/^\d{1,2}$/.test(q)||q==='0'){ detBad(g('qty'),'1〜99の数字で入力してください'); ok=false; } }
+    const ie=idErr(g('ids').value,qty); if(ie){ detBad(g('ids'),ie); ok=false; } });
+  if(!ok) $('#apDet .fld.bad .ctl')?.focus(); return ok; }
+const detText=d=>[d.color,d.ids.length?'IMEI・シリアル '+d.ids.join(' '):'',d.acc?'付属品 '+d.acc:''].filter(Boolean).join(' / ');
+const freeSummary=()=>freeItems.map(freeDetail).filter(d=>d.model).map(d=>[d.kind,d.maker,d.model,d.cap,d.cond].filter(Boolean).join(' ')+' ×'+d.qty+(detText(d)?'（'+detText(d)+'）':'')).join('\n');
+/* address: the postal code fills in prefecture, city and town (through this site's /api/zip; only the 7 digits are sent) */
+$('#fPref').innerHTML='<option value="">選んでください</option>'+PREFS.map(x=>`<option value="${x}">${x}</option>`).join('');
+let zipAsked='';
+$('#fZip').addEventListener('input',()=>{ const z=nk($('#fZip').value).replace(/\D/g,''); if(z.length!==7||z===zipAsked) return; zipAsked=z; const h=$('#zipHint');
+  fetch('/api/zip/'+z).then(r=>r.ok?r.json():null).then(d=>{ if(!d||!d.ok){ h.hidden=false; h.textContent='住所が見つかりませんでした。郵便番号をご確認のうえ、住所を入力してください。'; return; }
+    h.hidden=true; if(PREFS.includes(d.pref)) $('#fPref').value=d.pref; $('#fCity').value=d.city; const st=$('#fStreet'); if(!st.value.trim()||!st.value.startsWith(d.town)) st.value=d.town; st.focus(); st.setSelectionRange(st.value.length,st.value.length);
+    ['#fPref','#fCity','#fStreet'].forEach(s=>{ const f=$(s).closest('.fld'); f.classList.remove('bad'); $('.err',f).hidden=true; }); }).catch(()=>{}); });
+$('#fJob').addEventListener('change',()=>{ $('#fJobOtherWrap').hidden=$('#fJob').value!=='その他'; });
+$('#mForm').addEventListener('input',e=>{ const f=e.target.closest('.fld'); if(f&&f.classList.contains('bad')&&!f.closest('#apDet')){ f.classList.remove('bad'); const er=$('.err',f); if(er) er.hidden=true; } });
+const addrText=()=>[$('#fPref').value,$('#fCity').value.trim(),$('#fStreet').value.trim(),$('#fBldg').value.trim()].filter(Boolean).join(' ').replace(/^(\S+) (\S+) /,'$1$2').trim();
+function ageOf(dob){ const a=dob.split('-').map(Number), t=new Date(); let y=t.getFullYear()-a[0]; if(t.getMonth()+1<a[1]||(t.getMonth()+1===a[1]&&t.getDate()<a[2])) y--; return y; }
 let sbPrev=null;   // request numbers already saved in the stock system, so a second try does not save the same application twice
 function setStep(n){ apStep=n; if(n<3) sbPrev=null; $$('#mForm [data-step]').forEach(s=>s.hidden=+s.dataset.step!==n); $('#mForm').hidden=n===4; $('#mDone').hidden=n!==4;
   $$('#apStepper li').forEach(li=>{ const s=+li.dataset.s; li.classList.toggle('on',s===n); li.classList.toggle('done',s<n); if(s===n) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current'); });
-  if(n===1){ const h=itemsHTML(); $('#apItems').innerHTML=h||'<li><span>カートは空です。下の欄に商品をご記入いただくか、価格表から商品を追加してください。</span></li>'; $('#apFreeWrap').hidden=!!cart.length; }
+  if(n===1){ const h=itemsHTML(); $('#apItems').innerHTML=h||'<li><span>カートは空です。下の欄に商品をご記入いただくか、価格表から商品を追加してください。</span></li>'; drawDet(); }
   if(n===2){ const m=way(); $$('[data-for]').forEach(el=>el.hidden=el.dataset.for!==m); const t=new Date(); t.setDate(t.getDate()+1); ['#fVisit','#fShip'].forEach(s=>{ const el=$(s); el.min=ymd(new Date()); if(!el.value) el.value=ymd(t); }); }
   if(n===3){ rvDraw(); drawConfirm(); }
   $('#panel').scrollTop=0; setTimeout(()=>$(`#mForm [data-step="${n}"] input:not([type=radio]), #mForm [data-step="${n}"] button, #mDone button`)?.focus({preventScroll:true}),60); }
@@ -3520,24 +3600,32 @@ $('#idSlots').addEventListener('change',async e=>{ const f=e.target.closest('[da
   try{ idPhotos[i]=await idShrink(file); err.hidden=true; }catch(_){ err.hidden=false; err.textContent='この画像は読み込めませんでした。別の写真をお試しください。'; } idDraw(); });
 $('#idSlots').addEventListener('click',e=>{ const d=e.target.closest('[data-iddel]'); if(!d) return; idPhotos[+d.dataset.iddel]=null; idDraw(); });
 $('#fIdType').addEventListener('change',()=>{ const fld=$('#fIdType').closest('.fld'); fld.classList.remove('bad'); $('.err',fld).hidden=true; $('#idErr').hidden=true; idPhotos=[null,null]; idDraw(); });
-function fieldsFor(n){ const m=way(); if(n===1) return cart.length?[]:[['#fItem','商品名をご記入ください']];
-  if(n===2) return [['#fName'],['#fKana'],['#fEmail','メールアドレスの形式で入力してください'],['#fTel','電話番号を入力してください'],...(m==='shop'?[['#fStore','ご来店店舗を選んでください'],['#fVisit','ご来店予定日を選んでください']]:[['#fZip','郵便番号を入力してください'],['#fShip','発送予定日を選んでください'],['#fAddr','ご住所を入力してください'],['#fBank'],['#fBranch'],['#fAcct','口座番号を数字で入力してください'],['#fHolder','口座名義をカタカナで入力してください']])];
+function fieldsFor(n){ const m=way(); if(n===1) return [];
+  if(n===2) return [['#fName'],['#fKana','フリガナはカタカナで入力してください'],['#fEmail','メールアドレスの形式で入力してください'],['#fTel','電話番号を入力してください'],['#fDob','生年月日をご確認ください'],['#fJob','ご職業を選んでください'],...($('#fJob').value==='その他'?[['#fJobOther']]:[]),
+    ['#fZip','郵便番号は7桁の数字で入力してください'],['#fPref','都道府県を選んでください'],['#fCity'],['#fStreet'],...($('#fInvoice').value.trim()?[['#fInvoice','インボイス登録番号は「T」と13桁の数字です']]:[]),
+    ...(m==='shop'?[['#fStore','ご来店店舗を選んでください'],['#fVisit','ご来店予定日を選んでください']]:[['#fShip','発送予定日を選んでください'],['#fBank'],['#fBranch'],['#fBranchNo','支店番号は3桁の数字です'],['#fAcct','口座番号は7桁の数字です'],['#fHolder','口座名義をカタカナで入力してください']])];
   return []; }
-function validate(n){ let ok=true; fieldsFor(n).forEach(([s,msg])=>{ const el=$(s), fld=el.closest('.fld'), er=$('.err',fld); const v=el.value.trim(); let bad=!v; if(!bad&&el.type==='email') bad=!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); if(!bad&&s==='#fTel') bad=!/^[0-9０-９+\-()\s]{9,}$/.test(v); if(!bad&&s==='#fZip') bad=!/^\d{3}-?\d{4}$/.test(v); if(!bad&&s==='#fAcct') bad=!/^\d{4,14}$/.test(v.normalize('NFKC').replace(/[\s-]/g,'')); if(!bad&&s==='#fHolder') bad=!/^[ァ-ヶーｦ-ﾟ･・\s()（）.．A-Za-z0-9]+$/.test(v);
-  fld.classList.toggle('bad',bad); er.hidden=!bad; er.textContent=bad?(v?(msg||'正しく入力してください'):'入力してください'):''; if(bad){ ok=false; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } }); if(n===2&&way()==='mail'&&!idCheck()) ok=false; if(!ok) $(`#mForm [data-step="${n}"] .fld.bad .ctl`)?.focus(); return ok; }
-function drawConfirm(){ const m=way(); $('#apItems2').innerHTML=itemsHTML()||`<li><span>${esc($('#fItem').value)}</span></li>`;
+function validate(n){ let ok=true; fieldsFor(n).forEach(([s,msg])=>{ const el=$(s), fld=el.closest('.fld'), er=$('.err',fld); const v=el.value.trim(); let bad=!v; if(!bad&&el.type==='email') bad=!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); if(!bad&&s==='#fTel') bad=!/^[0-9０-９+\-()\s]{9,}$/.test(v); const w=v.normalize('NFKC'); if(!bad&&s==='#fZip') bad=!/^\d{3}-?\d{4}$/.test(w); if(!bad&&s==='#fAcct') bad=!/^\d{7}$/.test(w.replace(/[\s-]/g,'')); if(!bad&&s==='#fBranchNo') bad=!/^\d{3}$/.test(w.trim()); if(!bad&&(s==='#fHolder'||s==='#fKana')) bad=!/^[ァ-ヶー・\s（）()]+$/.test(w);
+  if(!bad&&s==='#fInvoice') bad=!/^T?\d{13}$/i.test(w.replace(/[\s-]/g,'')); if(!bad&&s==='#fDob'){ const y=+w.slice(0,4); bad=!/^\d{4}-\d{2}-\d{2}$/.test(w)||y<1900||ageOf(w)<0||ageOf(w)>110; }
+  fld.classList.toggle('bad',bad); er.hidden=!bad; er.textContent=bad?(v?(msg||'正しく入力してください'):'入力してください'):''; if(bad){ ok=false; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } }); if(n===2&&way()==='mail'&&!idCheck()) ok=false; if(n===1&&!validateDet()) return false; if(!ok) $(`#mForm [data-step="${n}"] .fld.bad .ctl`)?.focus(); return ok; }
+const itemsConfHTML=()=>itemsHTML()||freeItems.map(freeDetail).filter(d=>d.model).map(d=>`<li><span>${esc([d.maker,d.model,d.cap].filter(Boolean).join(' '))}<small>${esc([d.kind,d.cond].filter(Boolean).join(' · '))} × ${d.qty}</small></span></li>`).join('');
+function drawConfirm(){ const m=way(); $('#apItems2').innerHTML=itemsConfHTML();
+  const dets=allDetails().map(d=>[d.model,detText(d)]).filter(x=>x[1]);
   const rows=[['買取方法',m==='shop'?'店頭買取':'郵送買取'],['お名前',`${$('#fName').value}（${$('#fKana').value}）`],['メール',$('#fEmail').value],['電話番号',$('#fTel').value],
-   ...(m==='shop'?[['ご来店店舗',$('#fStore').value],['ご来店予定',`${$('#fVisit').value} ${$('#fVisitTime').value}`]]:[['ご住所',`〒${$('#fZip').value} ${$('#fAddr').value}`],['発送予定日',$('#fShip').value],['お振込先',`${$('#fBank').value} ${$('#fBranch').value} ${$('#fAcctType').value} ${$('#fAcct').value} ${$('#fHolder').value}`],['本人確認書類',`${$('#fIdType').value}（写真2枚）`]]),['備考',$('#fNote').value||'—']];
+   ['生年月日',`${$('#fDob').value}（${ageOf($('#fDob').value)}歳）`],['性別',$('#fGender').value?($('#fGender').value==='男'?'男性':'女性'):'回答しない'],['ご職業',$('#fJob').value==='その他'?`その他（${$('#fJobOther').value}）`:$('#fJob').value],
+   ['ご住所',`〒${$('#fZip').value} ${addrText()}`],...($('#fInvoice').value.trim()?[['インボイス登録番号',$('#fInvoice').value]]:[]),
+   ...(m==='shop'?[['ご来店店舗',$('#fStore').value],['ご来店予定',`${$('#fVisit').value} ${$('#fVisitTime').value}`]]:[['発送予定日',$('#fShip').value],['お振込先',`${$('#fBank').value} ${$('#fBranch').value}（${$('#fBranchNo').value}） ${$('#fAcctType').value} ${$('#fAcct').value} ${$('#fHolder').value}`],['本人確認書類',`${$('#fIdType').value}（写真2枚）`]]),
+   ...dets.map(([a,b])=>['商品の詳細',`${a}：${b}`]),['備考',$('#fNote').value||'—']];
   $('#apConf').innerHTML=rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
-  $('#apMethodNote').textContent=m==='shop'?'ご来店時は商品と本人確認書類（運転免許証・マイナンバーカード・在留カード・パスポートなど顔写真付きのもの）をお持ちください。表示価格は上限で、店頭での検品後に正式な金額をご提示します。':'お申し込み後すぐに、商品・買取依頼書・本人確認書類（初回のみ住民票の写しなど）を同封して発送してください。到着後に検品し、問題がなければ翌営業日にお振込みします。'; drawMailTo(); }
+  $('#apMethodNote').textContent=m==='shop'?'ご来店時は商品と本人確認書類（運転免許証・マイナンバーカード・在留カード・パスポートなど顔写真付きのもの）をお持ちください。表示価格は上限で、店頭での検品後に正式な金額をご提示します。':'お申し込み後すぐに、商品・申込番号を書いたメモ・本人確認書類（初回のみ住民票の写しなど）を同封して発送してください。買取申込書は当店で作成するため、印刷・ご記入は不要です。到着後に検品し、問題がなければ翌営業日にお振込みします。'; drawMailTo(); }
 function drawMailTo(){ $$('[data-mail-to]').forEach(b=>{ b.hidden=way()!=='mail'; b.querySelector('.mt-text').textContent=MAIL_TO.join('\n'); }); }
 document.addEventListener('click',async e=>{ if(!e.target.closest('[data-mail-copy]')) return; toast(await rqCopy(MAIL_TO.join('\n'))?'送り先をコピーしました':'コピーできませんでした'); });
 function fillStoreSel(){ const el=$('#fStore'), cur=el.value; el.innerHTML='<option value="">選んでください</option>'+(site.stores||[]).map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join(''); el.value=cur; }
 function openModal(){ if(modalOpen) return; fillStoreSel(); fillFromMember(); lgSync(); modalOpen=true; lastFocus=document.activeElement; stopScroll(); modal.classList.remove('closing'); showOverlay(modal); setStep(1); }
 function closeModal(){ if(!modalOpen) return; modalOpen=false; modal.classList.add('closing'); hideOverlay(modal,null,450); startScroll(); if(apStep===4) setTimeout(resetForm,750); lastFocus?.focus?.(); }
-function resetForm(){ $$('#mForm input:not([type=radio]):not([type=checkbox]), #mForm textarea').forEach(el=>el.value=''); $$('#mForm input[type=checkbox]').forEach(el=>el.checked=false); $('#apShop').checked=true; $('#fStore').value=''; idReset(); $$('#mForm .fld').forEach(f=>{ f.classList.remove('bad'); const er=$('.err',f); if(er) er.hidden=true; }); $('#mSubmit .lbl').textContent=mSubLbl(); $('#mSubmit').disabled=false; apStep=1; }
+function resetForm(){ $$('#mForm input:not([type=radio]):not([type=checkbox]), #mForm textarea').forEach(el=>el.value=''); $$('#mForm input[type=checkbox]').forEach(el=>el.checked=false); $('#apShop').checked=true; ['#fStore','#fGender','#fJob','#fPref'].forEach(x=>$(x).value=''); $('#fAcctType').value='普通'; $('#fJobOtherWrap').hidden=true; zipAsked=''; det={}; freeItems=[]; idReset(); $$('#mForm .fld').forEach(f=>{ f.classList.remove('bad'); const er=$('.err',f); if(er) er.hidden=true; }); $('#mSubmit .lbl').textContent=mSubLbl(); $('#mSubmit').disabled=false; apStep=1; }
 modal.addEventListener('click',e=>{ if(e.target===modal){ closeModal(); return; } const b=e.target.closest('[data-next]'); if(!b) return; const n=+b.dataset.next; if(n>apStep&&!validate(apStep)) return; setStep(n); });
-$('#fPts').onchange=$('#fReview').onchange=()=>{ $('#apItems2').innerHTML=itemsHTML()||`<li><span>${esc($('#fItem').value)}</span></li>`; };
+$('#fPts').onchange=$('#fReview').onchange=()=>{ $('#apItems2').innerHTML=itemsConfHTML(); };
 $('#mClose').onclick=closeModal; $('#mDoneClose').onclick=closeModal;
 modal.addEventListener('keydown',e=>trap(modal,e));
 function mAgreed(){ const ok=$('#fAgree1').checked&&$('#fAgree2').checked; $('#apAgreeErr').hidden=ok; if(!ok) ($('#fAgree1').checked?$('#fAgree2'):$('#fAgree1')).focus(); return ok; }
@@ -3545,19 +3633,21 @@ $('#mSubmit').onclick=async()=>{ if($('#mSubmit').disabled||!mAgreed()) return;
   $('#mSubmit .lbl').textContent='送信中…'; $('#mSubmit').disabled=true;
   const finish=no=>{ $('#apNo').textContent=no;
     const steps=way()==='shop'?[['ご来店',`${$('#fVisit').value} ${$('#fVisitTime').value}に、商品と本人確認書類をお持ちください。`],['検品・査定','スタッフが動作・状態を確認し、正式な買取価格をご提示します。'],['現金でお支払い','ご納得いただければ、その場で現金をお渡しします。']]
-      :[['受付メール','お申し込み内容と送り先をメールでお送りします。'],['発送',`お申し込み後すぐ（${$('#fShip').value}予定）に、商品と買取依頼書を同封して、下記の送り先へ発送してください。`],['検品・査定','到着後に検品します。申込内容と違う場合のみご連絡します。'],['お振込み','検品完了の翌営業日にお振込みします。']];
+      :[['受付メール','お申し込み内容と送り先をメールでお送りします。'],['発送',`お申し込み後すぐ（${$('#fShip').value}予定）に、商品と申込番号を書いたメモを同封して、下記の送り先へ発送してください。買取申込書は当店で作成します。`],['検品・査定','到着後に検品します。申込内容と違う場合のみご連絡します。'],['お振込み','検品完了の翌営業日にお振込みします。']];
     $('#apNext').innerHTML=steps.map((s,i)=>`<li><i>${i+1}</i><span><b>${esc(s[0])}</b><small>${esc(s[1])}</small></span></li>`).join('');
-    ['#fBank','#fBranch','#fAcct','#fHolder'].forEach(s=>$(s).value=''); idReset();
+    ['#fBank','#fBranch','#fBranchNo','#fAcct','#fHolder','#fDob','#fInvoice'].forEach(s=>$(s).value=''); idReset(); det={}; freeItems=[];
     drawMailTo(); cart=[]; drawCart(); setStep(4); };
   const relay=rqRelay();
   if(!relay){ setTimeout(()=>{ const d=new Date(); finish(`KT-${String(d.getFullYear()).slice(2)}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${Math.floor(1000+Math.random()*9000)}`); },900); return; }
   /* send the application to the shop's relay (Gmail, 注文 sheet, Telegram) */
   const m=way(), v=s=>($(s).value||'').trim();
   const payload={kind:'order',way:m,name:v('#fName'),kana:v('#fKana'),email:v('#fEmail'),tel:v('#fTel'),
-    when:m==='shop'?`${v('#fVisit')} ${v('#fVisitTime')}`:v('#fShip'),addr:m==='mail'?`〒${v('#fZip')} ${v('#fAddr')}`:v('#fStore'),note:($('#fReview').checked&&RVB()>0?'【クチコミ特典 +¥'+RVB().toLocaleString()+'：投稿の確認をお願いします】 ':'')+v('#fNote'),
-    bank:m==='mail'?{name:v('#fBank'),branch:v('#fBranch'),type:v('#fAcctType'),no:v('#fAcct'),holder:v('#fHolder')}:null,
+    when:m==='shop'?`${v('#fVisit')} ${v('#fVisitTime')}`:v('#fShip'),addr:m==='mail'?`〒${v('#fZip')} ${addrText()}`:v('#fStore'),note:($('#fReview').checked&&RVB()>0?'【クチコミ特典 +¥'+RVB().toLocaleString()+'：投稿の確認をお願いします】 ':'')+v('#fNote'),
+    bank:m==='mail'?{name:v('#fBank'),branch:v('#fBranch'),branchNo:nk(v('#fBranchNo')),type:v('#fAcctType'),no:nk(v('#fAcct')).replace(/[\s-]/g,''),holder:nk(v('#fHolder'))}:null,
+    app:{dob:v('#fDob'),gender:v('#fGender'),job:v('#fJob'),jobOther:$('#fJob').value==='その他'?v('#fJobOther'):'',invoice:nk(v('#fInvoice')).replace(/[\s-]/g,'').toUpperCase(),
+      zip:nk(v('#fZip')).replace(/\D/g,''),pref:v('#fPref'),city:v('#fCity'),street:v('#fStreet'),bldg:v('#fBldg'),items:allDetails()},
     idDoc:m==='mail'?{type:v('#fIdType'),photos:idPhotos.slice()}:null,
-    items:(rvBuyOn()?rvApply:(x=>({items:x})))(cart.map(c=>({rjp:findP(c.id)?.rjp||'',name:findP(c.id)?.n||'',label:lineLabel(c),qty:c.qty,unit:unitOf(c)})),1).items,freeText:cart.length?'':v('#fItem'),token:getToken()||'',usePoints:$('#fPts').checked,ref:refVal('fRef'),promo:$('#fPromo').checked};
+    items:(rvBuyOn()?rvApply:(x=>({items:x})))(cart.map(c=>({rjp:findP(c.id)?.rjp||'',name:findP(c.id)?.n||'',label:lineLabel(c),qty:c.qty,unit:unitOf(c)})),1).items,freeText:cart.length?'':freeSummary(),token:getToken()||'',usePoints:$('#fPts').checked,ref:refVal('fRef'),promo:$('#fPromo').checked};
   /* 1. save it in the stock system (Website Requests page; KR-xxxxx), 2. then notify the shop with that number (or the reason it failed) */
   (sbPrev?Promise.resolve(sbPrev):sbBuyback(payload,m)).then(sb=>{ sbPrev=sb.kr?sb:null; payload.kr=sb.kr; payload.sbFail=sb.fail; return relaySend(payload,'KT').then(out=>{ if(!out||!out.ok) throw new Error(out&&out.error||'failed'); sbPrev=null; newCode=out.code||''; finish(out.id); doneSync(); if(sb.kr) $('#apNo').textContent=out.id+' / '+sb.kr; $('#fPts').checked=false; $('#fPromo').checked=false; loadMe(); }); })
     .catch(err=>{ $('#mSubmit').disabled=false; $('#mSubmit .lbl').textContent=mSubLbl(); if(err&&err.message==='auth'){ sessionGone(); return; } const er=$('#apAgreeErr'); er.hidden=false;
