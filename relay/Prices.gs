@@ -52,6 +52,11 @@ function icRules_() {
    PlayStation 5 / プレイステーション5 (also double packs and limited editions); controllers, Portal, VR2, the disc drive
    and games are not consoles. The controller double pack CFIJ-10018 has its own used cut (rules.ps5pack). */
 const PS5_PACK_RJP = 'RJP-000829';
+/* 1-chome gives some consoles only a new or only a used price; the other side used to stay as it was (new) or follow the new price
+   (used). For those sides the cut is taken from the console's price before the cut (27 Dec 2026 14:40): [new, used]. The used side
+   still follows 1-chome's new price when there is one. Never compounds: the base here never changes by itself. */
+const PS5_BASE = { 'RJP-000825': [118000, 77000], 'RJP-000826': [103000, 67000], 'RJP-000827': [203000, 136000], 'RJP-000828': [81000, 68000],
+  'RJP-000829': [137000, 53700], 'RJP-000830': [129000, 50300], 'RJP-000832': [116700, 78000], 'RJP-000857': [126900, 0], 'RJP-000858': [60000, 0], 'RJP-000863': [54000, 36000] };
 function icIsPs5Console_(name) {
   const n = String(name || '').normalize('NFKC');
   if (!/(playstation|プレイステーション)\s*(\((r|tm)\)|®|™)?\s*5(?!\d)/i.test(n)) return false;
@@ -439,6 +444,11 @@ function autoPrices() {
     if (bad.length) { skipped.push(rjp + ' ' + name.slice(0, 30) + ' ' + bad.join(', ')); continue; }
     let newP = r.new > 0 ? lowNew : oldNew;
     let usedBase = icUsedBase_(r, lowUsed, baseUsed, baseNew, newP), usedUp = up;
+    const pb = PS5_BASE[rjp];
+    if (pb && icIsPs5Console_(name)) {   // PS5 consoles: the side 1-chome does not price is cut from the price before the cut
+      if (!(r.new > 0) && pb[0] > 0) newP = icLower_(pb[0], cut);
+      if (!(r.used > 0) && pb[1] > 0) usedBase = icLower_(r.new > 0 && pb[0] > 0 ? icRound100_(pb[1] * r.new / pb[0]) : pb[1], icUsedCut_(rjp, mv[i][2], name, rules, cut));
+    }
     if (moHit) {   // mobileone's price + the raise: iPhone 12–18 used only; iPhone 11 and older and iPad new and used
       const pl = moPlus_(moHit.kind, name, rules);
       if (pl.setNew && moHit.new > 0) newP = moHit.new + pl.newPlus;
