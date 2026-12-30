@@ -225,6 +225,13 @@ Every product on the site has an RJP code (RJP-000001…). The JAN stays in the 
 - **From Telegram** (registered chats only): `/mail RQ-261222-2155-589 本文` (or an e-mail address instead of the number) sends the text inside a professional mail (greeting by name, closing, shop details). `/quote RQ-… 6000` or `/quote RQ-… 4000-8000 補足` sends a price mail. Both answer with a copy of what was sent; 30 per hour at most.
 - Everything sent is listed in the tab 返信ログ (time, number, address, kind, subject, content). The 相談 tab gets a column 自動返信.
 
+## Filled-in A4 application form for every new buyback (30 Dec 2026, Form.gs, deployment version 46)
+- New file in the Apps Script project: `Form.gs`. `handleOrder_` (Bot.gs) calls `queueFilledForm_(id, o, items, total, who)` right after the order row is written; it only stores a small job (Script property `FFQ_<order number>`).
+- A timer (every minute, installed once with `setupFormTrigger()`) runs `formPdfRun`: it fills the 買取申込書 layout (name, address, bank account, items, amounts, confirmation text, 社内用 box) in a temporary spreadsheet, exports it as A4 PDF and saves it in the PRIVATE Drive folder 買取日本 記入済み買取申込書（非公開・共有しないでください）, then Telegram says where the file is. No new Google permission is needed (same export method as the monthly Excel report).
+- The PDF holds the full bank account number and address: never share that folder. Print from Drive until a printer is connected (an A4 printer with an e-mail print address can be fed later).
+- Left blank for staff to write in, because the site does not collect them: sex, birth date, age, job, invoice number, branch number, IMEI.
+- Editor functions: `formPdfTest()` makes a sample with made-up data (file KT-TEST-0000, delete it afterwards); `formPdfFor("KT-…")` rebuilds the PDF of an existing order. `FORM_PDF=off` (Script property) stops it. A failed job is retried 3 times, then Telegram warns.
+
 ## Stock from Supabase (27 Nov 2026)
 - The 販売 mode stock badges ("在庫あり N点") now read the Supabase view `public.web_products_for_sale` (project vqfreyiveytlolsaaypy) with the publishable key, sent in the `apikey` header. If Supabase fails, the site falls back to the old `?stock=1` list of the relay. CSP `connect-src` allows the Supabase host (work/build-site.ps1).
 - Phones appear when in stock and "show on website" is on; sold phones drop out by themselves.
