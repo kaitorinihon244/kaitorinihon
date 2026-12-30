@@ -99,6 +99,12 @@ function ffBuild_(d) {
     '・強制解約・契約中・盗品・偽造等による不正契約の端末、および割賦販売契約で残債が残っている携帯端末は買取できません。\n・買取成立後（お振込・現金書留送付後）のキャンセル・ご返品はできませんので、ご注意ください。\n・日本国内で免税購入された商品はお取引できません。', 'small'); row(104);
   add(1, 24, '買取日本（株式会社ROYAL JAPAN）　郵送先：〒171-0021 東京都豊島区西池袋1-10-2 日高503 買取日本 宛　TEL：03-5927-8278　古物商許可番号：305501407894', 'shop'); row(16);
 
+  // accepted at the store: the customer signs here
+  if (d.final && d.way === '店頭買取') {
+    s = r; add(1, 3, 'ご署名', 'l'); add(4, 14, '', 'v'); add(15, 17, '日付', 'l'); add(18, 24, '　　　　年　　　月　　　日', 'v'); row(32);
+    borders.push([s, 1, r - 1, FF_COLS]);
+  }
+
   // staff box
   add(1, 24, '社内用', 'bar'); row(18);
   s = r;
@@ -282,7 +288,7 @@ function formPdfTest() { const url = ffSave_(ffSample_()).getUrl(); console.log(
 function ffSample_() {   // made-up data only
   return {
     id: 'KT-TEST-0000', at: ffDate_(), name: 'テスト 太郎', kana: 'テスト タロウ', tel: '090-0000-0000', email: 'test@example.com', zip: '171-0021',
-    addr: '東京都豊島区西池袋1-10-2 日高ビル503', code: 'KN00000000', repeat: false, way: '郵送買取', when: '2026/12/28', note: 'テストです', idType: '運転免許証', idFiles: 2,
+    addr: '東京都豊島区西池袋1-10-2 日高ビル503', code: 'KN00000000', repeat: false, way: '店頭買取', store: 'Royal Japan 新大久保店', final: true, agreed: '2026/12/28 10:05', when: 'ご来店中 2026/12/28 10:00', note: 'テストです', idType: '運転免許証', idFiles: 2,
     bank: { name: 'テスト銀行', branch: 'テスト支店', type: '普通', no: '1234567', holder: 'テスト タロウ' },
     items: [{ rjp: 'RJP-000586', name: 'Apple Pencil 第2世代 MU8F2J/A', label: '新品・未開封', qty: 1, unit: 8000 }, { rjp: 'RJP-000001', name: 'iPhone 14 Pro', label: '256GB / 中古A', qty: 2, unit: 90000 }],
     total: 188000
