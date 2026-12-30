@@ -237,7 +237,7 @@ Every product on the site has an RJP code (RJP-000001…). The JAN stays in the 
 - Every buyback application (KT-…) and inquiry (RQ-…) has one chat on the site. It opens from the button at the bottom right, the screen after sending a form, マイページ, or the personal link in the customer's mail (`/#chat=number.secret`).
 - Staff, in Telegram: `/offer KT-… 45000 note` sends the fixed price with 承諾する / 辞退する (accept / decline) buttons; `/offer KT-… 0` takes it back; `/chat KT-… text` sends a message; `/return KT-… carrier tracking` records a declined mail-in item sent back (order → キャンセル). Replying to a 💬 message also reaches the customer (`price 45000` as a reply sends a price).
 - A price sets the order to 査定済; the order total in the sheet is not changed. An accepted price cannot be changed. The 💴 / 🏁 buttons (支払済 / 完了) finish the customer's steps.
-- Script properties: `CHAT=off` closes the chat. `CHAT_RETURN_FEE` = `shop` or `customer`: who pays the postage when a declined item is sent back (unset: the customer reads that it will be explained in the chat).
+- Script properties: `CHAT=off` closes the chat. `CHAT_RETURN_FEE` = `shop` or `customer`: who pays the postage when a declined item is sent back (unset = shop, the owner's decision of 30 Dec 2026).
 - No bank or ID details are ever shown in a chat.
 
 ## Stock from Supabase (27 Nov 2026)

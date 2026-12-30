@@ -13,7 +13,7 @@
  *  to the customer's own mail address and to a signed-in member. Nothing in a thread shows bank or ID details.
  *  Tab チャット: one row per message. Do not sort it or delete rows in the middle (a price is found by its row).
  *  Script properties: CHAT = off closes it. CHAT_RETURN_FEE = shop / customer: who pays the postage of a returned item
- *  (unset: the customer reads that staff will tell them in the chat).
+ *  (unset = shop, decided 30 Dec 2026; any other word: staff will tell them in the chat).
  */
 const CHAT_HEAD = ['日時', '受付番号', '送信者', '種類', '本文', '金額', '状態', '更新日時'];
 const CHAT_URL = 'https://kaitorinihon.jp/#chat=';
@@ -60,7 +60,7 @@ function chatView_(c, rows) {
   else if (paid) flow = 'closed';
   else if (last && last.state === '提示中') { flow = 'offer'; done = c.way === 'rq' ? 2 : 3; }
   else if (c.order) done = ['到着済', '査定中', '査定済'].indexOf(c.status) >= 0 ? 2 : 1; else done = 1;
-  return { ok: true, id: c.id, way: c.way, items: c.items, flow: flow, done: done, fee: ({ shop: 'shop', customer: 'customer' })[prop_('CHAT_RETURN_FEE')] || '', msgs: rows.slice(-120) };
+  return { ok: true, id: c.id, way: c.way, items: c.items, flow: flow, done: done, fee: ({ shop: 'shop', customer: 'customer' })[prop_('CHAT_RETURN_FEE', 'shop')] || '', msgs: rows.slice(-120) };
 }
 
 /* ---------- website ---------- */
@@ -120,7 +120,7 @@ function chatAnswered_(c, yen, yes) {
     : (c.way === 'mail' ? ['1. お品物の返送を準備します', '2. ' + chatFee_(), '3. 発送しましたら、追跡番号をお知らせします'] : c.way === 'shop' ? ['1. 店頭でお品物をお返しします'] : ['お手続きはこれで終了です。お品物をお送りいただく必要はありません。']);
   chatMail_(c, yes ? '買取金額の承諾を受け付けました' : '辞退を受け付けました', [yes ? '次の金額で、買取の承諾を受け付けました。' : '次の金額について、辞退を受け付けました。', '', '金額: ' + yen_(yen), '', '【今後の流れ】'].concat(steps), true);
 }
-function chatFee_() { const f = prop_('CHAT_RETURN_FEE'); return f === 'shop' ? '返送料は当店が負担します' : f === 'customer' ? '返送料はお客様のご負担となります' : '返送方法と返送料は、チャットでご案内します'; }
+function chatFee_() { const f = prop_('CHAT_RETURN_FEE', 'shop'); return f === 'shop' ? '返送料は当店が負担します' : f === 'customer' ? '返送料はお客様のご負担となります' : '返送方法と返送料は、チャットでご案内します'; }
 
 // → '' when sent, else why not (for staff)
 function chatMail_(c, title, lines, always) {
