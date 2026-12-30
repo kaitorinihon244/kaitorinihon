@@ -1004,7 +1004,7 @@ body:has(.line-fab:not([hidden])) .ct-fab{bottom:calc(5rem + env(safe-area-inset
 .ct-li{display:flex;flex-direction:column;gap:.625rem}.ct-li button{width:100%;display:grid;grid-template-columns:1fr auto;gap:.125rem .5rem;text-align:left;padding:.875rem 1rem;font-size:.75rem;color:var(--muted);transition:transform .25s}.ct-li button:hover{transform:translateY(-1px)}.ct-li b{font-size:.875rem;font-weight:700;color:var(--foreground)}.ct-li span{grid-column:1/-1;font-family:var(--mono)}.ct-li i{min-width:1.25rem;height:1.25rem;border-radius:9999px;background:var(--hot);color:#fff;font:700 .6875rem/1.25rem var(--mono);text-align:center}
 .ct-f{padding:.875rem 1.25rem calc(1rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
 .ct-f h3{font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--muted);margin-bottom:.5rem}
-.ct-f .chips{gap:.5rem}.ct-f .chip{min-height:2.5rem;justify-content:center;font-size:.8125rem;color:var(--foreground)}.ct-f .chip:disabled{color:var(--subtle)}
+.ct-f .chips{gap:.5rem;flex-wrap:nowrap;overflow-x:auto;margin-inline:-1.25rem;padding:.1875rem 1.25rem .375rem;scrollbar-width:thin}.ct-f .chip{flex:none;white-space:nowrap;min-height:2.5rem;justify-content:center;font-size:.8125rem;color:var(--foreground)}.ct-f .chip:disabled{color:var(--subtle)}
 .ct-f p{margin-top:.5rem;font-size:.6875rem;color:var(--muted)}.ct-f p.bad{color:var(--price);font-weight:700}
 .ct button:focus-visible,.ct-fab:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .ac-list .ct-open{grid-column:1/-1;justify-self:start;margin-top:.375rem}.ac-list .ct-open>span{padding:.5rem 1rem;font-size:.75rem}
@@ -1018,7 +1018,7 @@ html[data-mode="sell"] .ct{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 40px 90p
   .ct{left:.625rem;right:.625rem;width:auto;top:calc(.625rem + env(safe-area-inset-top,0px));bottom:calc(.625rem + env(safe-area-inset-bottom,0px));height:auto}
   .ct.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 100vmax rgba(22,35,58,.42)}
   .ct-f{padding:.75rem 1.25rem .875rem}
-  .ct-f .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-1.25rem;padding:.1875rem 1.25rem .375rem;scrollbar-width:none}.ct-f .chips::-webkit-scrollbar{display:none}.ct-f .chip{flex:none;white-space:nowrap}.ct-f p{margin-top:.25rem}
+  .ct-f .chips{scrollbar-width:none}.ct-f .chips::-webkit-scrollbar{display:none}.ct-f p{margin-top:.25rem}
   body:has(#ckBar.on) .ct{bottom:12.5rem}
 }
 @media (min-width:768px){body:has(#ckBar.on) .ct{z-index:121}}   /* the cookie notice never covers the chat's buttons */
@@ -3064,13 +3064,13 @@ function ctDraw(){ const b=$('#ctBody'), foot=$('#ctFoot'); $('#ctBack').hidden=
       +(ctList.length?'<div class="ct-li">'+ctList.map(c=>'<button type="button" class="ct-card" data-ct-id="'+esc(c.id)+'"><b>'+esc(String(c.t||'').replace(/\s*[¥￥][\d,]+$/,'')||c.id)+'</b>'+(c.un?'<i>'+c.un+'</i>':'')+(c.t?'<span data-no-i18n>'+esc(c.id)+'</span>':'')+'</button>').join('')+'</div>':'')
       +'<div class="ct-em">'+(ctList.length?'':'<p>お申し込みまたはご相談を送信すると、ここにチャットが表示されます。</p>')+'<button type="button" class="pill brand" data-ct-do="now"><span>いま店舗にいます（その場で査定）</span></button><button type="button" class="pill outline" data-ct-do="form"><span>買取を申し込む</span></button><button type="button" class="pill outline" data-ct-do="ask"><span>価格表にない商品を相談する</span></button>'+(member?'':'<button type="button" class="pill outline" data-ct-do="login"><span>ログインして過去のお取引を見る</span></button>')+'</div>'; }
   else if(!ctData) h='<p class="ct-e no">'+(ctCur.err||'読み込み中…')+'</p>'; else h=ctSteps(ctData)+ctData.msgs.map(m=>ctMsg(m,ctData)).join('');
+  if(!foot.hidden){ const q=$('#ctQuick'), last=ctData.msgs.length?ctData.msgs[ctData.msgs.length-1]:null, sig=ctQuickFor(ctData).join()+(ctBusy?1:0)+(last&&last.who==='me'?last.text:'');
+    if(q.dataset.v!==sig){ q.dataset.v=sig; q.innerHTML=ctQuickFor(ctData).map(k=>'<button type="button" class="chip" data-ct-q="'+k+'"'+(ctBusy||(last&&last.who==='me'&&last.text===CT_Q[k])?' disabled':'')+'>'+CT_Q[k]+'</button>').join(''); }
+    if(!$('#ctNote').classList.contains('bad')) $('#ctNote').textContent=ctData.way==='now'?'スタッフがこの画面のメッセージを確認しています。':'ご返信は営業時間内（毎日10:00〜17:00）に行います。'; }
   if(b.dataset.h!==h){ const was=b.dataset.h, f=document.activeElement&&b.contains(document.activeElement); b.dataset.h=h; b.innerHTML=h;
     if(ctCur&&ctData){ const at=ctCur.id+ctData.flow+ctData.done, n=at+'/'+ctData.msgs.length; if(b.dataset.c!==n){ const steps=!(b.dataset.c||'').startsWith(at+'/')&&/accept|decline/.test(ctData.flow); b.dataset.c=n; const of=ctData.flow==='offer'&&b.querySelector('.ct-o:not(.old)'); b.scrollTop=steps||!ctData.msgs.length?0:b.scrollHeight; if(of){ const d=of.getBoundingClientRect().top-b.getBoundingClientRect().top; if(d<0) b.scrollTop+=d-8; } } }   /* the steps first when they have just changed, else the newest message */
     if(f&&was) (b.querySelector('[data-ct-do=sure]:not(:disabled),[data-ct-do=yes]')||b).focus({preventScroll:true});
-    const su=ctAsk&&b.querySelector('[data-ct-do=sure]'); if(su) su.scrollIntoView({block:'nearest'}); }
-  if(!foot.hidden){ const q=$('#ctQuick'), last=ctData.msgs.length?ctData.msgs[ctData.msgs.length-1]:null, sig=ctQuickFor(ctData).join()+(ctBusy?1:0)+(last&&last.who==='me'?last.text:'');
-    if(q.dataset.v!==sig){ q.dataset.v=sig; q.innerHTML=ctQuickFor(ctData).map(k=>'<button type="button" class="chip" data-ct-q="'+k+'"'+(ctBusy||(last&&last.who==='me'&&last.text===CT_Q[k])?' disabled':'')+'>'+CT_Q[k]+'</button>').join(''); }
-    if(!$('#ctNote').classList.contains('bad')) $('#ctNote').textContent=ctData.way==='now'?'スタッフがこの画面のメッセージを確認しています。':'ご返信は営業時間内（毎日10:00〜17:00）に行います。'; } }
+    const su=ctAsk&&b.querySelector('[data-ct-do=sure]'); if(su) su.scrollIntoView({block:'nearest'}); } }
 const CT_ERR={busy:'ただいま混み合っています。時間をおいてお試しください。',changed:'買取金額が更新されました。もう一度ご確認ください。',link:'このチャットを開けません。リンクをご確認ください。',off:'チャットは現在ご利用いただけません。'};
 function ctNote(t){ const n=$('#ctNote'); n.textContent=t; n.classList.toggle('bad',!!t); }
 function ctGot(out){ if(!out||!out.msgs) return; ctData=out; const c=ctCur; if(!c.t&&out.items&&out.items[0]) c.t=out.items[0].slice(0,80); const last=out.msgs.length?out.msgs[out.msgs.length-1].n:0; if(c.seen!==last||c.un){ c.seen=Math.max(c.seen||0,last); c.un=0; } ctSave(); ctBadge(); }
