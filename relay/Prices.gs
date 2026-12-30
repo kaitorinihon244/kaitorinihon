@@ -25,8 +25,8 @@ const IC_OPEN = /開封済|開封品|開封未使用|開封新品/;
 const IC_ANDROID_TABS = ['phone', 'google', 'samsung'];
 const IC_CUT_MIN = 100;
 /* The amounts are kept in the Script property PRICE_RULES (JSON) and changed with the price bot (/cut, /up). These are the defaults. */
-const IC_RULE_DEFAULTS = { android: 3000, oppo: 2000, ipad: 2000, watch: 2000, duo: 2000, air: 2000, pro: 2000, usediphone: 2000, moiphone: 1000, mopro: 2000, moipad: 0, moipad21: 1000, usedmac: 2000, amemoba: 1000, ps5: 6000, ps5pack: 12700, airpods5: 2000 };
-const IC_RULE_LABELS = { airpods5: 'AirPods 5（安く）', ps5: 'PS5本体（新品・中古とも安く）', ps5pack: 'PS5 Slim コントローラー ダブルパック CFIJ-10018 の中古（安く）', android: 'Androidスマホ（1丁目より安く）', oppo: 'OPPO（Androidの金額に加えて、さらに安く）', ipad: 'iPad（安く）', watch: 'Apple Watch（安く）', duo: 'iPhone Duo（安く）', air: 'iPhone Air（安く）', pro: 'iPhone 18 Pro/Pro Max 1TB・2TB（安く）', usediphone: 'iPhone 12 mini・12 Pro・13・13 mini 中古（1丁目より高く）', moiphone: 'iPhone 12〜18 中古（モバイルワンの価格に加算）', mopro: 'iPhone Pro / Pro Max 中古（モバイルワンの価格に加算）', moipad: 'iPad 新品・中古（モバイルワンの価格に加算）', moipad21: 'iPad 中古 2021年以降のモデル（さらに加算）', usedmac: 'MacBook 中古（高く・アメモバ外）', amemoba: 'MacBook（アメモバの価格に加算）' };
+const IC_RULE_DEFAULTS = { android: 3000, oppo: 2000, ipad: 2000, watch: 2000, duo: 2000, air: 2000, pro: 2000, usediphone: 2000, moiphone: 1000, mopro: 2000, moipad: 0, moipad21: 1000, usedmac: 2000, amemoba: 1000, ps5: 6000, ps5pack: 12700, airpods5: 2000, ipadlow: 2000, new18: 2000 };
+const IC_RULE_LABELS = { ipadlow: 'iPad 新品・中古（モバイルワンの価格から引く）', new18: 'iPhone 18 Pro/Pro Max 新品・未開封（全容量・さらに安く）', airpods5: 'AirPods 5（安く）', ps5: 'PS5本体（新品・中古とも安く）', ps5pack: 'PS5 Slim コントローラー ダブルパック CFIJ-10018 の中古（安く）', android: 'Androidスマホ（1丁目より安く）', oppo: 'OPPO（Androidの金額に加えて、さらに安く）', ipad: 'iPad（安く）', watch: 'Apple Watch（安く）', duo: 'iPhone Duo（安く）', air: 'iPhone Air（安く）', pro: 'iPhone 18 Pro/Pro Max 1TB・2TB（安く）', usediphone: 'iPhone 12 mini・12 Pro・13・13 mini 中古（1丁目より高く）', moiphone: 'iPhone 12〜18 中古（モバイルワンの価格に加算）', mopro: 'iPhone Pro / Pro Max 中古（モバイルワンの価格に加算）', moipad: 'iPad 新品・中古（モバイルワンの価格に加算）', moipad21: 'iPad 中古 2021年以降のモデル（さらに加算）', usedmac: 'MacBook 中古（高く・アメモバ外）', amemoba: 'MacBook（アメモバの価格に加算）' };
 // Products that 1-chome lists under a different wording (checked by hand): RJP -> their title
 const IC_ALIAS = {
   'RJP-000123': 'Google Pixel 11 Pro Fold 512GB',
@@ -73,11 +73,11 @@ function icCut_(tab, name, rules) {
   if (tab === 'tablet' && /apple\s*watch/i.test(name)) return rules.watch;
   if (tab === 'iphone' && /iphone\s*duo/i.test(name)) return rules.duo;
   if (tab === 'iphone' && /iphone\s*air/i.test(name)) return rules.air;
-  if (tab === 'iphone' && /iphone\s*18\s*pro(\s*max)?\s+(1|2)tb/i.test(name)) return rules.pro;   // iPhone 18 Pro / Pro Max 1TB and 2TB
+  if (tab === 'iphone' && /iphone\s*18\s*pro(\s*max)?(?![a-z])/i.test(name)) return rules.new18 + (/(?:^|[^0-9])(1|2)\s?tb/i.test(name) ? rules.pro : 0);   // iPhone 18 Pro / Pro Max: new18 on every capacity (30 Dec 2026), 1TB and 2TB also rules.pro
   return 0;
 }
 function icUp_(tab, rules) { rules = rules || icRules_(); tab = String(tab || ''); return tab === 'iphone' ? rules.usediphone : (tab === 'pc' ? rules.usedmac : 0); }   // pc = MacBook
-function icRaise_(v, up) { return (v > 0 && up > 0) ? v + up : v; }
+function icRaise_(v, up) { return (v > 0 && up !== 0) ? Math.max(v + up, IC_CUT_MIN) : v; }   // up may be negative (iPad: mobileone price minus rules.ipadlow)
 // The used price before the raise: from 1-chome (lowered by cut), else the last stored base scaled with the new price. Never compounds.
 function icUsedBase_(r, lowUsed, baseUsed, baseNew, newP) {
   if (r.used > 0) return lowUsed;
@@ -245,7 +245,7 @@ function moIpadYear_(name) {
 }
 // the amounts added to mobileone's price: { setNew, newPlus, usedPlus }
 function moPlus_(kind, name, rules) {
-  if (kind === 'ipad') return { setNew: true, newPlus: rules.moipad, usedPlus: rules.moipad + (moIpadYear_(name) >= 2021 ? rules.moipad21 : 0) };
+  if (kind === 'ipad') return { setNew: true, newPlus: rules.moipad - rules.ipadlow, usedPlus: rules.moipad - rules.ipadlow + (moIpadYear_(name) >= 2021 ? rules.moipad21 : 0) };   // iPad: mobileone price - rules.ipadlow (30 Dec 2026)
   if (kind === 'old') return { setNew: true, newPlus: 0, usedPlus: 0 };
   return { setNew: false, newPlus: 0, usedPlus: /\bpro\b|\bpro\s*max\b/i.test(String(name).normalize('NFKC')) ? rules.mopro : rules.moiphone };
 }
@@ -437,7 +437,8 @@ function autoPrices() {
     if (!r || (r.new <= 0 && r.used <= 0 && !moHit)) continue;
     const cut = icCut_(mv[i][2], name, rules), up = icUp_(mv[i][2], rules), pv = prev[rjp];
     const baseNew = pv && pv[0] > 0 ? pv[0] : oldNew, baseUsed = pv ? (pv[2] > 0 ? pv[2] : pv[1]) : oldUsed;   // what we stored last time (without the raise)
-    const lowNew = icLower_(r.new, cut), lowUsed = icLower_(r.used, icUsedCut_(rjp, mv[i][2], name, rules, cut));
+    const padLow = (mv[i][2] === 'tablet' && /ipad/i.test(name)) ? rules.ipadlow : 0;   // iPad: also off the opened price and off 1-chome's prices when mobileone has none (30 Dec 2026)
+    const lowNew = icLower_(r.new, cut + padLow), lowUsed = icLower_(r.used, icUsedCut_(rjp, mv[i][2], name, rules, cut) + (moHit ? 0 : padLow));   // with a mobileone match usedPlus already holds it
     const bad = [];   // the check accepts a move to 1-chome's price or to our lowered price (the first run after a change still compares with the old, unlowered price)
     if (r.new > 0 && !ok(oldNew, lowNew) && !ok(oldNew, r.new)) bad.push('新品 ' + oldNew + '→' + lowNew);
     if (r.used > 0 && oldUsed > 0 && !ok(oldUsed, lowUsed) && !ok(oldUsed, r.used)) bad.push('中古 ' + oldUsed + '→' + lowUsed);
@@ -451,7 +452,7 @@ function autoPrices() {
     }
     if (moHit) {   // mobileone's price + the raise: iPhone 12–18 used only; iPhone 11 and older and iPad new and used
       const pl = moPlus_(moHit.kind, name, rules);
-      if (pl.setNew && moHit.new > 0) newP = moHit.new + pl.newPlus;
+      if (pl.setNew && moHit.new > 0) newP = Math.max(moHit.new + pl.newPlus, IC_CUT_MIN);
       usedUp = pl.usedPlus;
       if (moHit.used > 0) usedBase = moHit.used;
       if (moHit.new > 0 || moHit.used > 0) how = how === 'モバイルワン' ? how : how + '+モバイルワン';
@@ -462,7 +463,7 @@ function autoPrices() {
       if (bad2.length) { skipped.push(rjp + ' ' + name.slice(0, 30) + ' ' + bad2.join(', ')); continue; }
     }
     const usedP = usedBase === '' ? '' : icRaise_(usedBase, usedUp);
-    rows.push([rjp, name, newP, usedP, r.opened ? icLower_(r.opened, cut) : '', JSON.stringify(r.colors), r.title, how, stamp, usedBase]);
+    rows.push([rjp, name, newP, usedP, r.opened ? icLower_(r.opened, cut + padLow) : '', JSON.stringify(r.colors), r.title, how, stamp, usedBase]);
     const before = prev[rjp] || [oldNew, oldUsed];
     if (newP !== before[0] || (usedP !== '' && usedP !== before[1])) changes.push({ rjp: rjp, name: name, from: before[0], to: newP });
     master.getRange(i + 1, 5, 1, 2).setValues([[newP, usedP]]);   // the bots' listed price follows
@@ -534,9 +535,9 @@ function priceRulesText_() {
 }
 function priceHelp_() {
   return ['💹 価格ボット', '',
-    '/rules  現在の金額を表示', '/cut グループ 金額  1丁目より安くする金額（android / oppo / ipad / watch / duo / air / pro / ps5 / ps5pack / airpods5）', '/up グループ 金額  モバイルワンの価格に加える金額（iphone＝iPhone12〜18の中古 / pro＝Pro・Pro Maxの中古 / ipad＝iPad新品・中古 / ipad21＝2021年以降のiPad中古に追加）／ old＝12 mini・12 Pro・13・13 miniの中古（1丁目より高く）／ MacBookの中古（mac）／ MacBookのアメモバ加算額（amemoba）',
+    '/rules  現在の金額を表示', '/cut グループ 金額  1丁目より安くする金額（android / oppo / ipad / watch / duo / air / pro / ps5 / ps5pack / airpods5 / ipadlow / new18）', '/up グループ 金額  モバイルワンの価格に加える金額（iphone＝iPhone12〜18の中古 / pro＝Pro・Pro Maxの中古 / ipad＝iPad新品・中古 / ipad21＝2021年以降のiPad中古に追加）／ old＝12 mini・12 Pro・13・13 miniの中古（1丁目より高く）／ MacBookの中古（mac）／ MacBookのアメモバ加算額（amemoba）',
     '/update  今すぐ価格を更新', '/status  最終更新と設定', '/auto on|off  2時間ごとの自動更新を入/切', '', '例: /cut android 3000   /cut oppo 2000（OPPOはandroidに加えてさらに安く）   /up iphone 1000   /up pro 2000   /up ipad21 1000   /cut air 2000   /up amemoba 1000   /cut duo 0（0で解除）',
-    '金額を変えるとすぐに価格更新を実行します（1〜2分）。', '', 'duo=iPhone Duo、air=iPhone Air、pro=iPhone 18 Pro/Pro Max 1TB・2TB、ps5=PS5本体（新品・中古）、ps5pack=PS5 Slim ダブルパック CFIJ-10018 の中古、airpods5=AirPods 5。'].join('\n');
+    '金額を変えるとすぐに価格更新を実行します（1〜2分）。', '', 'duo=iPhone Duo、air=iPhone Air、pro=iPhone 18 Pro/Pro Max 1TB・2TB、ps5=PS5本体（新品・中古）、ps5pack=PS5 Slim ダブルパック CFIJ-10018 の中古、airpods5=AirPods 5、ipadlow=iPad新品・中古をモバイルワンの価格から引く金額、new18=iPhone 18 Pro/Pro Max 新品・未開封（全容量）を安くする金額。'].join('\n');
 }
 function priceYen_(t) { const n = Number(String(t || '').normalize('NFKC').replace(/[,\s¥円]/g, '')); return (isFinite(n) && n >= 0 && n <= 50000 && String(t || '').trim() !== '') ? Math.round(n / 100) * 100 : null; }
 // returns { reply, run }  (run = start a price update after replying)
@@ -571,9 +572,9 @@ function priceCommand_(text, chat) {
     case 'cut': case 'up': {
       const alias = { iphone: 'moiphone', dragon: 'moiphone', pro: 'mopro', ipad: 'moipad', ipad21: 'moipad21', old: 'usediphone', mac: 'usedmac', macbook: 'usedmac' };
       let g = (parts[0] || '').toLowerCase(); if (cmd === 'up') g = alias[g] || g;
-      const ok = cmd === 'cut' ? ['android', 'oppo', 'ipad', 'watch', 'duo', 'air', 'pro', 'ps5', 'ps5pack', 'airpods5'] : ['usediphone', 'moiphone', 'mopro', 'moipad', 'moipad21', 'usedmac', 'amemoba'];
+      const ok = cmd === 'cut' ? ['android', 'oppo', 'ipad', 'watch', 'duo', 'air', 'pro', 'ps5', 'ps5pack', 'airpods5', 'ipadlow', 'new18'] : ['usediphone', 'moiphone', 'mopro', 'moipad', 'moipad21', 'usedmac', 'amemoba'];
       const y = priceYen_(parts[1]);
-      if (ok.indexOf(g) < 0 || y === null) return { reply: '使い方: /' + cmd + ' ' + (cmd === 'cut' ? 'android|oppo|ipad|watch|duo|air|pro|ps5|ps5pack|airpods5' : 'iphone|pro|ipad|ipad21|old|mac|amemoba') + ' 金額（0〜50,000円。0で解除）\n例: /' + cmd + (cmd === 'cut' ? ' android 3000' : ' iphone 2000') };
+      if (ok.indexOf(g) < 0 || y === null) return { reply: '使い方: /' + cmd + ' ' + (cmd === 'cut' ? 'android|oppo|ipad|watch|duo|air|pro|ps5|ps5pack|airpods5|ipadlow|new18' : 'iphone|pro|ipad|ipad21|old|mac|amemoba') + ' 金額（0〜50,000円。0で解除）\n例: /' + cmd + (cmd === 'cut' ? ' android 3000' : ' iphone 2000') };
       const o = icRules_(); o[g] = y; props_().setProperty('PRICE_RULES', JSON.stringify(o));
       return { reply: '✅ ' + IC_RULE_LABELS[g] + ' を ' + (y ? yen_(y) : 'なし（0円）') + ' にしました。\nすぐに価格更新を実行します…', run: true };
     }
