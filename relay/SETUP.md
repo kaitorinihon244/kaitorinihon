@@ -232,6 +232,14 @@ Every product on the site has an RJP code (RJP-000001…). The JAN stays in the 
 - Left blank for staff to write in, because the site does not collect them: sex, birth date, age, job, invoice number, branch number, IMEI.
 - Editor functions: `formPdfTest()` makes a sample with made-up data (file KT-TEST-0000, delete it afterwards); `formPdfFor("KT-…")` rebuilds the PDF of an existing order. `FORM_PDF=off` (Script property) stops it. A failed job is retried 3 times, then Telegram warns.
 
+## Chat with price offers (お取引チャット, Chat.gs)
+- New file in the Apps Script project: `Chat.gs`, with small hooks in Code.gs (`doPost`), Bot.gs, Member.gs and Reply.gs. The tab チャット is made by itself; do not sort it or delete rows in the middle.
+- Every buyback application (KT-…) and inquiry (RQ-…) has one chat on the site. It opens from the button at the bottom right, the screen after sending a form, マイページ, or the personal link in the customer's mail (`/#chat=number.secret`).
+- Staff, in Telegram: `/offer KT-… 45000 note` sends the fixed price with 承諾する / 辞退する (accept / decline) buttons; `/offer KT-… 0` takes it back; `/chat KT-… text` sends a message; `/return KT-… carrier tracking` records a declined mail-in item sent back (order → キャンセル). Replying to a 💬 message also reaches the customer (`price 45000` as a reply sends a price).
+- A price sets the order to 査定済; the order total in the sheet is not changed. An accepted price cannot be changed. The 💴 / 🏁 buttons (支払済 / 完了) finish the customer's steps.
+- Script properties: `CHAT=off` closes the chat. `CHAT_RETURN_FEE` = `shop` or `customer`: who pays the postage when a declined item is sent back (unset: the customer reads that it will be explained in the chat).
+- No bank or ID details are ever shown in a chat.
+
 ## Stock from Supabase (27 Nov 2026)
 - The 販売 mode stock badges ("在庫あり N点") now read the Supabase view `public.web_products_for_sale` (project vqfreyiveytlolsaaypy) with the publishable key, sent in the `apikey` header. If Supabase fails, the site falls back to the old `?stock=1` list of the relay. CSP `connect-src` allows the Supabase host (work/build-site.ps1).
 - Phones appear when in stock and "show on website" is on; sold phones drop out by themselves.

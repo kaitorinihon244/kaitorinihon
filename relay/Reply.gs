@@ -111,7 +111,7 @@ function arPriceBody_(id, r, q, link) {
     '【お申し込みについて】', '下記のページから、そのままお申し込みいただけます。', link,
     '・店頭買取（池袋・新宿・新大久保・鶴見）または郵送買取をお選びいただけます。',
     '・お買取りには、本人確認書類（運転免許証・マイナンバーカード（表面のみ）・パスポート・在留カードなど）が必要です。']
-    .concat(arFoot_()).join('\n');
+    .concat(chatLines_(id), arFoot_()).join('\n');
 }
 
 function arReceiptBody_(id, r) {
@@ -120,7 +120,7 @@ function arReceiptBody_(id, r) {
     '受付番号: ' + id, '商品: ' + noLinks_(r.name), '状態: ' + r.cond, '数量: ' + r.qty, '',
     '担当者が内容を確認し、営業時間内（毎日10:00〜17:00）に、原則として1営業日以内にご連絡いたします。',
     'お写真や追加の情報をお送りいただける場合は、このメールにご返信ください。']
-    .concat(arFoot_()).join('\n');
+    .concat(chatLines_(id), arFoot_()).join('\n');
 }
 
 function arSend_(to, subject, body, id, kind, note) {
@@ -225,7 +225,7 @@ function quoteCommand_(arg) {
     .concat(['', '※' + arDate_() + '時点の目安です。最終的な買取価格は、実際の商品を検品して決定いたします。', '', '【お申し込みについて】', '下記のページからお申し込みいただけます。', 'https://kaitorinihon.jp/?apply=1',
       '・店頭買取（池袋・新宿・新大久保・鶴見）または郵送買取をお選びいただけます。',
       '・お買取りには、本人確認書類（運転免許証・マイナンバーカード（表面のみ）・パスポート・在留カードなど）が必要です。'])
-    .concat(arFoot_()).join('\n');
+    .concat(chatLines_(t.id), arFoot_()).join('\n');
   const subject = '【' + shop + '】買取価格のご案内（' + t.id + '）';
   arSend_(t.to, subject, body, t.id, '手動（/quote）', arYenRange_(q) + (note ? ' / ' + note.slice(0, 100) : ''));
   return '✅ 価格メールを送信しました → ' + t.to + '\n' + t.id + ' / ' + t.row.name + '\n1点あたり ' + arYenRange_(q) + (note ? '\n補足: ' + note : '');

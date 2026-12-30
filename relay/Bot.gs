@@ -141,7 +141,7 @@ function handleOrder_(b) {
   try { tgSend_('🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n下のボタンで状態を変えられます（確認・' + (o.way === '郵送買取' ? '商品到着' : 'ご来店') + '・完了）。または /status ' + id + ' 確認済', undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('order tg', err); }
   sourceStats_();
   promoFromForm_(b, o);
-  return { ok: true, id: id, code: who.code || '' };
+  return { ok: true, id: id, code: who.code || '', ck: chatOn_() ? chatSig_(id) : '' };   // ck opens this order's chat (never given for a resent number)
 }
 
 
@@ -194,7 +194,7 @@ function orderMail_(o, id, itemText, total, count, who) {
       formText,
       '【商品の送り先】', MAIL_TO[0], MAIL_TO[1], '',
       '【今後の流れ】', '1. このメールを受け取りましたら、すぐに発送してください（承認メールをお待ちいただく必要はありません）', '2. 商品・記入済みの買取申込書・本人確認書類（初回のみ住民票の写しなど）を同封し、上記の送り先へ着払いで発送してください', '3. 到着後に検品します', '4. 問題がなければ翌営業日にお振込みします', '',
-      'お申し込み日の当日に発送された商品が価格保証の対象です。', 'ご不明な点は、このメールにご返信ください。']).concat(accountLines_(who || {}), reviewLines_(), ['', shop]).join('\n');
+      'お申し込み日の当日に発送された商品が価格保証の対象です。', 'ご不明な点は、このメールにご返信ください。']).concat(chatLines_(id), accountLines_(who || {}), reviewLines_(), ['', shop]).join('\n');
     GmailApp.sendEmail(o.email, '【' + shop + '】郵送買取のお申し込みを受け付けました（' + id + '）', body, opt);
     return true;
   } catch (err) { console.error('order customer mail', err); return false; }
@@ -311,7 +311,7 @@ function pollTelegram() {
       const m = u.message; if (!m || !m.text) return;
       const chat = String(m.chat.id);
       console.log('Order bot got: ' + commandLog_(m.text) + ' / registered chat: ' + (chats_().indexOf(chat) >= 0));
-      try { handleCommand_(m.text.trim(), chat); } catch (err) { console.error(err); tgSend_('エラー: ' + err.message, chat); }
+      try { if (!chatReply_(m, chat)) handleCommand_(m.text.trim(), chat); } catch (err) { console.error(err); tgSend_('エラー: ' + err.message, chat); }
     });
     if (next !== offset) props_().setProperty('TG_OFFSET', String(next));
   } finally { lock.releaseLock(); }
@@ -327,7 +327,7 @@ function commandLog_(text) {
 function handleCommand_(text, chat) {
   // phones capitalise the first word and the slash is easy to miss: "Paid S-..." works the same as "/paid S-..."
   const rawText = text;   // /mail and /quote keep the typed text as it is (no full-width → half-width change)
-  text = text.normalize('NFKC').replace(/^\/?(paid|ship|status|orders?|help|mail|quote)(?=\s|@|$)/i, function (x, w) { return '/' + w.toLowerCase(); });
+  text = text.normalize('NFKC').replace(/^\/?(paid|ship|status|orders?|help|mail|quote|offer|chat|return)(?=\s|@|$)/i, function (x, w) { return '/' + w.toLowerCase(); });
   const cmd = (text.match(/^\/(\w+)/) || [])[1];
   const arg = text.replace(/^\/\w+(@\w+)?\s*/, '');
   const rawArg = rawText.replace(/^\/?\w+(@\w+)?\s*/, '');
@@ -351,6 +351,9 @@ function handleCommand_(text, chat) {
     case 'status': return tgSend_(setStatus_(arg), chat);
     case 'mail': return tgSend_(mailCommand_(rawArg), chat);       // Reply.gs: professional mail to a customer
     case 'quote': return tgSend_(quoteCommand_(rawArg), chat);     // Reply.gs: price mail to a customer
+    case 'chat': return tgSend_(chatCommand_(rawArg), chat);       // Chat.gs: message in the customer's chat
+    case 'offer': return tgSend_(offerCommand_(rawArg), chat);     // Chat.gs: fixed price with accept / decline buttons
+    case 'return': return tgSend_(returnCommand_(rawArg), chat);   // Chat.gs: declined item sent back
     case 'paid': return tgSend_(salePaidCommand_(arg), chat);
     case 'ship': return tgSend_(saleShip_(arg), chat);
     case 'in': return tgSend_(stockIn_(arg), chat);
@@ -370,6 +373,11 @@ function helpText_() {
     '/status 番号 状態 — 状態を変更',
     '　買取: ' + ORDER_STATUSES.join(' / '),
     '　販売（S-）: ' + SALE_STATUSES.join(' / '),
+    '【お取引チャット（サイト）】',
+    '/offer 番号 金額 [補足] — 買取金額を提示（お客様が承諾・辞退を選びます）',
+    '/chat 番号 本文 — メッセージを送信',
+    '/return 番号 配送業者 追跡番号 — 辞退されたお品物の返送を記録',
+    '　💬 のメッセージに返信しても送れます（価格は「price 45000」）',
     '【お客様へのメール】',
     '/mail RQ番号またはメールアドレス 本文 — 本文を丁寧なメールにして送信',
     '/quote RQ番号 金額 [補足] — 買取価格のメールを送信（金額は 6000 または 4000-8000）',
@@ -433,6 +441,7 @@ function setStatus_(arg) {
   if (f.kind === 'sale') f.sh.getRange(f.row, 17).setValue(now_());
   if (f.kind === 'sale' && ['入金確認', '発送済', '受取済'].indexOf(status) >= 0) ledgerFromSale_(f.values);
   if (f.kind === 'sale' && status === 'キャンセル') ledgerVoid_(f.values[0]);
+  if (f.kind === 'order') chatStatus_(String(f.values[0]), status);   // Chat.gs
   return '✅ ' + f.values[0] + ' を「' + status + '」にしました。';
 }
 

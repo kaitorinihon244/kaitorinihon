@@ -141,7 +141,7 @@ function handleMember_(b) {
     };
     const orders = ordersTab_().getDataRange().getValues().slice(1)
       .filter(function (r) { return String(r[5]).toLowerCase() === email; })
-      .map(function (r) { return { id: r[0], date: String(r[1]), kind: 'kaitori', way: r[2], items: String(r[9]), total: Number(r[11]) || 0, status: r[13], pt: ptsOf(r[0]) }; })
+      .map(function (r) { return { id: r[0], date: String(r[1]), kind: 'kaitori', way: r[2], items: String(r[9]), total: Number(r[11]) || 0, status: r[13], pt: ptsOf(r[0]), ck: chatOn_() ? chatSig_(r[0]) : '' }; })
       .concat(salesTab_().getDataRange().getValues().slice(1)
         .filter(function (r) { return String(r[6]).toLowerCase() === email; })
         .map(function (r) { return { id: r[0], date: String(r[1]), kind: 'sale', way: '購入・' + r[2], items: String(r[10]), total: Number(r[12]) || 0, status: r[15], pt: ptsOf(r[0]) }; }))
@@ -149,7 +149,7 @@ function handleMember_(b) {
     const requests = sheet_().getDataRange().getValues().slice(1)
       .filter(function (r) { return String(r[9]).toLowerCase().indexOf(email) >= 0; })
       .slice(-20).reverse()
-      .map(function (r) { return { id: r[0], date: String(r[1]), name: r[2], status: r[12] }; });
+      .map(function (r) { return { id: r[0], date: String(r[1]), name: r[2], status: r[12], ck: chatOn_() && arEmail_(r[9]).toLowerCase() === email ? chatSig_(r[0]) : '' }; });
     const points = pointsOf_(email); points.code = refCode_(m.v[0]); points.each = referralPoints_(); points.repeat = repeatPoints_(); points.min = pointMin_();
     const mine = pointsTab_().getDataRange().getValues().slice(1).filter(function (r) { return normEmail_(r[1]) === email && (r[3] === '紹介' || r[3] === '紹介（継続）') && r[5] !== '取消'; });
     points.friends = mine.filter(function (r) { return r[3] === '紹介'; }).length;

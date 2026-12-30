@@ -65,6 +65,7 @@ function doPost(e) {
     // sign-in and the like carry no photos; a mail-in order carries its 2 ID photos (shrunk on the site, about 1–3 MB together)
     if (body.kind && body.kind !== 'master' && raw.length > (body.kind === 'order' ? 6000000 : 60000)) return json_({ ok: false, error: 'too_large' });
     if (body.hp) return json_({ ok: true });                       // bot filled the hidden field
+    if (/^chat_(get|send|answer)$/.test(body.kind || '')) return json_(handleChat_(body));   // お取引チャット → Chat.gs (own limits: an open chat asks every few seconds)
     if (!rateOk_()) return json_({ ok: false, error: 'busy' });
     if (body.kind === 'order') return json_(handleOrder_(body));   // site 買取申込 → Bot.gs
     if (body.kind === 'sale') return json_(handleSale_(body));     // site 購入カート → Bot.gs
@@ -93,7 +94,7 @@ function doPost(e) {
     try { sendMail_(id, r, blobs, folder.getUrl(), receiptUrl); } catch (err) { console.error('mail', err); }
     try { sendTelegram_(id, r, blobs, receiptUrl); } catch (err) { console.error('telegram', err); }
     try { autoReplyConsult_(id, r); } catch (err) { console.error('autoReply', err); }   // price / receipt mail to the customer → Reply.gs
-    return json_({ ok: true, id: id });
+    return json_({ ok: true, id: id, ck: chatOn_() ? chatSig_(id) : '' });   // ck opens this inquiry's chat
   } catch (err) {
     console.error(err);
     return json_({ ok: false, error: 'server' });
