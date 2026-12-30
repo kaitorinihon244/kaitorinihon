@@ -89,10 +89,12 @@ function handleOrder_(b) {
     way: b.way === 'mail' ? '郵送買取' : '店頭買取',
     name: s(b.name, 80), kana: s(b.kana, 80), email: s(b.email, 120), tel: s(b.tel, 40),
     when: s(b.when, 80), addr: s(b.addr, 200), note: s(b.note, 800),
+    home: b.way === 'now' ? s(b.home, 200) : '',   // address of a customer who is in the store now (printed on the 買取申込書)
     kr: s(b.kr, 160), sbFail: s(b.sbFail, 160)   // KR-xxxxx numbers from the stock system (Supabase), or why saving there failed
   };
   const who = orderMember_(b); if (who.error) return { ok: false, error: who.error };
   if (who.email) o.email = who.email;
+  const inStore = b.way === 'now'; if (inStore) o.when = CHAT_NOW + ' ' + now_();
   if (!o.name || !(o.email || o.tel)) return { ok: false, error: 'missing' };
   o.bank = o.way === '郵送買取' ? bankIn_(b.bank) : null;
   if (o.way === '郵送買取' && !o.bank) return { ok: false, error: 'bank' };
@@ -120,10 +122,10 @@ function handleOrder_(b) {
   const zipAddr = o.way === '郵送買取' ? (/^〒\s*(\d{3}-?\d{4})\s*(.*)$/.exec(o.addr) || ['', '', o.addr]) : ['', '', ''];
   accountForOrder_(o, who, zipAddr[1], zipAddr[2]);
   o.src = srcIn_(b);
-  const oTab = ordersTab_(); srcHeader_(oTab, SRC_COL['注文']);
-  oTab.appendRow(safeRow_(withSrc_([id, now_(), o.way, o.name, o.kana, o.email, o.tel, o.when, o.addr, itemText, count, total, o.note, '受付', now_()].concat(o.bank ? [o.bank.name, o.bank.branch, o.bank.type, "'" + o.bank.no, o.bank.holder] : ['', '', '', '', ''], o.idDoc ? [o.idDoc.type, o.idDoc.files.length + '枚', o.idUrl] : []), SRC_COL['注文'], o.src)));
+  const oTab = ordersTab_(); srcHeader_(oTab, SRC_COL['注文']); if (o.home && !oTab.getRange(1, 25).getValue()) oTab.getRange(1, 25).setValue('ご住所（店頭入力）');
+  oTab.appendRow(safeRow_(withSrc_([id, now_(), o.way, o.name, o.kana, o.email, o.tel, o.when, o.addr, itemText, count, total, o.note, '受付', now_()].concat(o.bank ? [o.bank.name, o.bank.branch, o.bank.type, "'" + o.bank.no, o.bank.holder] : ['', '', '', '', ''], o.idDoc ? [o.idDoc.type, o.idDoc.files.length + '枚', o.idUrl] : []), SRC_COL['注文'], o.src).concat(o.home ? [o.home] : [])));   // column 25: address typed in the store
 
-  queueFilledForm_(id, o, items, total, who);   // a timer then makes the filled-in A4 買取申込書 (PDF) in a private Drive folder → Form.gs
+  if (!inStore) queueFilledForm_(id, o, items, total, who);   // filled A4 買取申込書 → Form.gs; in the store it is made when the price is accepted
   const lines = ['注文番号: ' + id, '買取方法: ' + o.way, 'お名前: ' + o.name + (o.kana ? '（' + o.kana + '）' : ''), 'メール: ' + o.email, '電話: ' + o.tel,
     o.way === '店頭買取' ? 'ご来店予定: ' + o.when : '発送予定: ' + o.when, o.addr ? (o.way === '店頭買取' ? 'ご来店店舗: ' : 'ご住所: ') + o.addr : '', '', '【商品】', itemText,
     '合計（上限）: ' + yen_(total) + '　' + count + '点', o.bank ? '振込先: ' + bankMask_(o.bank) + '（全桁はシートの注文タブ）' : '',
@@ -138,7 +140,7 @@ function handleOrder_(b) {
     items: items.map(function (it) { return { n: it.name + (it.label ? '（' + it.label + '）' : ''), q: it.qty, a: it.unit * it.qty }; }).concat(pts.use ? [{ n: 'ポイント特典', q: 1, a: pts.use }] : []), total: total, count: count, totalLabel: '買取予定合計（上限）',
     notes: ['※金額は上限です。検品後に確定します。'].concat(o.note ? ['備考: ' + o.note] : []) });
   const mailNote = o.way === '郵送買取' ? '\n\nお客様への受付メール: ' + (orderMail_(o, id, itemText, total, count, who) ? '送信済み' : '⚠️ 未送信（お客様へ連絡してください）') : '';
-  try { tgSend_('🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n下のボタンで状態を変えられます（確認・' + (o.way === '郵送買取' ? '商品到着' : 'ご来店') + '・完了）。または /status ' + id + ' 確認済', undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('order tg', err); }
+  try { tgSend_((inStore ? '🏪 ご来店中のお客様です / CUSTOMER IN THE STORE NOW: ' + o.addr + '\n「💰 価格を送る」で金額を提示してください / Press 💰 to send the price\n\n' : '') + '🛒 新しい買取申込\n' + lines.join('\n') + mailNote + '\n\n下のボタンで状態を変えられます（確認・' + (o.way === '郵送買取' ? '商品到着' : 'ご来店') + '・完了）。または /status ' + id + ' 確認済', undefined, orderKeyboard_(id, o.way)); } catch (err) { console.error('order tg', err); }
   sourceStats_();
   promoFromForm_(b, o);
   return { ok: true, id: id, code: who.code || '', ck: chatOn_() ? chatSig_(id) : '' };   // ck opens this order's chat (never given for a resent number)
@@ -278,12 +280,14 @@ function orderKeyboard_(id, way, current) {
   // online purchases (販売注文): one tap confirms the transfer (delivery) or the hand-over (store pick-up); points are confirmed by the same tap
   if (way === '配送') return { inline_keyboard: [[b('p', '💰 入金確認')]] };
   if (way === '店頭受取') return { inline_keyboard: [[b('r', '🏪 お渡し済（受取済）')]] };
-  return { inline_keyboard: [[b('c', '✅ 確認'), b('a', arrive)], [b('k', '💴 お支払い済'), b('f', '🏁 完了')]] };
+  const top = chatOn_() && CHAT_ENDED.indexOf(current) < 0 ? chatKeyboard_(id, true).inline_keyboard : [];   // 💰 price, 💬 message, ⚡ finish directly → Chat.gs
+  return { inline_keyboard: top.concat([[b('c', '✅ 確認'), b('a', arrive)], [b('k', '💴 お支払い済'), b('f', '🏁 完了')]]) };
 }
 function handleCallback_(q) {
   const chat = String((q.message && q.message.chat && q.message.chat.id) || '');
   const answer = function (t) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: String(t).slice(0, 190) }); };
   if (chats_().indexOf(chat) < 0) return answer('このチャットは未登録です');
+  if (chatButton_(q, chat, answer)) return;   // Chat.gs
   const m = String(q.data || '').match(/^st\|([A-Za-z0-9-]+)\|([cafkpr])$/);
   if (!m) return answer('不明な操作です');
   const status = CB_STATUS[m[2]];
@@ -298,6 +302,7 @@ function handleCallback_(q) {
 /** Runs every minute (installTriggers): reads new Telegram messages and answers commands. */
 function pollTelegram() {
   if (!prop_('TELEGRAM_TOKEN')) return;
+  if (prop_('TG_HOOK') === 'on') return hookCheck_();   // messages arrive at once through the website
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return;
   try {
@@ -307,14 +312,51 @@ function pollTelegram() {
     let next = offset;
     (res.result || []).forEach(function (u) {
       next = Math.max(next, u.update_id + 1);
-      if (u.callback_query) { try { handleCallback_(u.callback_query); } catch (err) { console.error('button', err); } return; }
-      const m = u.message; if (!m || !m.text) return;
-      const chat = String(m.chat.id);
-      console.log('Order bot got: ' + commandLog_(m.text) + ' / registered chat: ' + (chats_().indexOf(chat) >= 0));
-      try { if (!chatReply_(m, chat)) handleCommand_(m.text.trim(), chat); } catch (err) { console.error(err); tgSend_('エラー: ' + err.message, chat); }
+      tgUpdate_(u);
     });
     if (next !== offset) props_().setProperty('TG_OFFSET', String(next));
   } finally { lock.releaseLock(); }
+}
+
+function tgUpdate_(u) {
+  if (u.callback_query) { try { handleCallback_(u.callback_query); } catch (err) { console.error('button', err); } return; }
+  const m = u.message; if (!m || !m.text) return;
+  const chat = String(m.chat.id);
+  console.log('Order bot got: ' + commandLog_(m.text) + ' / registered chat: ' + (chats_().indexOf(chat) >= 0));
+  try { if (!chatReply_(m, chat)) handleCommand_(m.text.trim(), chat); } catch (err) { console.error(err); tgSend_('エラー: ' + err.message, chat); }
+}
+
+/* ---------- Telegram without the one-minute wait ----------
+   Telegram sends each message to https://kaitorinihon.jp/tg/<TG_HOOK_KEY>; the site's worker passes it on to doPost (kind tg).
+   Run setupTelegramHook() once in the editor; removeTelegramHook() goes back to asking every minute.
+   If deliveries keep failing, hookCheck_ (the old one-minute timer) goes back by itself and tells the staff chat. */
+function setupTelegramHook() {
+  const p = props_(); if (!p.getProperty('TG_HOOK_KEY')) p.setProperty('TG_HOOK_KEY', newKey_());
+  const r = JSON.parse(tg_('setWebhook', { url: 'https://kaitorinihon.jp/tg/' + p.getProperty('TG_HOOK_KEY'), allowed_updates: '["message","callback_query"]', max_connections: '3' }).getContentText());
+  if (r.ok) p.setProperty('TG_HOOK', 'on');
+  console.log(r.ok ? 'Telegram now delivers at once.' : 'Telegram refused: ' + r.description);
+}
+function removeTelegramHook() { tg_('deleteWebhook', {}); props_().deleteProperty('TG_HOOK'); console.log('Back to asking every minute.'); }
+function hookCheck_() {
+  const c = CacheService.getScriptCache(); if (c.get('hookok')) return; c.put('hookok', '1', 280);
+  const i = (JSON.parse(tg_('getWebhookInfo', {}).getContentText()) || {}).result || {};
+  const late = Number(i.pending_update_count) > 0 && Number(i.last_error_date) > Date.now() / 1000 - 300;
+  if (i.url && !late) { c.remove('hooklate'); return; }
+  if (i.url && !c.get('hooklate')) { c.put('hooklate', '1', 900); return; }   // once can be a hiccup, twice is a problem
+  removeTelegramHook(); tgSend_('ℹ️ Telegramの即時受信が止まったため、1分ごとの確認に戻しました。/ Instant delivery stopped; the bot now checks once a minute.');
+}
+function handleHook_(b) {
+  const want = prop_('TG_HOOK_KEY'), key = String(b.key || ''), u = b.update;
+  if (!want || prop_('TG_HOOK') !== 'on' || key.length !== want.length) return { ok: false, error: 'key' };
+  let diff = 0; for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ want.charCodeAt(i);
+  if (diff || !u || !u.update_id) return { ok: false, error: 'key' };
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };   // Telegram sends it again
+  try {
+    const c = CacheService.getScriptCache(), k = 'tgu:' + u.update_id; if (c.get(k)) return { ok: true };
+    c.put(k, '1', 21600); tgUpdate_(u);
+  } finally { lock.releaseLock(); }
+  if (/^dc\|/.test((u.callback_query && u.callback_query.data) || '') || (u.message && u.message.text)) { try { formJobs_('', true); } catch (err) { console.error('form now', err); } }   // a form asked for by this message prints now
+  return { ok: true };
 }
 
 // for the execution log: the command and its first word only, never a registration key
@@ -351,6 +393,8 @@ function handleCommand_(text, chat) {
     case 'status': return tgSend_(setStatus_(arg), chat);
     case 'mail': return tgSend_(mailCommand_(rawArg), chat);       // Reply.gs: professional mail to a customer
     case 'quote': return tgSend_(quoteCommand_(rawArg), chat);     // Reply.gs: price mail to a customer
+    case 'printers': return tgSend_(printersText_(), chat);        // Form.gs
+    case 'printtest': return printTest_(chat);                     // Form.gs
     case 'chat': return tgSend_(chatCommand_(rawArg), chat);       // Chat.gs: message in the customer's chat
     case 'offer': return tgSend_(offerCommand_(rawArg), chat);     // Chat.gs: fixed price with accept / decline buttons
     case 'return': return tgSend_(returnCommand_(rawArg), chat);   // Chat.gs: declined item sent back
@@ -374,10 +418,12 @@ function helpText_() {
     '　買取: ' + ORDER_STATUSES.join(' / '),
     '　販売（S-）: ' + SALE_STATUSES.join(' / '),
     '【お取引チャット（サイト）】',
+    '💰 ボタン → 金額を入力するだけで提示できます。💬 定型文、⚡ 直接完了（お支払い後に一度で完了）もボタンから',
     '/offer 番号 金額 [補足] — 買取金額を提示（お客様が承諾・辞退を選びます）',
     '/chat 番号 本文 — メッセージを送信',
     '/return 番号 配送業者 追跡番号 — 辞退されたお品物の返送を記録',
     '　💬 のメッセージに返信しても送れます（価格は「price 45000」）',
+    '/printers — 店舗ごとのA4プリンターの状態　/printtest — テスト印刷',
     '【お客様へのメール】',
     '/mail RQ番号またはメールアドレス 本文 — 本文を丁寧なメールにして送信',
     '/quote RQ番号 金額 [補足] — 買取価格のメールを送信（金額は 6000 または 4000-8000）',

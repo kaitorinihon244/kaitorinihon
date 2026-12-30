@@ -304,3 +304,13 @@ Commands: `/rules`, `/cut android|ipad|watch|duo|pro <yen>`, `/up iphone|mac <ye
 - 配信: タブ「配信」に1行追加 → 件名・本文（`{{name}}` はお名前に置き換わります）・対象（全員／買取経験者／購入経験者／会員）を入れ、状態を「テスト送信」にすると NOTIFY_EMAIL に1通届きます。よければ状態を「送信」にします。予約日時（例 2026/12/25 10:00）を入れると、その時刻まで待ちます。「停止」で止められます。
 - すべてのメールに停止リンクと会社名・住所が付きます。住所と電話は Script property `PROMO_ADDRESS` / `PROMO_TEL` で変更できます。1日の送信上限（Gmail）を超えないよう、注文メール用に30通を残して少しずつ送ります。
 - マイページの「お取引履歴」には、買取・購入ごとの状態と、ポイントの付与（確定／確定待ち）・利用が出ます。ポイントはスタッフが状態を変更（Telegramのボタン等）して初めて確定します。
+
+## A4 application form on the store printers
+1. Give each printer an e-mail address: Epson Connect "Email Print", HP ePrint or a similar service of the maker. In the maker's settings allow only the shop's Gmail as sender and turn off printing of the mail text.
+2. Send `/printers` to the bot once: it makes the sheet tab プリンター with one row per store. Type each printer's address in column B.
+3. Send `/printtest`. When the test page comes out of the right printer, press ✅ under its message. Only then are real forms printed there. A changed address needs a new test.
+
+Mail-in orders print at the main office (first row), store orders at the chosen store. The form holds the customer's bank number: it passes through the printer maker's service, so use strong passwords there. Without a printer the form is only saved in the private Drive folder, as before.
+
+## Telegram without the one-minute wait
+After the site is live, run `setupTelegramHook()` once in the editor. `removeTelegramHook()` goes back to the one-minute check; if deliveries keep failing the relay goes back by itself and says so in Telegram.

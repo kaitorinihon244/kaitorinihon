@@ -65,7 +65,8 @@ function doPost(e) {
     // sign-in and the like carry no photos; a mail-in order carries its 2 ID photos (shrunk on the site, about 1–3 MB together)
     if (body.kind && body.kind !== 'master' && raw.length > (body.kind === 'order' ? 6000000 : 60000)) return json_({ ok: false, error: 'too_large' });
     if (body.hp) return json_({ ok: true });                       // bot filled the hidden field
-    if (/^chat_(get|send|answer)$/.test(body.kind || '')) return json_(handleChat_(body));   // お取引チャット → Chat.gs (own limits: an open chat asks every few seconds)
+    if (body.kind === 'tg') return json_(handleHook_(body));       // Telegram, passed on by the site's worker → Bot.gs
+    if (/^chat_(get|send|answer|print)$/.test(body.kind || '')) return json_(handleChat_(body));   // お取引チャット → Chat.gs (own limits: an open chat asks every few seconds)
     if (!rateOk_()) return json_({ ok: false, error: 'busy' });
     if (body.kind === 'order') return json_(handleOrder_(body));   // site 買取申込 → Bot.gs
     if (body.kind === 'sale') return json_(handleSale_(body));     // site 購入カート → Bot.gs
@@ -205,7 +206,7 @@ function tg_(method, payload) {
 function sendTelegram_(id, r, blobs, receiptUrl) {
   if (!prop_('TELEGRAM_TOKEN') || !chats_().length) return;
   const msg = '📦 未掲載商品の相談\n' + lines_(id, r).join('\n') + (blobs.length ? '\n写真: ' + blobs.length + '枚' : '') + '\n📍 流入元: ' + r.src + '\n\n🧾 受付票: ' + receiptUrl + '\n状態を変える: /status ' + id + ' 査定済';
-  tgSend_(msg);
+  tgSend_(msg, undefined, chatKeyboard_(id, false));   // 💰 price, 💬 ready-made messages → Chat.gs
   chats_().forEach(function (chat) {
     blobs.forEach(function (b, i) { tg_('sendPhoto', { chat_id: chat, photo: b, caption: id + ' 写真 ' + (i + 1) + '/' + blobs.length }); });
   });

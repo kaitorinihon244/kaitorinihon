@@ -8,6 +8,9 @@
  *     /chat 番号 本文                    → a message
  *     /return 番号 配送業者 追跡番号     → a declined mail-in item was sent back
  *     replying to a 💬 message in Telegram sends the reply to that customer ("price 45000" as a reply sends a price)
+ *     buttons: 💰 asks for the amount and sends it as a price, 💬 ready-made messages, ⚡ closes an order at once with the paid amount
+ *  The customer has ready-made messages (CHAT_Q) instead of a text box; staff see them with an English line.
+ *  Store orders: when the price is accepted, the filled A4 買取申込書 is printed at the order's store (Form.gs).
  *
  *  The thread is opened with a secret made from its number (chatSig_); the link is only given to the browser that sent the form,
  *  to the customer's own mail address and to a signed-in member. Nothing in a thread shows bank or ID details.
@@ -19,6 +22,20 @@ const CHAT_HEAD = ['日時', '受付番号', '送信者', '種類', '本文', '�
 const CHAT_URL = 'https://kaitorinihon.jp/#chat=';
 const CHAT_MAX_YEN = 5000000;
 const CHAT_ENDED = ['支払済', '完了', 'キャンセル'];
+const CHAT_NOW = 'ご来店中';   // start of ご来店予定 for a customer who is in the store right now
+// ready-made messages of the customer: code → [shown in the chat, English for staff]. The site has the same codes (CT_Q in uridoki.html)
+const CHAT_Q = {
+  sent: ['お品物を発送しました。', 'I have shipped the item.'], got: ['お品物は届きましたか？', 'Has my item arrived?'], when: ['査定はいつ頃終わりますか？', 'When will the appraisal be finished?'],
+  why: ['この金額の理由を教えてください。', 'Please tell me the reason for this price.'], more: ['もう少し高く買い取っていただけませんか？', 'Could you buy it for a little more?'], think: ['少し考える時間をください。', 'Please give me some time to think.'],
+  pay: ['お振込みはいつ頃になりますか？', 'When will the bank transfer be made?'], back: ['お品物の返送はいつ頃になりますか？', 'When will my item be sent back?'],
+  staff: ['スタッフを呼んでください。', 'Please call a staff member.'], call: ['お電話でのご連絡を希望します。', 'I would like a phone call.'], cancel: ['キャンセルしたいです。', 'I want to cancel.']
+};
+// ready-made messages of the shop (💬 button in Telegram)
+const CHAT_S = [
+  ['お品物が届きました。これから検品します。', 'Your item arrived; we will inspect it now'], ['ただいま査定中です。少しお待ちください。', 'Appraising now, please wait a moment'],
+  ['本日中に買取金額をご案内します。', 'We will send the price today'], ['検品に時間がかかっています。もう少しお待ちください。', 'The inspection needs a little more time'],
+  ['担当者からお電話でご連絡します。', 'We will phone you'], ['本人確認書類をご提示ください。', 'Please show your ID'], ['スタッフがまいります。少々お待ちください。', 'A staff member is coming to you']
+];
 
 function chatTab_() { return tab_('チャット', CHAT_HEAD); }
 function chatOn_() { return prop_('CHAT', 'on').toLowerCase() !== 'off' && !!prop_('RECEIPT_KEY'); }
@@ -34,7 +51,8 @@ function chatOf_(id) {
   const f = findById_(id); if (!f || f.kind === 'sale') return null;
   const v = f.values, order = f.kind === 'order';
   const items = order ? String(v[9]).split('\n').filter(function (x) { return x && x.indexOf('ポイント特典') !== 0; }).map(function (x) { return x.replace(/^\[RJP-\d+\]\s*/, ''); }) : [String(v[2])];
-  return { id: String(v[0]), f: f, order: order, way: order ? (v[2] === '郵送買取' ? 'mail' : 'shop') : 'rq', name: String(order ? v[3] : v[8] || ''),
+  return { id: String(v[0]), f: f, order: order, way: order ? (v[2] === '郵送買取' ? 'mail' : 'shop') : 'rq', now: order && String(v[7]).indexOf(CHAT_NOW) === 0,
+    pts: order ? (String(v[9]).match(/ポイント特典 \+¥[\d,]+/) || [''])[0] : '', name: String(order ? v[3] : v[8] || ''),
     email: order ? (validEmail_(String(v[5]).trim()) ? String(v[5]).trim() : '') : arEmail_(v[9]), items: items.slice(0, 10), total: order ? Number(v[11]) || 0 : 0, status: String(v[f.statusCol - 1] || '') };
 }
 function chatRows_(id) {
@@ -53,14 +71,15 @@ function chatLastOffer_(rows) { for (let i = rows.length - 1; i >= 0; i--) if (r
 function chatView_(c, rows) {
   const last = chatLastOffer_(rows), back = rows.filter(function (r) { return r.kind === 'return'; }).pop();
   const paid = c.status === '支払済' || c.status === '完了';
+  const printed = last && rows.some(function (r) { return r.kind === 'print' && r.n > last.n; });
   let flow = 'wait', done = 0;
   if (c.order && c.status === 'キャンセル' && !(last && last.state === '辞退')) flow = 'closed';
-  else if (last && last.state === '承諾') { flow = 'accept'; done = c.way === 'rq' ? 1 : paid ? 4 : 2; }
+  else if (last && last.state === '承諾') { flow = 'accept'; done = c.way === 'rq' ? 1 : c.way === 'shop' ? (paid ? 5 : printed ? 2 : 1) : paid ? 4 : 2; }
   else if (last && last.state === '辞退') { flow = 'decline'; done = c.way === 'mail' ? (back ? 3 : 1) : c.way === 'shop' ? (c.status === 'キャンセル' ? 2 : 1) : 2; }
   else if (paid) flow = 'closed';
   else if (last && last.state === '提示中') { flow = 'offer'; done = c.way === 'rq' ? 2 : 3; }
   else if (c.order) done = ['到着済', '査定中', '査定済'].indexOf(c.status) >= 0 ? 2 : 1; else done = 1;
-  return { ok: true, id: c.id, way: c.way, items: c.items, flow: flow, done: done, fee: ({ shop: 'shop', customer: 'customer' })[prop_('CHAT_RETURN_FEE', 'shop')] || '', msgs: rows.slice(-120) };
+  return { ok: true, id: c.id, way: c.now ? 'now' : c.way, items: c.items, flow: flow, done: done, fee: ({ shop: 'shop', customer: 'customer' })[prop_('CHAT_RETURN_FEE', 'shop')] || '', msgs: rows.slice(-120) };
 }
 
 /* ---------- website ---------- */
@@ -80,12 +99,17 @@ function handleChat_(b) {
   }
   if (b.hp) return { ok: true };
   if (b.kind === 'chat_send') {
-    const text = chatText_(b.text, 1000); if (!text) return { ok: false, error: 'empty' };
+    const q = b.q && Object.prototype.hasOwnProperty.call(CHAT_Q, String(b.q)) ? CHAT_Q[b.q] : null;
+    const text = q ? q[0] : chatText_(b.text, 1000); if (!text) return { ok: false, error: 'empty' };   // free text: only from pages opened before the ready-made messages
     if (!limit_('cp:' + id, 20, 600) || !limit_('cp:all', 200, 3600)) return { ok: false, error: 'busy' };
     const c = chatOf_(id); if (!c) return { ok: false, error: 'link' };
-    chatAdd_(id, 'お客様', 'text', text);
-    chatStaff_(c, text);
+    chatAdd_(id, 'お客様', q ? 'quick' : 'text', text);
+    chatStaff_(c, q ? text + '\n(' + q[1] + ')' : text);
     return chatView_(c, chatRows_(id));
+  }
+  if (b.kind === 'chat_print') {   // sent by the site right after 承諾する, so the form does not wait for the one-minute timer
+    if (limit_('cf:' + id, 6, 3600)) formJobs_(id);
+    return { ok: true };
   }
   if (b.kind === 'chat_answer') {
     if (!limit_('ca:' + id, 20, 3600)) return { ok: false, error: 'busy' };
@@ -99,6 +123,7 @@ function handleChat_(b) {
       chatTab_().getRange(last.n, 7, 1, 2).setValues([[b.yes === true ? '承諾' : '辞退', now_()]]);
       chatAdd_(id, 'お客様', b.yes === true ? 'accept' : 'decline', '', last.yen);
       if (!c.order) { c.f.sh.getRange(c.f.row, c.f.statusCol).setValue(b.yes === true ? '承諾済' : 'キャンセル'); }
+      else if (b.yes === true && c.way === 'shop') queueFinalForm_(id);
     } finally { lock.releaseLock(); }
     try { chatAnswered_(c, last.yen, b.yes === true); } catch (err) { console.error('chat answer', err); }
     return chatView_(c, chatRows_(id));
@@ -108,15 +133,15 @@ function handleChat_(b) {
 
 const CHAT_HOW = '↩️ このメッセージに返信すると、お客様に送信されます。/ Reply to this message to answer the customer.\n価格の提示 / Send a price: 返信で「price 45000」';
 function chatHead_(c) { return c.id + '　' + (c.name ? c.name + ' 様' : 'お客様') + '\n' + c.items.join('\n').slice(0, 300); }
-function chatStaff_(c, text) { try { tgSend_('💬 チャット ' + chatHead_(c) + '\n\n' + text + '\n\n' + CHAT_HOW); } catch (err) { console.error('chat tg', err); } }
+function chatStaff_(c, text) { try { tgSend_('💬 チャット ' + chatHead_(c) + '\n\n' + text + '\n\n' + CHAT_HOW, undefined, chatKeyboard_(c.id, c.order)); } catch (err) { console.error('chat tg', err); } }
 
 function chatAnswered_(c, yen, yes) {
   const way = c.order ? String(c.f.values[2]) : '';
-  const next = yes ? (c.way === 'mail' ? 'お振込みが済んだら、下の「お支払い済」を押してください。/ After the bank transfer, press 💴.' : c.way === 'shop' ? 'お支払いが済んだら、下の「お支払い済」を押してください。/ After paying, press 💴.' : 'お客様は次に申込フォームへ進みます。/ The customer now fills in the application form.')
+  const next = yes ? (c.way === 'mail' ? 'お振込みが済んだら、下の「お支払い済」を押してください。/ After the bank transfer, press 💴.' : c.way === 'shop' ? '買取申込書を印刷します。ご署名とお支払いが済んだら、下の「お支払い済」を押してください。/ The form is being printed. After the signature and payment, press 💴.' : 'お客様は次に申込フォームへ進みます。/ The customer now fills in the application form.')
     : (c.way === 'mail' ? '返送したら / After sending it back:\n/return ' + c.id + ' ヤマト 追跡番号' : c.way === 'shop' ? 'お品物をお返ししたら / After handing it back:\n/status ' + c.id + ' キャンセル' : '対応は不要です。/ Nothing to do.');
   tgSend_('💬 ' + (yes ? '✅ 承諾 / ACCEPTED ' : '❌ 辞退 / DECLINED ') + yen_(yen) + '\n' + chatHead_(c) + '\n\n' + next, undefined, yes && c.order ? orderKeyboard_(c.id, way, c.status) : undefined);
   const steps = yes
-    ? (c.way === 'mail' ? ['1. お振込み手続き：お申し込み時の口座へお振込みします', '2. お振込みが完了しましたら、チャットとメールでお知らせします'] : c.way === 'shop' ? ['1. 店頭でお支払いします', '2. お取引完了です'] : ['1. 申込フォームのご入力（チャットのボタンから進めます）', '2. お品物の発送、またはご来店', '3. 検品のうえ、正式な金額を確定してお支払い'])
+    ? (c.way === 'mail' ? ['1. お振込み手続き：お申し込み時の口座へお振込みします', '2. お振込みが完了しましたら、チャットとメールでお知らせします'] : c.way === 'shop' ? ['1. 買取申込書をお渡しします。内容をご確認のうえ、ご署名ください', '2. 本人確認書類を確認します', '3. 店頭でお支払いします'] : ['1. 申込フォームのご入力（チャットのボタンから進めます）', '2. お品物の発送、またはご来店', '3. 検品のうえ、正式な金額を確定してお支払い'])
     : (c.way === 'mail' ? ['1. お品物の返送を準備します', '2. ' + chatFee_(), '3. 発送しましたら、追跡番号をお知らせします'] : c.way === 'shop' ? ['1. 店頭でお品物をお返しします'] : ['お手続きはこれで終了です。お品物をお送りいただく必要はありません。']);
   chatMail_(c, yes ? '買取金額の承諾を受け付けました' : '辞退を受け付けました', [yes ? '次の金額で、買取の承諾を受け付けました。' : '次の金額について、辞退を受け付けました。', '', '金額: ' + yen_(yen), '', '【今後の流れ】'].concat(steps), true);
 }
@@ -169,6 +194,7 @@ function offerCommand_(arg) {
   chatFresh_(c.id);
   const why = chatMail_(c, '買取金額のご案内', [c.order ? 'お品物の査定が完了しました。買取金額をご案内いたします。' : 'ご相談の商品の買取金額をご案内いたします。', '', '買取金額: ' + yen_(yen)].concat(note ? [note] : [], c.order ? [] : ['※実際のお品物の検品後に、正式な金額を確定します。'], ['', '下のリンクのチャットで、「承諾する」または「辞退する」をお選びください。']), true);
   return '✅ 価格を送りました / Price sent: ' + yen_(yen) + '\n' + chatHead_(c) + (note ? '\n補足: ' + note : '') +
+    (c.pts ? '\n⚠️ ' + c.pts + ' を使った申込です。この金額に含まれていなければ加算してお支払いください。/ Points were used: add them if this price does not include them.' : '') +
     (c.total && yen > c.total ? '\n⚠️ 申込時の上限 ' + yen_(c.total) + ' より高い金額です。間違いなら / Higher than the maximum in the application. If wrong: /offer ' + c.id + ' 0' : '') + '\n' + chatTold_(why) + chatLinkLine_(c);
 }
 
@@ -187,12 +213,83 @@ function returnCommand_(arg) {
 
 /** A Telegram reply to one of our 💬 messages goes to that customer. → true when it was handled. */
 function chatReply_(m, chat) {
-  const r = m.reply_to_message, t = String((m && m.text) || '').trim();
+  const r = m.reply_to_message, t = String((m && m.text) || '').trim(), cache = CacheService.getScriptCache();
+  // the amount after a 💰 / ⚡ button: as a reply to the question, or simply as the next message in this chat
+  if (t.charAt(0) !== '/' && chats_().indexOf(chat) >= 0) {
+    const q = r && r.from && r.from.is_bot ? String(r.text || '').match(/^(💰|⚡)[\s\S]*?(KT-[0-9-]{6,20}|RQ-[0-9-]{6,20})/) : null, ask = cache.get('ask:' + chat);
+    const job = q ? (q[1] === '💰' ? 'pr|' : 'dc|') + q[2] : !r && ask && /^[¥￥]?\s*[\d０-９][\d０-９,，]*\s*円?(\s|$)/.test(t) ? ask : '';
+    if (job) {
+      const id = job.slice(3), out = job.slice(0, 2) === 'pr' ? offerCommand_(id + ' ' + t) : directDone_(id, t);
+      if (out.charAt(0) === '✅') cache.remove('ask:' + chat);
+      tgSend_(out, chat, out.indexOf('✅ 価格を送りました') === 0 ? { inline_keyboard: [[{ text: '↩️ 取り消す / Take back', callback_data: 'px|' + id }]] } : undefined);
+      return true;
+    }
+  }
   if (!r || !r.from || !r.from.is_bot || !/^💬/.test(String(r.text || '')) || t.charAt(0) === '/' || chats_().indexOf(chat) < 0) return false;
   const id = (String(r.text).match(/(?:KT|RQ)-[0-9-]{6,20}/) || [])[0]; if (!id) return false;
   const p = t.match(/^(?:price|offer|価格|金額)[\s:：]*([\s\S]+)$/i);
   tgSend_(p && /^[¥￥]?\s*[\d０-９]/.test(p[1]) ? offerCommand_(id + ' ' + p[1]) : chatCommand_(id + ' ' + t), chat);
   return true;
+}
+
+/* ---------- buttons under the Telegram messages ---------- */
+function chatKeyboard_(id, order) {
+  if (!chatOn_()) return undefined;
+  const a = [{ text: '💰 価格を送る / Price', callback_data: 'pr|' + id }, { text: '💬 定型文 / Message', callback_data: 'qs|' + id }];
+  return { inline_keyboard: order ? [a, [{ text: '⚡ 直接完了 / Finish directly', callback_data: 'dc|' + id }]] : [a] };
+}
+// → true when the button was one of ours
+function chatButton_(q, chat, answer) {
+  const m = String(q.data || '').match(/^(pr|px|dc|qs|qm|rp|pt)\|([A-Za-z0-9-]+)(?:\|(\d{1,2}))?$/); if (!m) return false;
+  if (m[1] === 'pt') { answer(printerOk_(Number(m[2]))); return true; }
+  const c = chatOf_(m[2]); if (!c) { answer('見つかりません / Not found'); return true; }
+  const cache = CacheService.getScriptCache();
+  if (m[1] === 'pr' || m[1] === 'dc') {
+    if (c.order && CHAT_ENDED.indexOf(c.status) >= 0) { answer('終了した注文です / Already closed: ' + c.status); return true; }
+    const last = chatLastOffer_(chatRows_(c.id));
+    if (last && last.state === '承諾') {
+      if (m[1] === 'pr') { answer('承諾済みです / Already accepted: ' + yen_(last.yen)); return true; }
+      const out = directDone_(c.id, ''); answer(out); tgSend_(out, chat); return true;   // the price is already agreed: nothing to ask
+    }
+    cache.put('ask:' + chat, m[1] + '|' + c.id, 900);
+    answer('金額を入力してください / Type the amount');
+    tgSend_(m[1] === 'pr' ? '💰 買取金額を入力してください / Type the price\n' + chatHead_(c) + '\n\n例 / Example: 45000　または / or: 45000 画面に小傷'
+      : '⚡ 直接完了：お支払い済みの金額を入力してください / Finish directly: type the amount you PAID\n' + chatHead_(c) + '\n\n⚠️ お客様へのお支払いが済んでから使ってください。注文は「完了」になります。/ Use this only after the customer has been paid. The order becomes "completed".',
+      chat, { force_reply: true, input_field_placeholder: '45000' });
+    return true;
+  }
+  if (m[1] === 'px') { const out = offerCommand_(c.id + ' 0'); answer(out); tgSend_(out, chat); return true; }
+  if (m[1] === 'rp') { const why = reprintForm_(c.id); answer(why || '🖨 印刷します / Printing'); return true; }
+  if (!chatOn_()) { answer('チャットは停止中です'); return true; }
+  if (m[1] === 'qs') {
+    answer('送る文を選んでください / Choose a message');
+    tgSend_('💬 送る文を選んでください / Choose a message\n' + chatHead_(c), chat, { inline_keyboard: CHAT_S.map(function (s, i) { return [{ text: s[1], callback_data: 'qm|' + c.id + '|' + i }]; }) });
+    return true;
+  }
+  const s = CHAT_S[Number(m[3])]; if (!s) { answer('不明な操作です'); return true; }
+  if (!limit_('qm:' + c.id + ':' + m[3], 1, 20)) { answer('送信済みです / Already sent'); return true; }   // a double tap
+  chatAdd_(c.id, '当店', 'quick', s[0]);
+  const why = chatMail_(c, 'メッセージが届いています', ['担当者からのメッセージです。', '', s[0]]);
+  answer('✅ 送信しました / Sent'); tgSend_('✅ ' + c.id + ' に送信 / Sent: ' + s[0] + '\n(' + s[1] + ')\n' + chatTold_(why) + chatLinkLine_(c), chat);
+  return true;
+}
+
+/** ⚡ For a customer who finds the chat too complicated: staff record the agreed amount and close the order in one step. */
+function directDone_(id, text) {
+  const c = chatOf_(id); if (!c || !c.order) return '見つかりません / Not found: ' + id;
+  if (c.status === '完了' || c.status === 'キャンセル') return c.id + ' は「' + c.status + '」です。/ Already closed.';
+  const rows = chatRows_(c.id), last = chatLastOffer_(rows); let yen;
+  if (last && last.state === '承諾') yen = last.yen;
+  else {
+    const am = String(text || '').normalize('NFKC').match(/^[¥￥\\]?\s*(\d{1,3}(?:,\d{3})+|\d+)\s*円?\s*$/); if (!am) return '金額だけを数字で入力してください（例: 45000）/ Type only the amount, e.g. 45000';
+    yen = Number(am[1].replace(/,/g, '')); if (yen < 100 || yen > CHAT_MAX_YEN) return '金額は ¥100 〜 ' + yen_(CHAT_MAX_YEN) + ' で指定してください。';
+    if (last && last.state === '提示中') chatTab_().getRange(last.n, 7, 1, 2).setValues([['取下げ', now_()]]);
+    chatAdd_(c.id, '当店', 'offer', '', yen, '承諾');
+    chatAdd_(c.id, '当店', 'accept', '', yen);   // 当店 in the 送信者 column: recorded by staff, not pressed by the customer
+    if (c.way === 'shop') queueFinalForm_(c.id);
+  }
+  setStatus_(c.id + ' 完了');   // points, the customer's steps
+  return '✅ 完了しました / Completed: ' + yen_(yen) + '\n' + chatHead_(c) + (c.way === 'shop' && !(last && last.state === '承諾') ? '\n🖨 買取申込書を印刷します / The form will be printed' : '') + (c.pts ? '\n⚠️ ' + c.pts : '');
 }
 
 /** Called by setStatus_ (Bot.gs): the thread follows the order. Only orders with an accepted price get a message. */

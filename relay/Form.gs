@@ -5,6 +5,12 @@
    It is built in a temporary spreadsheet and exported as A4 (same method as the monthly Excel report, so no new Google permission),
    then saved in a PRIVATE Drive folder, to be printed from Drive or by an email-print address once a printer is connected.
    The PDF holds the full bank account number and address: the folder is never shared. A failure here never stops an order.
+   Printing: the tab プリンター has one row per store with the printer's own e-mail address (Epson Connect "Email Print", HP ePrint and
+   the like: a PDF mailed there comes out on paper). Mail-in orders print at the main office (first row), store orders at their store.
+     - mail-in and booked store visits: when the order is placed
+     - every store order: when the price is accepted (or closed with ⚡), with the final amount
+   An address prints real forms only after its test page was confirmed (/printtest, then the button), so a typing mistake can never
+   mail a customer's bank details to a stranger; a changed address has to be confirmed again.
    Script property FORM_PDF=off stops it. FORM_FOLDER_ID is set by itself.
    Editor functions: setupFormTrigger() once; formPdfTest() makes a sample with made-up data; formPdfFor('KT-…') rebuilds an existing order. */
 
@@ -67,7 +73,7 @@ function ffBuild_(d) {
   borders.push([s, 1, r - 1, FF_COLS]);
 
   // items
-  add(1, 24, '買取商品　（査定金額は上限です。検品後に確定します）', 'bar'); row(18);
+  add(1, 24, d.final ? '買取商品　（買取金額はお客様の承諾済みです）' : '買取商品　（査定金額は上限です。検品後に確定します）', 'bar'); row(18);
   s = r;
   add(1, 3, '備考（JAN）', 'th'); add(4, 6, '仕様・IMEI', 'th'); add(7, 12, '商品名', 'th'); add(13, 15, '状態', 'th'); add(16, 17, '容量', 'th'); add(18, 20, '査定金額', 'th'); add(21, 21, '数量', 'th'); add(22, 24, '合計', 'th'); row(18);
   const n = Math.max(FF_ROWS, d.items.length);
@@ -98,7 +104,7 @@ function ffBuild_(d) {
   s = r;
   add(1, 3, '追跡番号', 'l'); add(4, 10, '', 'v'); add(11, 13, '入力者', 'l'); add(14, 17, '', 'v'); add(18, 20, '確認者', 'l'); add(21, 24, '　　　　　　印', 'v'); row(26);
   add(1, 3, '受付情報', 'l');
-  add(4, 24, (d.way === '郵送買取' ? '郵送買取　発送予定: ' : '店頭買取　ご来店予定: ') + (d.when || '') + '　／　本人確認: ' + (d.idType ? d.idType + (d.idFiles ? '（写真' + d.idFiles + '枚・サイト提出）' : '') : '（未提出）') + (d.note ? '　／　備考: ' + d.note : ''), 'small'); row(40);
+  add(4, 24, (d.final ? '買取金額 ' + yen_(d.total) + ' 承諾済み（' + d.agreed + '）　／　' : '') + (d.way === '郵送買取' ? '郵送買取　発送予定: ' : '店頭買取（' + (d.store || '') + '）　ご来店: ') + (d.when || '') + '　／　本人確認: ' + (d.idType ? d.idType + (d.idFiles ? '（写真' + d.idFiles + '枚・サイト提出）' : '') : '（未提出）') + (d.note ? '　／　備考: ' + d.note : ''), 'small'); row(40);
   borders.push([s, 1, r - 1, FF_COLS]);
 
   const total = r - 1;
@@ -144,7 +150,7 @@ function ffBuild_(d) {
 function ffSave_(d) {
   const folder = ffFolder_(), name = '買取申込書_' + d.id + '_' + String(d.name || '').replace(/[\\\/:*?"<>|\s]+/g, '') + '.pdf';
   const old = folder.getFilesByName(name); while (old.hasNext()) old.next().setTrashed(true);   // a resent order replaces its own file
-  return folder.createFile(ffBuild_(d).setName(name)).getUrl();
+  return folder.createFile(ffBuild_(d).setName(name));
 }
 function ffDate_() { const t = today_().split('/'); return t[0] + '年' + Number(t[1]) + '月' + Number(t[2]) + '日'; }
 
@@ -159,7 +165,7 @@ function queueFilledForm_(id, o, items, total, who) {
       if (em) { const rows = ordersTab_().getDataRange().getValues(); for (let i = 1; i < rows.length; i++) { if (String(rows[i][0]) !== id && String(rows[i][5] || '').toLowerCase() === em) { repeat = true; break; } } }
     } catch (e) { /* first-time is the safe default */ }
     const d = {
-      id: id, at: ffDate_(), name: o.name, kana: o.kana, tel: o.tel, email: o.email, zip: za ? za[1] + '-' + za[2] : '', addr: za ? za[3] : (o.way === '店頭買取' ? '' : o.addr),
+      id: id, pr: 1, store: o.way === '店頭買取' ? o.addr : '', at: ffDate_(), name: o.name, kana: o.kana, tel: o.tel, email: o.email, zip: za ? za[1] + '-' + za[2] : '', addr: za ? za[3] : (o.way === '店頭買取' ? '' : o.addr),
       code: (who && who.code) || '', repeat: repeat, way: o.way, when: o.when, note: o.note, idType: o.idDoc ? o.idDoc.type : '', idFiles: o.idDoc ? o.idDoc.files.length : 0,
       bank: o.bank ? { name: o.bank.name, branch: o.bank.branch, type: o.bank.type, no: o.bank.no, holder: o.bank.holder } : null,
       items: items.slice(0, 30).map(function (it) { return { rjp: it.rjp, name: it.name, label: it.label, qty: it.qty, unit: it.unit }; }), total: total
@@ -169,26 +175,102 @@ function queueFilledForm_(id, o, items, total, who) {
   } catch (err) { console.error('form queue', err); }
 }
 
-// timer (every minute): builds the waiting PDFs, then tells the staff chat where each one is
-function formPdfRun() {
-  const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+// the price was accepted: the form is made again from the sheet with the final amount, and printed. Replaces a job still waiting.
+function queueFinalForm_(id) { if (prop_('FORM_PDF') !== 'off') props_().setProperty('FFQ_' + id, JSON.stringify({ id: id, load: 1, pr: 1, now: 1 })); }
+function reprintForm_(id) {
+  if (prop_('FORM_PDF') === 'off') return 'FORM_PDF = off';
+  if (!limit_('rp:' + id, 3, 600)) return '少し待ってからお試しください / Please wait a little';
+  props_().setProperty('FFQ_' + id, JSON.stringify({ id: id, load: 1, pr: 1 })); return '';
+}
+
+// timer (every minute): builds the waiting PDFs, prints them, then tells the staff chat where each one is
+function formPdfRun() { formJobs_(); }
+// only: this order's job; soon: only jobs that somebody is waiting for at the counter. A job is claimed under the lock and built outside it,
+// so the chat and Telegram never wait for a PDF.
+function formJobs_(only, soon) {
+  const props = props_(), lock = LockService.getScriptLock(), jobs = [], t = Date.now(); if (!lock.tryLock(5000)) return;
   try {
-    const props = props_(), all = props.getProperties();
-    Object.keys(all).filter(function (k) { return k.indexOf('FFQ_') === 0; }).slice(0, 3).forEach(function (k) {
-      let d = null; try { d = JSON.parse(all[k]); } catch (e) { /* broken job */ }
-      if (!d || !d.id) { props.deleteProperty(k); return; }
-      try {
-        const url = ffSave_(d); props.deleteProperty(k);
-        try { tgSend_('📄 記入済み買取申込書（A4・PDF）を保存しました\n' + d.id + ' / ' + d.name + '\n' + url + '\n（非公開フォルダ。印刷はDriveから）'); } catch (e) { /* the file is saved either way */ }
-      } catch (err) {
-        console.error('filled form', d.id, err);
-        d.a = (d.a || 0) + 1;
-        if (d.a >= 3) { props.deleteProperty(k); try { tgSend_('⚠️ 申込書PDFを作れませんでした: ' + d.id + '（Apps Scriptのエディタで formPdfFor("' + d.id + '") を実行すると作り直せます）'); } catch (e) { /* nothing more to do */ } }
-        else props.setProperty(k, JSON.stringify(d));
+    const all = props.getProperties();
+    Object.keys(all).forEach(function (k) {
+      if (k.indexOf('FFW_') === 0) {   // claimed more than 7 minutes ago: that run was cut off
+        let w = null; try { w = JSON.parse(all[k]); } catch (e) { /* broken job */ }
+        if (!w || t - w.t > 420000) { props.deleteProperty(k); if (w && (w.a || 0) < 3) { w.a = (w.a || 0) + 1; props.setProperty('FFQ_' + k.slice(4), JSON.stringify(w)); } }
+        return;
       }
+      if (k.indexOf('FFQ_') !== 0 || jobs.length >= 3 || (only && k !== 'FFQ_' + only)) return;
+      let d = null; try { d = JSON.parse(all[k]); } catch (e) { /* broken job */ }
+      if (soon && !(d && d.now)) return;
+      props.deleteProperty(k); if (!d || !d.id) return;
+      d.t = t; props.setProperty('FFW_' + d.id, JSON.stringify(d)); jobs.push(d);
     });
   } finally { lock.releaseLock(); }
+  jobs.forEach(function (j) {
+    try {
+      const d = j.load ? ffFromSheet_(j.id) : j;
+      if (!j.url) { const f = ffSave_(d); j.url = f.getUrl(); j.file = f.getId(); }
+      const pr = j.pr ? ffPrint_(d, j.file) : null;
+      props.deleteProperty('FFW_' + j.id);
+      if (pr && pr.ok && d.final) { try { chatAdd_(d.id, 'システム', 'print', ''); } catch (e) { console.error('print row', e); } }
+      try { tgSend_((pr && pr.ok ? '🖨 買取申込書を印刷に送りました / Sent to the printer: ' + pr.name : '📄 記入済み買取申込書（A4・PDF）を保存しました' + (pr ? '\n⚠️ 印刷していません / Not printed: ' + pr.why : '')) + '\n' + d.id + ' / ' + d.name + (d.final ? ' / ' + yen_(d.total) + '（承諾済み）' : '') + '\n' + j.url + '\n（非公開フォルダ）',
+        undefined, { inline_keyboard: [[{ text: '🖨 もう一度印刷 / Print again', callback_data: 'rp|' + d.id }]] }); } catch (e) { /* the file is saved either way */ }
+    } catch (err) {
+      console.error('filled form', j.id, err); props.deleteProperty('FFW_' + j.id);
+      j.a = (j.a || 0) + 1;
+      if (j.a >= 3) { try { tgSend_('⚠️ 申込書PDFを作れませんでした / The form could not be made: ' + j.id, undefined, { inline_keyboard: [[{ text: '🖨 もう一度 / Try again', callback_data: 'rp|' + j.id }]] }); } catch (e) { /* nothing more to do */ } }
+      else if (!props.getProperty('FFQ_' + j.id)) props.setProperty('FFQ_' + j.id, JSON.stringify(j));
+    }
+  });
 }
+
+/* ---------- A4 printers, one per store ---------- */
+const PRINTER_HEAD = ['店舗', 'プリンターのメールアドレス', '状態', '確認済みアドレス（自動）', '最終印刷（自動）'];
+const PRINTER_ROWS = [['池袋店（本店・郵送買取）', /池袋/], ['新宿1号店', /新宿1号/], ['新大久保店', /新大久保|新宿2号/], ['鶴見店', /鶴見/]];
+function printerTab_() {
+  const sh = tab_('プリンター', PRINTER_HEAD);
+  if (sh.getLastRow() < 2) PRINTER_ROWS.forEach(function (r) { sh.appendRow([r[0], '', '未設定', '', '']); });
+  return sh;
+}
+function printers_() {
+  return printerTab_().getDataRange().getValues().slice(1).map(function (v, i) {
+    const mail = String(v[1] || '').trim(), ok = validEmail_(mail);
+    return { row: i + 2, name: String(v[0]), mail: ok ? mail : '', ready: ok && mail.toLowerCase() === String(v[3] || '').trim().toLowerCase(), last: v[4] };
+  });
+}
+function printerFor_(way, store) {
+  const def = way === '郵送買取' ? PRINTER_ROWS[0] : PRINTER_ROWS.filter(function (r) { return r[1].test(store || ''); })[0];
+  return def ? printers_().filter(function (p) { return def[1].test(p.name); })[0] || null : null;
+}
+function ffPrint_(d, fileId) {
+  const p = printerFor_(d.way, d.store);
+  if (!p) return { ok: false, why: 'プリンター未登録 / no printer for ' + (d.store || d.way) };
+  if (!p.mail) return { ok: false, why: p.name + ' のプリンターが未設定 / printer not set' };
+  if (!p.ready) return { ok: false, why: p.name + ' はテスト印刷の確認前 / test page not confirmed (/printtest)' };
+  try { printMail_(p, '買取申込書 ' + d.id, DriveApp.getFileById(fileId).getBlob()); return { ok: true, name: p.name }; }
+  catch (err) { console.error('print mail', err); return { ok: false, why: p.name + ' へ送信できませんでした / could not be sent' }; }
+}
+function printMail_(p, subject, blob) {   // the printer prints the attachment; the text stays empty so no extra page comes out
+  GmailApp.sendEmail(p.mail, subject, ' ', { attachments: [blob], name: prop_('SHOP_NAME', '買取日本') });
+  printerTab_().getRange(p.row, 5).setValue(now_());
+}
+function printersText_() {
+  return '🖨 A4プリンター / Printers\n' + printers_().map(function (p) { return (p.ready ? '✅ ' : p.mail ? '🟡 ' : '⚪ ') + p.name + ' — ' + (p.ready ? '使用中 / ready' : p.mail ? 'テスト印刷の確認待ち / waiting for the test page' : '未設定 / not set'); }).join('\n') +
+    '\n\nシートの「プリンター」タブに各プリンターのメールアドレスを入れて、/printtest を送ってください。\nPut each printer\'s e-mail address in the sheet tab プリンター, then send /printtest.';
+}
+function printTest_(chat) {
+  const list = printers_().filter(function (p) { return p.mail; }); if (!list.length) return tgSend_(printersText_(), chat);
+  if (!limit_('ptest', 3, 600)) return tgSend_('少し待ってからお試しください / Please wait a little.', chat);
+  const pdf = ffBuild_(ffSample_()).setName('test.pdf');   // made-up data only
+  list.forEach(function (p) {
+    let ok = true; try { printMail_(p, 'テスト印刷', pdf); } catch (err) { ok = false; console.error('print test', err); }
+    tgSend_(ok ? '🖨 テスト印刷を送りました / Test page sent: ' + p.name + '\n紙が出たら、下のボタンを押してください。数分かかることがあります。\nWhen the paper comes out of THIS store\'s printer, press the button. It can take a few minutes.' : '⚠️ 送信できませんでした / Could not be sent: ' + p.name, chat,
+      ok ? { inline_keyboard: [[{ text: '✅ 印刷できました / It printed', callback_data: 'pt|' + p.row }]] } : undefined);
+  });
+}
+function printerOk_(row) {
+  const p = printers_().filter(function (x) { return x.row === row; })[0]; if (!p || !p.mail) return '見つかりません / Not found';
+  printerTab_().getRange(row, 3, 1, 2).setValues([['使用中', p.mail]]); return '✅ ' + p.name + ' で自動印刷します / Automatic printing is on';
+}
+
 function setupFormTrigger() {   // run once in the editor
   const has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'formPdfRun'; });
   if (!has) ScriptApp.newTrigger('formPdfRun').timeBased().everyMinutes(1).create();
@@ -196,17 +278,19 @@ function setupFormTrigger() {   // run once in the editor
 }
 
 /* ---- run in the editor ---- */
-function formPdfTest() {   // made-up data only; the file is named after KT-TEST-0000 and can be deleted
-  const url = ffSave_({
+function formPdfTest() { const url = ffSave_(ffSample_()).getUrl(); console.log(url); return url; }   // the file is named after KT-TEST-0000 and can be deleted
+function ffSample_() {   // made-up data only
+  return {
     id: 'KT-TEST-0000', at: ffDate_(), name: 'テスト 太郎', kana: 'テスト タロウ', tel: '090-0000-0000', email: 'test@example.com', zip: '171-0021',
     addr: '東京都豊島区西池袋1-10-2 日高ビル503', code: 'KN00000000', repeat: false, way: '郵送買取', when: '2026/12/28', note: 'テストです', idType: '運転免許証', idFiles: 2,
     bank: { name: 'テスト銀行', branch: 'テスト支店', type: '普通', no: '1234567', holder: 'テスト タロウ' },
     items: [{ rjp: 'RJP-000586', name: 'Apple Pencil 第2世代 MU8F2J/A', label: '新品・未開封', qty: 1, unit: 8000 }, { rjp: 'RJP-000001', name: 'iPhone 14 Pro', label: '256GB / 中古A', qty: 2, unit: 90000 }],
     total: 188000
-  });
-  console.log(url); return url;
+  };
 }
-function formPdfFor(id) {   // rebuild the PDF of an existing order from the 注文 tab (best effort for the item list; 会員番号 stays empty)
+function formPdfFor(id) { const url = ffSave_(ffFromSheet_(id)).getUrl(); console.log(url); return url; }
+// an existing order from the 注文 tab (best effort for the item list; 会員番号 stays empty); with the accepted price once there is one
+function ffFromSheet_(id) {
   const rows = ordersTab_().getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i]; if (String(r[0]) !== id) continue;
@@ -214,14 +298,16 @@ function formPdfFor(id) {   // rebuild the PDF of an existing order from the 注
       const m = /^(?:\[(RJP-\d{6})\]\s*)?(.*?)(?:（([^（）]*)）)?\s*×(\d+)(?:\s*¥([\d,]+))?$/.exec(line.trim());
       return m ? { rjp: m[1] || '', name: m[2], label: m[3] || '', qty: Number(m[4]) || 1, unit: Number((m[5] || '0').replace(/,/g, '')) } : null;
     }).filter(Boolean);
-    const za = /^〒\s*(\d{3})-?(\d{4})\s*(.*)$/.exec(r[8] || '');
+    const store = r[2] === '店頭買取' ? String(r[8] || '') : '', addr = store ? String(r[24] || '') : String(r[8] || '');
+    const za = /^〒\s*(\d{3})-?(\d{4})\s*(.*)$/.exec(addr);
+    const deal = chatRows_(id).filter(function (x) { return x.kind === 'offer' && x.state === '承諾'; }).pop();
+    if (deal) { const one = items.length === 1 && items[0].qty === 1; items.forEach(function (it) { it.unit = one ? deal.yen : 0; }); }   // several items: the parts are written by hand, the total is final
     let repeat = false; for (let j = 1; j < rows.length; j++) { if (j !== i && r[5] && String(rows[j][5] || '').toLowerCase() === String(r[5]).toLowerCase() && String(rows[j][1]) < String(r[1])) { repeat = true; break; } }
-    const url = ffSave_({
-      id: id, at: ffDate_(), name: r[3], kana: r[4], tel: r[6], email: r[5], zip: za ? za[1] + '-' + za[2] : '', addr: za ? za[3] : r[8], code: '', repeat: repeat, way: r[2], when: r[7], note: r[12],
+    return {
+      id: id, store: store, final: !!deal, agreed: deal ? deal.at : '', at: ffDate_(), name: r[3], kana: r[4], tel: r[6], email: r[5], zip: za ? za[1] + '-' + za[2] : '', addr: za ? za[3] : addr, code: '', repeat: repeat, way: r[2], when: chatWhen_(r[7]), note: r[12],
       idType: r[20] || '', idFiles: parseInt(r[21], 10) || 0, bank: r[15] ? { name: r[15], branch: r[16], type: r[17], no: String(r[18]).replace(/^'/, ''), holder: r[19] } : null,
-      items: items, total: Number(String(r[11]).replace(/[^\d]/g, '')) || 0
-    });
-    console.log(url); return url;
+      items: items, total: deal ? deal.yen : Number(String(r[11]).replace(/[^\d]/g, '')) || 0
+    };
   }
   throw new Error('order not found: ' + id);
 }
