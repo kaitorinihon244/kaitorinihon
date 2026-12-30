@@ -965,57 +965,64 @@ ol.next{display:flex;flex-direction:column;gap:.5rem;text-align:left;width:100%}
 .line-fab[hidden],body:has(#ckBar.on) .line-fab{display:none}
 .line-fab:hover{transform:translateY(-2px)}
 .line-fab svg{width:1.875rem;height:1.875rem;flex:none}
-/* お取引チャット: button at the bottom right and the chat window */
-.ct-fab{position:fixed;right:calc(1.25rem + env(safe-area-inset-right,0px));bottom:calc(1.25rem + env(safe-area-inset-bottom,0px));z-index:94;display:flex;align-items:center;gap:.5rem;min-height:3.25rem;padding:.5rem 1.25rem .5rem .875rem;border-radius:9999px;background:var(--brand-strong);color:#fff;font-weight:800;font-size:.875rem;box-shadow:0 12px 28px -10px color-mix(in srgb,var(--brand) 75%,rgba(15,23,42,.6));transition:transform .25s}
+/* お取引チャット: button at the bottom right and the chat window (same panel, headings, chips and buttons as the application form) */
+.ct-fab{position:fixed;right:calc(1.25rem + env(safe-area-inset-right,0px));bottom:calc(1.25rem + env(safe-area-inset-bottom,0px));z-index:94;transition:transform .25s}
 .ct-fab:hover{transform:translateY(-2px)}
-.ct-fab .ic{width:1.625rem;height:1.625rem;flex:none}
-.ct-fab i{position:absolute;top:-.25rem;right:-.125rem;min-width:1.375rem;height:1.375rem;padding:0 .375rem;border-radius:9999px;background:var(--hot);color:#fff;font:700 .75rem/1.375rem var(--mono);text-align:center;box-shadow:0 0 0 2px #fff}
-body:has(#ckBar.on) .ct-fab,body:has(#ct:not([hidden])) .ct-fab{display:none}
+.ct-fab>span{padding:.625rem 1.25rem .625rem .875rem;gap:.5rem;min-height:3.125rem;align-items:center}
+.ct-fab .ic{width:1.5rem;height:1.5rem;flex:none}
+.ct-fab>i{position:absolute;top:-.25rem;right:-.125rem;min-width:1.375rem;height:1.375rem;padding:0 .375rem;border-radius:9999px;background:var(--hot);color:#fff;font:700 .75rem/1.375rem var(--mono);text-align:center;box-shadow:0 0 0 2px #fff}
+body:has(#ckBar.on) .ct-fab,body:has(#ct:not([hidden])) :is(.ct-fab,.line-fab){display:none}
 body:has(.line-fab:not([hidden])) .ct-fab{bottom:calc(5rem + env(safe-area-inset-bottom,0px))}
-.ct{position:fixed;right:1.25rem;bottom:1.25rem;z-index:107;width:min(25rem,calc(100vw - 2.5rem));height:min(40rem,calc(100dvh - 2.5rem));display:flex;flex-direction:column;overflow:hidden;border-radius:var(--r-lg);background:var(--surface);color:var(--foreground);box-shadow:0 0 0 1px rgba(15,23,42,.08),0 30px 70px -20px rgba(15,23,42,.5);opacity:0;transform:translateY(1rem);transition:opacity .25s,transform .25s}
+.ct{position:fixed;right:1.25rem;bottom:1.25rem;z-index:107;width:min(26rem,calc(100vw - 2.5rem));height:min(42rem,calc(100dvh - 2.5rem));display:flex;flex-direction:column;overflow:hidden;border-radius:var(--r-xl);background:var(--glass-strong);-webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);border:1px solid rgba(255,255,255,.7);color:var(--foreground);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 1px rgba(15,23,42,.06),0 40px 90px -30px rgba(15,23,42,.45);opacity:0;transform:translateY(24px);transition:opacity .35s,transform .5s var(--e-out)}
 .ct.on{opacity:1;transform:none}
-.ct-h{display:flex;align-items:center;gap:.5rem;padding:.75rem .875rem;background:var(--ink);color:#fff}
-.ct-h div{flex:1;min-width:0}.ct-h h2{font-size:.9375rem;font-weight:800}.ct-h p{font-size:.6875rem;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ct-h button{width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:50%;flex:none}.ct-h button:hover{background:rgba(255,255,255,.12)}.ct-h .ic{width:1.125rem;height:1.125rem}
-.ct-b{flex:1;outline:none;overflow-y:auto;overscroll-behavior:contain;padding:.875rem;display:flex;flex-direction:column;gap:.75rem;background:var(--background)}
-.ct-st{padding:.875rem;border-radius:var(--r-sm);background:var(--surface);box-shadow:var(--ring);font-size:.8125rem}
+.ct-h{display:flex;align-items:flex-start;gap:.75rem;padding:1.25rem 1.25rem .875rem}
+.ct-h .mhead{flex:1;min-width:0;margin:0;padding:0;gap:.125rem}
+.ct-h .mhead h2{font-size:1.25rem;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ct-h p{font-size:.75rem;color:var(--muted)}.ct-h p:empty{display:none}
+.ct-h .xbtn .ic{width:.875rem;height:.875rem}
+.ct-b{flex:1;outline:none;overflow-y:auto;overscroll-behavior:contain;padding:.25rem 1.25rem 1.25rem;display:flex;flex-direction:column;gap:.875rem}
+.ct-card{padding:1rem;border-radius:var(--r-lg);background:var(--glass);border:1px solid rgba(255,255,255,.75);box-shadow:var(--glass-edge),0 1px 2px rgba(15,23,42,.05),0 18px 36px -22px rgba(30,60,110,.4)}
 .ct-st ol{display:flex;flex-direction:column}
-.ct-st li{position:relative;display:flex;gap:.625rem;padding-bottom:.625rem;color:var(--muted);line-height:1.5}
+.ct-st li{position:relative;display:grid;grid-template-columns:1.75rem 1fr;gap:.625rem;align-items:center;min-height:1.75rem;padding-bottom:.625rem;font-size:.8125rem;font-weight:700;color:var(--subtle)}
 .ct-st li:last-child{padding-bottom:0}
-.ct-st li::before{content:attr(data-n);flex:none;width:1.375rem;height:1.375rem;border-radius:50%;display:grid;place-items:center;font:700 .6875rem/1 var(--mono);background:var(--line);color:var(--muted);z-index:1}
-.ct-st li:not(:last-child)::after{content:"";position:absolute;left:.65rem;top:1.375rem;bottom:0;width:2px;background:var(--line)}
-.ct-st li.ok{color:var(--foreground)}.ct-st li.ok::before{content:"✓";background:var(--up);color:#fff}.ct-st li.ok::after{background:var(--up)!important}
-.ct-st li.now{color:var(--foreground);font-weight:800}.ct-st li.now::before{background:var(--brand-strong);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 20%,transparent)}
-.ct-st>p{margin-top:.625rem;padding-top:.625rem;border-top:1px solid var(--line);line-height:1.6}
-.ct-m{max-width:85%;align-self:flex-start;padding:.625rem .875rem;border-radius:.25rem 1rem 1rem 1rem;background:var(--surface);box-shadow:var(--ring);font-size:.875rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.ct-st li i{width:1.75rem;height:1.75rem;border-radius:50%;display:grid;place-items:center;font-style:normal;font-family:var(--mono);font-size:.75rem;background:var(--band);color:var(--muted);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),var(--ring);position:relative;z-index:1}
+.ct-st li:not(:last-child)::after{content:"";position:absolute;left:.8125rem;top:1.75rem;bottom:0;width:2px;background:var(--band)}
+.ct-st li.ok{color:var(--muted)}.ct-st li.ok i{background:var(--brand-soft);color:var(--brand-strong)}.ct-st li.ok::after{background:var(--brand-soft)!important}
+.ct-st li.now{color:var(--brand-strong);font-weight:900}.ct-st li.now i{background:var(--gloss),linear-gradient(180deg,color-mix(in srgb,var(--brand) 82%,#fff) 0%,var(--brand) 55%,color-mix(in srgb,var(--brand) 86%,#000) 100%);color:#fff}
+.ct-st>p{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line);font-size:.8125rem;line-height:1.7}.ct-st>.pill{margin-top:.875rem}
+.ct .pill{display:block;width:100%}.ct .pill>span{width:100%;justify-content:center;padding:.8125rem 1rem;white-space:normal;line-height:1.35;text-align:center}
+.ct-m{max-width:86%;align-self:flex-start;padding:.75rem 1rem;border-radius:.375rem var(--r-md) var(--r-md) var(--r-md);font-size:.875rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .ct-m small{display:block;margin-top:.125rem;font-size:.6875rem;color:var(--muted)}
-.ct-m.me{align-self:flex-end;border-radius:1rem .25rem 1rem 1rem;background:var(--brand-strong);color:#fff;box-shadow:none}.ct-m.me small{color:rgba(255,255,255,.85);text-align:right}
-.ct-e{align-self:center;text-align:center;font-size:.75rem;font-weight:700;padding:.375rem .875rem;border-radius:9999px;background:var(--brand-soft);color:var(--brand-strong)}
-.ct-e.no{background:var(--line);color:var(--foreground)}
-.ct-o{align-self:stretch;padding:1rem;border-radius:var(--r-md);background:var(--surface);box-shadow:0 0 0 2px var(--brand);text-align:center}
-.ct-o.old{box-shadow:var(--ring);opacity:.8}
-.ct-o>span{font-size:.75rem;font-weight:700;color:var(--muted)}.ct-o>b{display:block;font-size:1.875rem;line-height:1.3;color:var(--price)}
-.ct-o p{font-size:.8125rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.ct-o p.q{margin-top:.5rem;font-weight:700}
-.ct-o div{display:flex;gap:.5rem;margin-top:.75rem}
-.ct-btn{flex:1;min-height:2.875rem;padding:.5rem .75rem;border-radius:9999px;font-size:.875rem;font-weight:800;border:1px solid var(--line);background:var(--surface);color:var(--foreground)}
-.ct-btn.go2{background:var(--brand-strong);border-color:var(--brand-strong);color:#fff}.ct-btn:hover{filter:brightness(1.05)}.ct-btn:disabled{opacity:.55;cursor:default}
-.ct-btn:focus-visible,.ct-h button:focus-visible,.ct-fab:focus-visible,.ct-li button:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 60%,#fff);outline-offset:2px}
-.ct-em{display:flex;flex-direction:column;gap:.625rem;font-size:.875rem;line-height:1.7}.ct-em .ct-btn{flex:none;width:100%}
-.ct-li{display:flex;flex-direction:column;gap:.5rem}.ct-li button{width:100%;display:grid;grid-template-columns:1fr auto;gap:.125rem .5rem;text-align:left;padding:.75rem .875rem;border-radius:var(--r-sm);background:var(--surface);box-shadow:var(--ring);font-size:.8125rem}.ct-li b{font-family:var(--mono)}.ct-li span{grid-column:1/-1;color:var(--muted)}.ct-li i{min-width:1.25rem;height:1.25rem;border-radius:9999px;background:var(--hot);color:#fff;font:700 .6875rem/1.25rem var(--mono);text-align:center}
-.ct-f{padding:.625rem .75rem calc(.625rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
-.ct-f form{display:flex;gap:.5rem;align-items:flex-end}.ct-f textarea{flex:1;min-height:2.75rem;max-height:7rem;padding:.625rem .875rem;border-radius:1.25rem;border:1px solid var(--line);background:var(--background);font-size:max(16px,.875rem);line-height:1.4;resize:none}
-.ct-f textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
-.ct-f .ct-btn{flex:none;min-height:2.75rem;padding-inline:1.125rem}.ct-f p{margin-top:.375rem;font-size:.6875rem;color:var(--muted)}.ct-f p.bad{color:var(--price);font-weight:700}
-.ac-list .ct-open{grid-column:1/-1;justify-self:start;margin-top:.25rem;min-height:2.25rem;padding:.25rem 1rem;border-radius:9999px;font-weight:800;color:#fff;background:var(--brand-strong)}
-html[data-mode="sell"] .ct{--surface:#fff;--background:#F6F9FD;--foreground:#1E2A3B;--muted:#5C6A82;--line:#E1E8F2;--ink:#16233A;--brand:#3E8EE0;--brand-strong:#2C74C4;--brand-soft:#E4F0FC;--price:#D03850}
+.ct-m.me{align-self:flex-end;border-radius:var(--r-md) .375rem var(--r-md) var(--r-md);background:var(--brand-tint);border-color:color-mix(in srgb,var(--brand) 28%,transparent);box-shadow:none}.ct-m.me small{text-align:right}
+.ct-e{align-self:center;text-align:center;font-size:.75rem;font-weight:700;padding:.375rem 1rem;border-radius:9999px;background:var(--brand-soft);color:var(--brand-strong)}
+.ct-e.no{background:var(--band);color:var(--muted)}
+.ct-o{text-align:center}.ct-o:not(.old){box-shadow:var(--glass-edge),0 0 0 2px var(--brand),0 12px 24px -14px color-mix(in srgb,var(--brand) 70%,transparent)}
+.ct-o>span{font-size:.75rem;font-weight:700;color:var(--muted)}.ct-o>b{display:block;font-family:var(--mono);font-size:2rem;font-weight:700;line-height:1.35;color:var(--price)}.ct-o.old>b{font-size:1.5rem}
+.ct-o p{font-size:.8125rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.ct-o p.q{margin-top:.375rem;font-weight:900}
+.ct-o>div{display:grid;grid-template-columns:1fr 1fr;gap:.625rem;margin-top:.875rem}
+.ct-em{display:flex;flex-direction:column;gap:.75rem;font-size:.875rem;line-height:1.8}.ct-em p{color:var(--muted)}
+.ct-li{display:flex;flex-direction:column;gap:.625rem}.ct-li button{width:100%;display:grid;grid-template-columns:1fr auto;gap:.125rem .5rem;text-align:left;padding:.875rem 1rem;font-size:.75rem;color:var(--muted);transition:transform .25s}.ct-li button:hover{transform:translateY(-1px)}.ct-li b{font-size:.875rem;font-weight:700;color:var(--foreground)}.ct-li span{grid-column:1/-1;font-family:var(--mono)}.ct-li i{min-width:1.25rem;height:1.25rem;border-radius:9999px;background:var(--hot);color:#fff;font:700 .6875rem/1.25rem var(--mono);text-align:center}
+.ct-f{padding:.875rem 1.25rem calc(1rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.ct-f h3{font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--muted);margin-bottom:.5rem}
+.ct-f .chips{gap:.5rem}.ct-f .chip{min-height:2.5rem;justify-content:center;font-size:.8125rem;color:var(--foreground)}.ct-f .chip:disabled{color:var(--subtle)}
+.ct-f p{margin-top:.5rem;font-size:.6875rem;color:var(--muted)}.ct-f p.bad{color:var(--price);font-weight:700}
+.ct button:focus-visible,.ct-fab:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.ac-list .ct-open{grid-column:1/-1;justify-self:start;margin-top:.375rem}.ac-list .ct-open>span{padding:.5rem 1rem;font-size:.75rem}
+.now-tag{align-self:flex-start;font-size:.6875rem;font-weight:700;padding:.125rem .625rem;border-radius:9999px;background:var(--brand-soft);color:var(--brand-strong)}
+@media (min-width:560px){.methods2 .mcard.wide{grid-column:1/-1}}
+html[data-mode="sell"] .ct,html[data-mode="sell"] .ct-card{border-color:rgba(255,255,255,.1)}
+html[data-mode="sell"] .ct{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 40px 90px -30px rgba(0,0,0,.8)}
 @media (max-width:767px){
-  .ct-fab{right:.875rem;bottom:calc(5rem + env(safe-area-inset-bottom,0px));width:3.25rem;padding:0;justify-content:center}.ct-fab span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .ct-fab{right:.875rem;bottom:calc(5rem + env(safe-area-inset-bottom,0px))}.ct-fab>span{width:3.25rem;height:3.25rem;padding:0;justify-content:center}.ct-fab>span>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   body:has(.line-fab:not([hidden])) .ct-fab{bottom:calc(9rem + env(safe-area-inset-bottom,0px))}
-  .ct{inset:0;width:auto;height:100dvh;border-radius:0}
-  .ct-h{padding-top:calc(.75rem + env(safe-area-inset-top,0px))}
-  body:has(#ckBar.on) .ct{height:calc(100dvh - 12.5rem);bottom:auto}
+  .ct{left:.625rem;right:.625rem;width:auto;top:calc(.625rem + env(safe-area-inset-top,0px));bottom:calc(.625rem + env(safe-area-inset-bottom,0px));height:auto}
+  .ct.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 100vmax rgba(22,35,58,.42)}
+  .ct-f{padding:.75rem 1.25rem .875rem}
+  .ct-f .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-1.25rem;padding:.1875rem 1.25rem .375rem;scrollbar-width:none}.ct-f .chips::-webkit-scrollbar{display:none}.ct-f .chip{flex:none;white-space:nowrap}.ct-f p{margin-top:.25rem}
+  body:has(#ckBar.on) .ct{bottom:12.5rem}
 }
-@media (min-width:768px){body:has(#ckBar.on) .ct{z-index:121}}   /* the cookie notice never covers the message box */
+@media (min-width:768px){body:has(#ckBar.on) .ct{z-index:121}}   /* the cookie notice never covers the chat's buttons */
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.ct{background:var(--surface)}}
 @media (prefers-reduced-motion:reduce){.ct,.ct-fab{transition:none}}
 /* filled glossy: brand, dark, LINE */
 .pill.brand>span,.pill.dark>span,.pill.line>span,
@@ -2041,6 +2048,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
         <div class="methods2">
           <label class="mcard"><input type="radio" name="apWay" id="apShop" value="shop" checked><b>店頭買取</b><span>商品と本人確認書類を持って店舗・オフィスへ。その場で検品・査定し、すぐに現金でお支払いします。</span><em>予約なしでも来店OK（価格は当日査定）</em></label>
           <label class="mcard"><input type="radio" name="apWay" id="apMail" value="mail"><b>郵送買取</b><span>お申し込み後、すぐに発送できます。到着後に検品し、翌営業日にお振込みします。</span><em>全国対応・東京と同じ価格</em></label>
+          <label class="mcard wide"><input type="radio" name="apWay" id="apNow" value="now"><b>いま店舗にいます</b><span>商品の情報を送信すると、スタッフがその場で査定し、買取金額をこの画面にお送りします。金額を確認して、承諾・辞退を選べます。</span><em>ご来店中のお客様専用</em></label>
         </div>
         <div class="fld"><span>お申込み商品</span><ul class="apitems" id="apItems"></ul></div>
         <label class="fld" id="apFreeWrap" hidden><span>商品名・型番・数量（カートが空の場合）</span><textarea class="ctl" id="fItem" rows="3" placeholder="例: iPhone17 Pro 256GB 未開封 ×1" style="resize:none"></textarea><small class="err" hidden></small></label>
@@ -2052,14 +2060,21 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
         <div class="row2f">
           <label class="fld"><span>お名前 *</span><input class="ctl" id="fName" required placeholder="山田 太郎" autocomplete="name"><small class="err" hidden></small></label>
           <label class="fld"><span>フリガナ *</span><input class="ctl" id="fKana" required placeholder="ヤマダ タロウ"><small class="err" hidden></small></label>
-          <label class="fld"><span>メールアドレス *</span><input class="ctl" id="fEmail" type="email" required placeholder="you@example.com" autocomplete="email"><small class="err" hidden></small></label>
+          <label class="fld"><span id="fEmailLb">メールアドレス *</span><input class="ctl" id="fEmail" type="email" required placeholder="you@example.com" autocomplete="email"><small class="err" hidden></small></label>
           <label class="fld"><span>電話番号 *</span><input class="ctl" id="fTel" type="tel" required placeholder="090-0000-0000" autocomplete="tel"><small class="err" hidden></small></label>
         </div>
-        <label class="fld" data-for="shop"><span>ご来店店舗 *</span><select class="ctl" id="fStore"></select><small class="err" hidden></small></label>
+        <label class="fld" data-for="shop now"><span>ご来店店舗 *</span><select class="ctl" id="fStore"></select><small class="err" hidden></small></label>
         <input type="text" name="website" id="fWebsite" tabindex="-1" autocomplete="off" aria-hidden="true" class="rq-hp">
         <div class="row2f" data-for="shop">
           <label class="fld"><span>ご来店予定日 *</span><input class="ctl" id="fVisit" type="date"><small class="err" hidden></small></label>
           <label class="fld"><span>ご来店時間帯</span><select class="ctl" id="fVisitTime"><option>10:00〜12:00</option><option>12:00〜14:00</option><option>14:00〜16:00</option><option>16:00〜17:00</option></select></label>
+        </div>
+        <div data-for="now" hidden>
+          <div class="row2f">
+            <label class="fld"><span>郵便番号（任意）</span><input class="ctl" id="fHomeZip" inputmode="numeric" placeholder="101-0000" autocomplete="postal-code"><small class="err" hidden></small></label>
+            <label class="fld"><span>ご住所（任意）</span><input class="ctl" id="fHomeAddr" placeholder="東京都千代田区〇〇 1-2-3" autocomplete="street-address"></label>
+          </div>
+          <p class="apnote" style="margin-top:.75rem">ご住所を入力すると、買取申込書に印字されます。</p>
         </div>
         <div data-for="mail" hidden>
           <div class="row2f">
@@ -2316,11 +2331,11 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
 </nav>
 <a class="line-fab" id="lineFab" href="#" target="_blank" rel="noopener noreferrer" aria-label="LINEで相談" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.4 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg><span>LINEで相談</span></a>
 <!-- ============ お取引チャット ============ -->
-<button type="button" class="ct-fab" id="ctFab" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-8.5 8 9 9 0 0 1-3.6-.8L3.5 20.5l1.7-4.6A7.600 7.600 0 0 1 4 11.500a8 8 0 0 1 8.500-8 8 8 0 0 1 8.500 8z"/><path d="M8.500 11.500h.01M12.500 11.500h.01M16.500 11.500h.01"/></svg><span>お取引チャット</span><i id="ctBadge" hidden></i></button>
+<button type="button" class="ct-fab pill brand" id="ctFab" aria-haspopup="dialog"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-8.5 8 9 9 0 0 1-3.6-.8L3.5 20.5l1.7-4.6A7.600 7.600 0 0 1 4 11.500a8 8 0 0 1 8.500-8 8 8 0 0 1 8.500 8z"/><path d="M8.500 11.500h.01M12.500 11.500h.01M16.500 11.500h.01"/></svg><span>お取引チャット</span></span><i id="ctBadge" hidden></i></button>
 <section class="ct" id="ct" role="dialog" aria-labelledby="ctTitle" hidden>
-  <header class="ct-h"><button type="button" id="ctBack" aria-label="一覧に戻る" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><h2 id="ctTitle">お取引チャット</h2><p id="ctSub" data-no-i18n></p></div><button type="button" id="ctClose" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg></button></header>
+  <header class="ct-h"><button type="button" class="xbtn" id="ctBack" aria-label="一覧に戻る" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="mhead"><span class="k">お取引チャット</span><h2 id="ctTitle"></h2><p id="ctSub" class="num" data-no-i18n></p></div><button type="button" class="xbtn" id="ctClose" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg></button></header>
   <div class="ct-b" id="ctBody" tabindex="-1"></div>
-  <footer class="ct-f" id="ctFoot" hidden><form id="ctForm"><textarea id="ctText" rows="1" maxlength="1000" aria-label="メッセージ" placeholder="メッセージを入力"></textarea><button class="ct-btn go2" id="ctSend">送信</button></form><p id="ctNote" role="status"></p></footer>
+  <footer class="ct-f" id="ctFoot" hidden><h3>メッセージを選んで送る</h3><div class="chips" id="ctQuick"></div><p id="ctNote" role="status"></p></footer>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -3004,54 +3019,70 @@ function ctSave(){ try{ localStorage.removeItem(CT_KEY); sessionStorage.removeIt
 function ctAdd(id,k,title){ if(!/^(KT|RQ)-[\d-]+$/.test(id||'')||!/^[0-9a-f]{32}$/.test(k||'')) return null; let c=ctList.find(x=>x.id===id); if(c){ c.k=k; if(title) c.t=title; } else { c={id,k,t:title||'',seen:0,un:0}; ctList.unshift(c); ctList=ctList.slice(0,40); } ctSave(); return c; }
 function ctDone(out,title){ const c=out&&!out.unconfirmed&&ctAdd(out.id,out.ck,String(title||'').slice(0,80)); ctNew=c?c.id:''; $$('[data-ct-open]').forEach(b=>b.hidden=!c); }
 function ctFromMe(){ const a=[...(acState.orders||[]).filter(o=>o.kind!=='sale'),...(acState.requests||[])].filter(o=>o.ck).slice(0,20); a.reverse().forEach(o=>ctAdd(o.id,o.ck,String(o.name||o.items||'').split('\n')[0].replace(/^\[RJP-\d+\]\s*/,'').slice(0,80))); if(ctOn&&!ctCur) ctDraw(); }
-const ctBtn=o=>o.ck?'<button type="button" class="ct-open" data-ct-id="'+esc(o.id)+'">チャットを開く</button>':'';
+const ctBtn=o=>o.ck?'<button type="button" class="ct-open pill outline" data-ct-id="'+esc(o.id)+'"><span>チャットを開く</span></button>':'';
 const CT_STEPS={
-  wait:{mail:['お申し込み','お品物の到着・検品','買取金額のご案内','承諾・辞退の選択','お振込み'],shop:['お申し込み','ご来店・検品','買取金額のご案内','承諾・辞退の選択','店頭でお支払い'],rq:['ご相談の受付','買取金額のご案内','承諾・辞退の選択']},
-  accept:{mail:['お品物の検品','買取金額の承諾','お振込み手続き','お振込み完了'],shop:['お品物の検品','買取金額の承諾','店頭でお支払い','お取引完了'],rq:['買取金額の承諾','申込フォームの入力','お品物の発送・ご来店','検品・お支払い']},
+  wait:{mail:['お申し込み','お品物の到着・検品','買取金額のご案内','承諾・辞退の選択','お振込み'],shop:['お申し込み','ご来店・検品','買取金額のご案内','承諾・辞退の選択','店頭でお支払い'],now:['商品情報の送信','スタッフによる査定','買取金額のご案内','承諾・辞退の選択','申込書へのご署名・お支払い'],rq:['ご相談の受付','買取金額のご案内','承諾・辞退の選択']},
+  accept:{mail:['お品物の検品','買取金額の承諾','お振込み手続き','お振込み完了'],shop:['買取金額の承諾','買取申込書の印刷','ご署名・本人確認','店頭でお支払い','お取引完了'],rq:['買取金額の承諾','申込フォームの入力','お品物の発送・ご来店','検品・お支払い']},
   decline:{mail:['辞退の受付','返送の準備','お品物の返送','お受け取り'],shop:['辞退の受付','店頭でお品物をお返し'],rq:['辞退の受付','お手続き終了']}};
-function ctStepNote(d){ const done=d.done;
+function ctStepNote(d){ const done=d.done, inShop=d.way==='shop'||d.way==='now';
+  if(d.flow==='wait'&&d.way==='now') return 'スタッフがお品物を確認しています。買取金額がこの画面に届きますので、このままお待ちください。';
   if(d.flow==='wait') return d.way==='mail'?'お品物が届きましたら検品し、買取金額をこのチャットでご案内します。':d.way==='shop'?'ご来店時に検品し、買取金額をこのチャットでご案内します。':'担当者が内容を確認し、買取金額をこのチャットでご案内します。';
   if(d.flow==='offer') return '下の買取金額をご確認のうえ、「承諾する」または「辞退する」をお選びください。';
-  if(d.flow==='accept') return done>=4?'お取引が完了しました。ご利用いただき、ありがとうございました。':d.way==='mail'?'お申し込み時にご入力の口座へお振込みします。完了しましたら、このチャットでお知らせします。':d.way==='shop'?'店頭でお支払いします。スタッフがご案内します。':'下のボタンから申込フォームへお進みください。正式な金額は、お品物の検品後に確定します。';
+  if(d.flow==='accept') return done>=(inShop?5:4)?'お取引が完了しました。ご利用いただき、ありがとうございました。':d.way==='mail'?'お申し込み時にご入力の口座へお振込みします。完了しましたら、このチャットでお知らせします。':inShop?(done>=2?'買取申込書を印刷しました。内容をご確認のうえ、ご署名ください。本人確認のあと、店頭でお支払いします。':'買取申込書を準備しています。スタッフがお持ちしますので、本人確認書類をご用意ください。'):'下のボタンから申込フォームへお進みください。正式な金額は、お品物の検品後に確定します。';
   if(d.way==='rq') return 'お品物をお送りいただく必要はありません。ご希望があれば、メッセージでお知らせください。';
-  if(d.way==='shop') return done>=2?'お手続きは終了しました。':'店頭でお品物をお返しします。スタッフがご案内します。';
+  if(inShop) return done>=2?'お手続きは終了しました。':'店頭でお品物をお返しします。スタッフがご案内します。';
   return done>=3?'お品物を返送しました。追跡番号は下のメッセージをご確認ください。':d.fee==='shop'?'返送料は当店が負担します。発送しましたら、追跡番号をこのチャットでお知らせします。':d.fee==='customer'?'返送料はお客様のご負担となります。発送しましたら、追跡番号をこのチャットでお知らせします。':'返送方法と返送料は、このチャットでご案内します。発送しましたら、追跡番号をお知らせします。'; }
-function ctSteps(d){ if(d.flow==='closed') return '<div class="ct-st"><b>このお取引は終了しています。</b></div>';
-  const a=CT_STEPS[d.flow==='offer'?'wait':d.flow][d.way]||[];
-  return '<div class="ct-st"><ol>'+a.map((s,i)=>'<li data-n="'+(i+1)+'" class="'+(i<d.done?'ok':i===d.done?'now':'')+'"'+(i===d.done?' aria-current="step"':'')+'><span>'+s+'</span></li>').join('')+'</ol><p>'+ctStepNote(d)+'</p>'+(d.flow==='accept'&&d.way==='rq'?'<button type="button" class="ct-btn go2" style="width:100%;margin-top:.625rem" data-ct-do="form">申込フォームへ進む</button>':'')+'</div>'; }
+function ctSteps(d){ if(d.flow==='closed') return '<div class="ct-st ct-card"><b>このお取引は終了しています。</b></div>';
+  const S=CT_STEPS[d.flow==='offer'?'wait':d.flow], a=S[d.way]||S[d.way==='now'?'shop':'']||[];
+  return '<div class="ct-st ct-card"><ol>'+a.map((s,i)=>'<li class="'+(i<d.done?'ok':i===d.done?'now':'')+'"'+(i===d.done?' aria-current="step"':'')+'><i data-no-i18n>'+(i<d.done?'✓':i+1)+'</i><span>'+s+'</span></li>').join('')+'</ol><p>'+ctStepNote(d)+'</p>'+(d.flow==='accept'&&d.way==='rq'?'<button type="button" class="pill brand" data-ct-do="form"><span>申込フォームへ進む</span></button>':'')+'</div>'; }
 const ctTime=v=>'<small class="num">'+esc(String(v||'').slice(5))+'</small>';
 function ctMsg(m,d){
   if(m.kind==='offer'){ const open=m.state==='提示中'&&d.flow==='offer', ask=open&&ctAsk&&ctAsk.n===m.n?ctAsk:null, dis=ctBusy?' disabled':'';
-    return '<div class="ct-o'+(open?'':' old')+'"><span>買取金額のご案内</span><b class="num">'+yen(m.yen)+'</b>'+(m.text?'<p data-no-i18n>'+esc(m.text)+'</p>':'')+(d.way==='rq'?'<p>実際のお品物の検品後に、正式な金額を確定します。</p>':'')
-      +(ask?'<p class="q">'+(ask.yes?'この金額で買取を承諾しますか？':'買取を辞退しますか？')+'</p>'+(ask.yes?'<p>承諾後は変更できません。</p>':'')+'<div><button type="button" class="ct-btn" data-ct-do="back"'+dis+'>戻る</button><button type="button" class="ct-btn go2" data-ct-do="sure"'+dis+'>'+(ctBusy?'送信中…':ask.yes?'はい、承諾する':'はい、辞退する')+'</button></div>'
-        :open?'<div><button type="button" class="ct-btn" data-ct-do="no" data-n="'+m.n+'" data-yen="'+m.yen+'">辞退する</button><button type="button" class="ct-btn go2" data-ct-do="yes" data-n="'+m.n+'" data-yen="'+m.yen+'">承諾する</button></div>'
+    return '<div class="ct-o ct-card'+(open?'':' old')+'"><span>買取金額のご案内</span><b class="num">'+yen(m.yen)+'</b>'+(m.text?'<p data-no-i18n>'+esc(m.text)+'</p>':'')+(d.way==='rq'?'<p>実際のお品物の検品後に、正式な金額を確定します。</p>':'')
+      +(ask?'<p class="q">'+(ask.yes?'この金額で買取を承諾しますか？':'買取を辞退しますか？')+'</p>'+(ask.yes?'<p>承諾後は変更できません。</p>':'')+'<div><button type="button" class="pill outline" data-ct-do="back"'+dis+'><span>戻る</span></button><button type="button" class="pill brand" data-ct-do="sure"'+dis+'><span>'+(ctBusy?'送信中…':ask.yes?'はい、承諾する':'はい、辞退する')+'</span></button></div>'
+        :open?'<div><button type="button" class="pill outline" data-ct-do="no" data-n="'+m.n+'" data-yen="'+m.yen+'"><span>辞退する</span></button><button type="button" class="pill brand" data-ct-do="yes" data-n="'+m.n+'" data-yen="'+m.yen+'"><span>承諾する</span></button></div>'
         :'<p class="q">'+({'承諾':'承諾済み','辞退':'辞退済み','取下げ':'この金額は取り消されました'}[m.state]||'受付終了')+'</p>')+'</div>'; }
   if(m.kind==='accept') return '<p class="ct-e">買取を承諾しました</p>';
   if(m.kind==='decline') return '<p class="ct-e no">買取を辞退しました</p>';
   if(m.kind==='paid') return '<p class="ct-e">お支払いが完了しました</p>';
-  if(m.kind==='return') return '<p class="ct-e no">お品物を返送しました</p><div class="ct-m" data-no-i18n>'+esc(m.text)+ctTime(m.at)+'</div>';
-  return '<div class="ct-m'+(m.who==='me'?' me':'')+'" data-no-i18n>'+esc(m.text)+ctTime(m.at)+'</div>'; }
-function ctDraw(){ const b=$('#ctBody'), foot=$('#ctFoot'), sub=$('#ctSub'); $('#ctBack').hidden=!ctCur; foot.hidden=!ctCur||!ctData; let h='';
-  if(!ctCur){ sub.textContent='';
+  if(m.kind==='print') return '<p class="ct-e">買取申込書を印刷しました</p>';
+  if(m.kind==='return') return '<p class="ct-e no">お品物を返送しました</p><div class="ct-m ct-card" data-no-i18n>'+esc(m.text)+ctTime(m.at)+'</div>';
+  return '<div class="ct-m ct-card'+(m.who==='me'?' me':'')+'"'+(m.kind==='quick'?'':' data-no-i18n')+'><span>'+esc(m.text)+'</span>'+ctTime(m.at)+'</div>'; }
+/* ready-made messages: the relay has the same codes (CHAT_Q in relay/Chat.gs) and shows staff the English next to them */
+const CT_Q={sent:'お品物を発送しました。',got:'お品物は届きましたか？',when:'査定はいつ頃終わりますか？',why:'この金額の理由を教えてください。',more:'もう少し高く買い取っていただけませんか？',think:'少し考える時間をください。',pay:'お振込みはいつ頃になりますか？',back:'お品物の返送はいつ頃になりますか？',staff:'スタッフを呼んでください。',call:'お電話でのご連絡を希望します。',cancel:'キャンセルしたいです。'};
+function ctQuickFor(d){ const now=d.way==='now', mail=d.way==='mail';
+  if(d.flow==='wait') return mail?(d.done<2?['sent','got']:['when']).concat('call','cancel'):now?['when','staff','cancel']:['when','call','cancel'];
+  if(d.flow==='offer') return ['why','more','think',now?'staff':'call'];
+  if(d.flow==='accept') return mail&&d.done<4?['pay','call']:[now?'staff':'call'];
+  if(d.flow==='decline') return mail&&d.done<3?['back','call']:[now?'staff':'call'];
+  return ['call']; }
+function ctDraw(){ const b=$('#ctBody'), foot=$('#ctFoot'); $('#ctBack').hidden=!ctCur; foot.hidden=!ctCur||!ctData||!!ctAsk; let h='';
+  const ti=$('#ctTitle'), name=ctCur?String(ctCur.t||'').replace(/\s*[¥￥][\d,]+$/,'')||ctCur.id:'買取金額のご案内と承諾'; if(ti.dataset.v!==name){ ti.dataset.v=name; ti.textContent=name; }
+  $('#ctSub').textContent=ctCur&&ctCur.t?ctCur.id:'';
+  if(!ctCur){
     h='<div class="ct-em"><p>買取金額のご案内と、承諾・辞退、ご質問をこのチャットで行えます。</p></div>'
-      +(ctList.length?'<div class="ct-li">'+ctList.map(c=>'<button type="button" data-ct-id="'+esc(c.id)+'"><b data-no-i18n>'+esc(c.id)+'</b>'+(c.un?'<i>'+c.un+'</i>':'')+(c.t?'<span>'+esc(c.t)+'</span>':'')+'</button>').join('')+'</div>':'')
-      +'<div class="ct-em">'+(ctList.length?'':'<p>お申し込みまたはご相談を送信すると、ここにチャットが表示されます。</p>')+'<button type="button" class="ct-btn go2" data-ct-do="form">買取を申し込む</button><button type="button" class="ct-btn" data-ct-do="ask">価格表にない商品を相談する</button>'+(member?'':'<button type="button" class="ct-btn" data-ct-do="login">ログインして過去のお取引を見る</button>')+'</div>'; }
-  else { sub.textContent=ctCur.id+(ctCur.t?'　'+ctCur.t:'');
-    if(!ctData) h='<p class="ct-e no">'+(ctCur.err||'読み込み中…')+'</p>'; else h=ctSteps(ctData)+ctData.msgs.map(m=>ctMsg(m,ctData)).join(''); }
-  if(b.dataset.h!==h){ const was=b.dataset.h, f=document.activeElement&&b.contains(document.activeElement); b.dataset.h=h; b.innerHTML=h; if(ctCur&&ctData){ const at=ctCur.id+ctData.flow+ctData.done, n=at+'/'+ctData.msgs.length; if(b.dataset.c!==n){ const steps=!(b.dataset.c||'').startsWith(at+'/')&&/accept|decline/.test(ctData.flow); b.dataset.c=n; b.scrollTop=steps||!ctData.msgs.length?0:b.scrollHeight; } } /* the steps first when they have just changed, else the newest message */ if(f&&was) (b.querySelector('[data-ct-do=sure]:not(:disabled),[data-ct-do=yes]')||b).focus({preventScroll:true}); }
-  if(foot.hidden===false&&!$('#ctNote').classList.contains('bad')) $('#ctNote').textContent='ご返信は営業時間内（毎日10:00〜17:00）に行います。'; }
+      +(ctList.length?'<div class="ct-li">'+ctList.map(c=>'<button type="button" class="ct-card" data-ct-id="'+esc(c.id)+'"><b>'+esc(String(c.t||'').replace(/\s*[¥￥][\d,]+$/,'')||c.id)+'</b>'+(c.un?'<i>'+c.un+'</i>':'')+(c.t?'<span data-no-i18n>'+esc(c.id)+'</span>':'')+'</button>').join('')+'</div>':'')
+      +'<div class="ct-em">'+(ctList.length?'':'<p>お申し込みまたはご相談を送信すると、ここにチャットが表示されます。</p>')+'<button type="button" class="pill brand" data-ct-do="now"><span>いま店舗にいます（その場で査定）</span></button><button type="button" class="pill outline" data-ct-do="form"><span>買取を申し込む</span></button><button type="button" class="pill outline" data-ct-do="ask"><span>価格表にない商品を相談する</span></button>'+(member?'':'<button type="button" class="pill outline" data-ct-do="login"><span>ログインして過去のお取引を見る</span></button>')+'</div>'; }
+  else if(!ctData) h='<p class="ct-e no">'+(ctCur.err||'読み込み中…')+'</p>'; else h=ctSteps(ctData)+ctData.msgs.map(m=>ctMsg(m,ctData)).join('');
+  if(b.dataset.h!==h){ const was=b.dataset.h, f=document.activeElement&&b.contains(document.activeElement); b.dataset.h=h; b.innerHTML=h;
+    if(ctCur&&ctData){ const at=ctCur.id+ctData.flow+ctData.done, n=at+'/'+ctData.msgs.length; if(b.dataset.c!==n){ const steps=!(b.dataset.c||'').startsWith(at+'/')&&/accept|decline/.test(ctData.flow); b.dataset.c=n; const of=ctData.flow==='offer'&&b.querySelector('.ct-o:not(.old)'); b.scrollTop=steps||!ctData.msgs.length?0:b.scrollHeight; if(of){ const d=of.getBoundingClientRect().top-b.getBoundingClientRect().top; if(d<0) b.scrollTop+=d-8; } } }   /* the steps first when they have just changed, else the newest message */
+    if(f&&was) (b.querySelector('[data-ct-do=sure]:not(:disabled),[data-ct-do=yes]')||b).focus({preventScroll:true});
+    const su=ctAsk&&b.querySelector('[data-ct-do=sure]'); if(su) su.scrollIntoView({block:'nearest'}); }
+  if(!foot.hidden){ const q=$('#ctQuick'), last=ctData.msgs.length?ctData.msgs[ctData.msgs.length-1]:null, sig=ctQuickFor(ctData).join()+(ctBusy?1:0)+(last&&last.who==='me'?last.text:'');
+    if(q.dataset.v!==sig){ q.dataset.v=sig; q.innerHTML=ctQuickFor(ctData).map(k=>'<button type="button" class="chip" data-ct-q="'+k+'"'+(ctBusy||(last&&last.who==='me'&&last.text===CT_Q[k])?' disabled':'')+'>'+CT_Q[k]+'</button>').join(''); }
+    if(!$('#ctNote').classList.contains('bad')) $('#ctNote').textContent=ctData.way==='now'?'スタッフがこの画面のメッセージを確認しています。':'ご返信は営業時間内（毎日10:00〜17:00）に行います。'; } }
 const CT_ERR={busy:'ただいま混み合っています。時間をおいてお試しください。',changed:'買取金額が更新されました。もう一度ご確認ください。',link:'このチャットを開けません。リンクをご確認ください。',off:'チャットは現在ご利用いただけません。'};
 function ctNote(t){ const n=$('#ctNote'); n.textContent=t; n.classList.toggle('bad',!!t); }
 function ctGot(out){ if(!out||!out.msgs) return; ctData=out; const c=ctCur; if(!c.t&&out.items&&out.items[0]) c.t=out.items[0].slice(0,80); const last=out.msgs.length?out.msgs[out.msgs.length-1].n:0; if(c.seen!==last||c.un){ c.seen=Math.max(c.seen||0,last); c.un=0; } ctSave(); ctBadge(); }
 function ctBadge(){ const n=ctList.reduce((a,c)=>a+(c.un||0),0), b=$('#ctBadge'); b.hidden=!n; b.textContent=n; }
 async function ctCall(p){ const c=ctCur, s=++ctSeq; const out=await relayPost({...p,id:c.id,k:c.k}); if(ctCur!==c||s!==ctSeq) return null; return out; }   // an older answer never replaces a newer one
-function ctNext(){ clearTimeout(ctTimer); if(ctOn&&ctCur) ctTimer=setTimeout(ctLoad,Date.now()-ctIdle>180000?30000:10000); }
+function ctNext(){ clearTimeout(ctTimer); if(ctOn&&ctCur) { const near=ctData&&ctData.way==='now'&&/wait|offer/.test(ctData.flow); ctTimer=setTimeout(ctLoad,near&&Date.now()-ctIdle<1800000?4000:Date.now()-ctIdle>180000?30000:10000); }   /* in the store the price should appear at once */ }
 async function ctLoad(){ if(!ctOn||!ctCur) return; if(document.hidden||ctBusy){ ctNext(); return; }
   if(!rqRelay()){ clearTimeout(ctTimer); ctTimer=setTimeout(ctLoad,400); return; }
   try{ const out=await ctCall({kind:'chat_get',open:true}); if(out){ if(out.ok){ ctCur.err=''; const n=ctData?ctData.msgs.length:0; ctGot(out); if(out.msgs.length!==n) ctIdle=Date.now(); if(ctAsk&&!out.msgs.some(m=>m.n===ctAsk.n&&m.state==='提示中')) ctAsk=null; } else ctCur.err=CT_ERR[out.error]||'読み込めませんでした。時間をおいてお試しください。'; ctDraw(); } }
   catch(e){ if(ctCur&&!ctData){ ctCur.err='読み込めませんでした。時間をおいてお試しください。'; ctDraw(); } }
   ctNext(); }
-function ctShow(id){ ctCur=id?ctList.find(x=>x.id===id)||null:null; if(ctCur) ctCur.err=''; ctData=null; ctAsk=null; ctIdle=Date.now(); ctNote(''); $('#ctText').value=''; if(window.I18N) for(const k of ['placeholder','aria-label']) $('#ctText').setAttribute(k,I18N.t($('#ctText').getAttribute(k))); ctDraw();
+function ctShow(id){ ctCur=id?ctList.find(x=>x.id===id)||null:null; if(ctCur) ctCur.err=''; ctData=null; ctAsk=null; ctIdle=Date.now(); ctNote(''); ctDraw();
   if(!ctOn){ ctOn=true; ctFocus=document.activeElement; showOverlay(ctEl); if(matchMedia('(max-width:767px)').matches){ stopScroll(); ctEl.dataset.lock='1'; } setTimeout(()=>$('#ctBody').focus({preventScroll:true}),60); } if(ctCur) ctLoad(); }
 function ctHide(){ if(!ctOn) return; ctOn=false; clearTimeout(ctTimer); hideOverlay(ctEl,null,260); if(ctEl.dataset.lock){ delete ctEl.dataset.lock; startScroll(); } ctFocus?.focus?.({preventScroll:true}); }
 // from a window on top of the page: close it first
@@ -3060,16 +3091,15 @@ $('#ctFab').onclick=()=>{ const c=ctList.find(x=>x.un)||(ctList.length===1?ctLis
 $('#ctClose').onclick=ctHide; $('#ctBack').onclick=()=>ctShow(null);
 document.addEventListener('click',e=>{ const o=e.target.closest('[data-ct-open]'); if(o&&ctNew){ ctFrom(ctNew); return; } const i=e.target.closest('[data-ct-id]'); if(i) ctFrom(i.dataset.ctId); });
 $('#ctBody').addEventListener('click',async e=>{ const b=e.target.closest('[data-ct-do]'); if(!b||ctBusy) return; const w=b.dataset.ctDo;
-  if(w==='form'){ ctHide(); setTimeout(openModal,280); } else if(w==='ask'){ ctHide(); setTimeout(()=>openRQ(),280); } else if(w==='login'){ ctHide(); setTimeout(openAC,280); }
+  if(w==='form'||w==='now'){ ctHide(); setTimeout(()=>{ openModal(); if(w==='now') $('#apNow').checked=true; },280); } else if(w==='ask'){ ctHide(); setTimeout(()=>openRQ(),280); } else if(w==='login'){ ctHide(); setTimeout(openAC,280); }
   else if(w==='yes'||w==='no'){ ctAsk={n:+b.dataset.n,yen:+b.dataset.yen,yes:w==='yes'}; ctNote(''); ctDraw(); }
   else if(w==='back'){ ctAsk=null; ctDraw(); }
   else if(w==='sure'&&ctAsk){ const a=ctAsk; ctBusy=true; ctNote(''); ctDraw(); let out=null, err='';
     try{ out=await ctCall({kind:'chat_answer',n:a.n,yen:a.yen,yes:a.yes}); if(out&&!out.ok) err=CT_ERR[out.error]||'送信できませんでした。もう一度お試しください。'; }catch(x){ err='送信できませんでした。もう一度お試しください。'; }
-    ctBusy=false; if(out){ ctAsk=null; ctGot(out); ctIdle=Date.now(); } if(err) ctNote(err); ctDraw(); if(out&&out.ok) $('#ctBody').scrollTop=0; if(member) loadMe(); ctNext(); } });
-$('#ctForm').addEventListener('submit',async e=>{ e.preventDefault(); const tx=$('#ctText'), v=tx.value.trim(); if(!v||ctBusy||!ctCur) return; ctBusy=true; $('#ctSend').disabled=true; ctNote('');
-  let out=null, err=''; try{ out=await ctCall({kind:'chat_send',text:v}); if(out&&!out.ok) err=CT_ERR[out.error]||'送信できませんでした。もう一度お試しください。'; }catch(x){ err='送信できませんでした。もう一度お試しください。'; }
-  ctBusy=false; $('#ctSend').disabled=false; if(out&&out.ok){ if(tx.value.trim()===v) tx.value=''; tx.style.height=''; ctGot(out); ctIdle=Date.now(); } if(err) ctNote(err); ctDraw(); ctNext(); });
-$('#ctText').addEventListener('input',e=>{ e.target.style.height='auto'; e.target.style.height=e.target.scrollHeight+2+'px'; ctIdle=Date.now(); if($('#ctNote').classList.contains('bad')){ ctNote(''); ctDraw(); } });
+    ctBusy=false; if(out){ ctAsk=null; ctGot(out); ctIdle=Date.now(); } if(err) ctNote(err); ctDraw(); if(out&&out.ok){ $('#ctBody').scrollTop=0; if(a.yes&&/shop|now/.test(out.way)) relayPost({kind:'chat_print',id:ctCur.id,k:ctCur.k}).catch(()=>{}); } if(member) loadMe(); ctNext(); } });
+$('#ctQuick').addEventListener('click',async e=>{ const b=e.target.closest('[data-ct-q]'); if(!b||ctBusy||!ctCur) return; ctBusy=true; ctNote(''); ctDraw();
+  let out=null, err=''; try{ out=await ctCall({kind:'chat_send',q:b.dataset.ctQ}); if(out&&!out.ok) err=CT_ERR[out.error]||'送信できませんでした。もう一度お試しください。'; }catch(x){ err='送信できませんでした。もう一度お試しください。'; }
+  ctBusy=false; if(out&&out.ok){ ctGot(out); ctIdle=Date.now(); } if(err) ctNote(err); ctDraw(); ctNext(); });
 ctEl.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!e.isComposing){ e.stopPropagation(); ctHide(); } });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&ctOn&&ctCur) ctLoad(); });
 /* the link in the mails: /#chat=KT-….secret (after # so the secret is not sent to any server or analytics) */
@@ -3358,10 +3388,10 @@ const sbBrand=n=>/iPhone|iPad|Mac|Apple Watch|AirPods/i.test(n)?'Apple':/Galaxy/
 function sbGrade(c){ const {cond,opt}=optOf(c), t=cond&&cond.type; if(t==='new'||t==='opened') return 'unused'; const l=(opt&&opt.label)||''; return /Cランク/.test(l)?'used_c':/Bランク/.test(l)?'used_b':'used_a'; }
 /* one request per cart line; resolves {kr:'KR-1, KR-2', fail:''} and never rejects (the shop is notified either way) */
 async function sbBuyback(pl,m){
-  try{ const v=s=>($(s).value||'').trim(), store=v('#fStore'), shopId=m==='shop'?await sbShopId(store):null;
+  try{ const v=s=>($(s).value||'').trim(), inNow=m==='now', store=v('#fStore'); if(inNow) m='shop'; const shopId=m==='shop'?await sbShopId(store):null;
     const lines=cart.length?cart.slice(0,10).map(c=>{ const p=findP(c.id), n=p?p.n:'', st=(n.match(/\d+\s?(?:GB|TB)/i)||[''])[0]; return {model:((sbBrand(n)+' '+n.replace(st,'')).replace(/\s+/g,' ').trim()),storage:st.replace(/\s/g,''),grade:sbGrade(c),note:lineLabel(c)+' ×'+c.qty}; }):[{model:v('#fItem').slice(0,120),storage:'',grade:'used_a',note:''}];
     const res=await Promise.allSettled(lines.map(l=>sbRpc('submit_buyback_request',{_model:l.model,_storage:l.storage,_grade:l.grade,_method:m==='shop'?'store':'mail',_name:v('#fName'),_phone:v('#fTel'),_email:v('#fEmail'),_shop_id:shopId,
-      _preferred_date:m==='shop'&&v('#fVisit')?v('#fVisit'):null,_postal_code:m==='mail'?v('#fZip'):'',_address:m==='mail'?v('#fAddr'):'',_condition_note:l.note,_message:(pts&&pts.code?'会員コード '+pts.code+' ':'')+(m==='shop'?store+' ':'')+v('#fNote'),_website:v('#fWebsite')})));
+      _preferred_date:inNow?ymd(new Date()):m==='shop'&&v('#fVisit')?v('#fVisit'):null,_postal_code:m==='mail'?v('#fZip'):'',_address:m==='mail'?v('#fAddr'):'',_condition_note:l.note,_message:(pts&&pts.code?'会員コード '+pts.code+' ':'')+(m==='shop'?store+' ':'')+(inNow?'ご来店中 ':'')+v('#fNote'),_website:v('#fWebsite')})));
     const ok=res.filter(r=>r.status==='fulfilled').map(r=>r.value), bad=res.filter(r=>r.status==='rejected').map(r=>r.reason.message);
     return {kr:ok.join(', '),fail:bad.length?bad[0]:''}; }
   catch(e){ return {kr:'',fail:(e&&e.message)||'失敗'}; } }
@@ -3422,7 +3452,8 @@ function loadStock(force){ const relay=rqRelay(); if(stockLoading||(stockItems&&
     .finally(()=>{ stockLoading=false; stockAt=Date.now(); if(SELL()){ render(false); heroCard.refresh(); drawCart(); if(pdOpen) drawPD(); openBuyLink(); } }); }
 /* /?sell=<code> adds that model to the buyback cart and opens the form; /?apply=1 just opens the form (links from the SEO pages) */
 { const Q=new URLSearchParams(location.search), SELLQ=Q.get('sell')||'', APPLY=Q.get('apply');
-  if(SELLQ||APPLY){ let tries=0; const go=()=>{ try{ if(SELLQ){ const p=site.products.find(x=>x.rjp===SELLQ); if(p&&!curCart().some(c=>c.id===p.id)) addToCart(p.id,0,0,1); } openModal(); }catch(e){ if(++tries<25) setTimeout(go,200); } }; setTimeout(go,400); } }
+  const IN=Q.get('instore'), INS={ikebukuro:/池袋/,shinjuku:/新宿1号/,shinokubo:/新大久保/,tsurumi:/鶴見/};   // ?instore=ikebukuro : the QR code on that store's counter
+  if(SELLQ||APPLY||IN!==null){ let tries=0; const go=()=>{ try{ if(SELLQ){ const p=site.products.find(x=>x.rjp===SELLQ); if(p&&!curCart().some(c=>c.id===p.id)) addToCart(p.id,0,0,1); } openModal(); if(IN!==null){ $('#apNow').checked=true; const st=INS[IN]&&(site.stores||[]).find(x=>INS[IN].test(x.name)); if(st) $('#fStore').value=st.name; } }catch(e){ if(++tries<25) setTimeout(go,200); } }; setTimeout(go,400); } }
 /* a link from a /shop/<product no.> page (?buy=P12345678) opens the phone's detail in the selling mode */
 const BUY=(location.search.match(/[?&]buy=([\w-]+)/)||[])[1]||''; let buyDone=false;
 function openBuyLink(){ if(!BUY||buyDone||sbState!=='ok') return; buyDone=true; const it=(stockItems||[]).find(x=>x.id===BUY||x.uid===BUY); const p=it&&site.products.find(pp=>stockFor(pp).includes(it)); if(p) openPD(p.id); }
@@ -3624,7 +3655,7 @@ let sbPrev=null;   // request numbers already saved in the stock system, so a se
 function setStep(n){ apStep=n; if(n<3) sbPrev=null; $$('#mForm [data-step]').forEach(s=>s.hidden=+s.dataset.step!==n); $('#mForm').hidden=n===4; $('#mDone').hidden=n!==4;
   $$('#apStepper li').forEach(li=>{ const s=+li.dataset.s; li.classList.toggle('on',s===n); li.classList.toggle('done',s<n); if(s===n) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current'); });
   if(n===1){ const h=itemsHTML(); $('#apItems').innerHTML=h||'<li><span>カートは空です。下の欄に商品をご記入いただくか、価格表から商品を追加してください。</span></li>'; $('#apFreeWrap').hidden=!!cart.length; }
-  if(n===2){ const m=way(); $$('[data-for]').forEach(el=>el.hidden=el.dataset.for!==m); const t=new Date(); t.setDate(t.getDate()+1); ['#fVisit','#fShip'].forEach(s=>{ const el=$(s); el.min=ymd(new Date()); if(!el.value) el.value=ymd(t); }); }
+  if(n===2){ const m=way(); $$('[data-for]').forEach(el=>el.hidden=!el.dataset.for.split(' ').includes(m)); $('#fEmailLb').textContent=m==='now'?'メールアドレス（任意）':'メールアドレス *'; const t=new Date(); t.setDate(t.getDate()+1); ['#fVisit','#fShip'].forEach(s=>{ const el=$(s); el.min=ymd(new Date()); if(!el.value) el.value=ymd(t); }); }
   if(n===3){ rvDraw(); drawConfirm(); }
   $('#panel').scrollTop=0; setTimeout(()=>$(`#mForm [data-step="${n}"] input:not([type=radio]), #mForm [data-step="${n}"] button, #mDone button`)?.focus({preventScroll:true}),60); }
 /* ID photos for mail-in applications: two photos of one document. They are shrunk here, kept only in memory and sent
@@ -3649,15 +3680,16 @@ $('#idSlots').addEventListener('change',async e=>{ const f=e.target.closest('[da
 $('#idSlots').addEventListener('click',e=>{ const d=e.target.closest('[data-iddel]'); if(!d) return; idPhotos[+d.dataset.iddel]=null; idDraw(); });
 $('#fIdType').addEventListener('change',()=>{ const fld=$('#fIdType').closest('.fld'); fld.classList.remove('bad'); $('.err',fld).hidden=true; $('#idErr').hidden=true; idPhotos=[null,null]; idDraw(); });
 function fieldsFor(n){ const m=way(); if(n===1) return cart.length?[]:[['#fItem','商品名をご記入ください']];
-  if(n===2) return [['#fName'],['#fKana'],['#fEmail','メールアドレスの形式で入力してください'],['#fTel','電話番号を入力してください'],...(m==='shop'?[['#fStore','ご来店店舗を選んでください'],['#fVisit','ご来店予定日を選んでください']]:[['#fZip','郵便番号を入力してください'],['#fShip','発送予定日を選んでください'],['#fAddr','ご住所を入力してください'],['#fBank'],['#fBranch'],['#fAcct','口座番号を数字で入力してください'],['#fHolder','口座名義をカタカナで入力してください']])];
+  if(n===2) return [['#fName'],['#fKana'],...(m==='now'&&!$('#fEmail').value.trim()?[]:[['#fEmail','メールアドレスの形式で入力してください']]),['#fTel','電話番号を入力してください'],...(m==='now'?[['#fStore','ご来店店舗を選んでください'],...($('#fHomeZip').value.trim()?[['#fHomeZip','郵便番号を入力してください']]:[])]:m==='shop'?[['#fStore','ご来店店舗を選んでください'],['#fVisit','ご来店予定日を選んでください']]:[['#fZip','郵便番号を入力してください'],['#fShip','発送予定日を選んでください'],['#fAddr','ご住所を入力してください'],['#fBank'],['#fBranch'],['#fAcct','口座番号を数字で入力してください'],['#fHolder','口座名義をカタカナで入力してください']])];
   return []; }
-function validate(n){ let ok=true; fieldsFor(n).forEach(([s,msg])=>{ const el=$(s), fld=el.closest('.fld'), er=$('.err',fld); const v=el.value.trim(); let bad=!v; if(!bad&&el.type==='email') bad=!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); if(!bad&&s==='#fTel') bad=!/^[0-9０-９+\-()\s]{9,}$/.test(v); if(!bad&&s==='#fZip') bad=!/^\d{3}-?\d{4}$/.test(v); if(!bad&&s==='#fAcct') bad=!/^\d{4,14}$/.test(v.normalize('NFKC').replace(/[\s-]/g,'')); if(!bad&&s==='#fHolder') bad=!/^[ァ-ヶーｦ-ﾟ･・\s()（）.．A-Za-z0-9]+$/.test(v);
+function validate(n){ let ok=true; fieldsFor(n).forEach(([s,msg])=>{ const el=$(s), fld=el.closest('.fld'), er=$('.err',fld); const v=el.value.trim(); let bad=!v; if(!bad&&el.type==='email') bad=!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); if(!bad&&s==='#fTel') bad=!/^[0-9０-９+\-()\s]{9,}$/.test(v); if(!bad&&(s==='#fZip'||s==='#fHomeZip')) bad=!/^\d{3}-?\d{4}$/.test(v); if(!bad&&s==='#fAcct') bad=!/^\d{4,14}$/.test(v.normalize('NFKC').replace(/[\s-]/g,'')); if(!bad&&s==='#fHolder') bad=!/^[ァ-ヶーｦ-ﾟ･・\s()（）.．A-Za-z0-9]+$/.test(v);
   fld.classList.toggle('bad',bad); er.hidden=!bad; er.textContent=bad?(v?(msg||'正しく入力してください'):'入力してください'):''; if(bad){ ok=false; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } }); if(n===2&&way()==='mail'&&!idCheck()) ok=false; if(!ok) $(`#mForm [data-step="${n}"] .fld.bad .ctl`)?.focus(); return ok; }
-function drawConfirm(){ const m=way(); $('#apItems2').innerHTML=itemsHTML()||`<li><span>${esc($('#fItem').value)}</span></li>`;
-  const rows=[['買取方法',m==='shop'?'店頭買取':'郵送買取'],['お名前',`${$('#fName').value}（${$('#fKana').value}）`],['メール',$('#fEmail').value],['電話番号',$('#fTel').value],
-   ...(m==='shop'?[['ご来店店舗',$('#fStore').value],['ご来店予定',`${$('#fVisit').value} ${$('#fVisitTime').value}`]]:[['ご住所',`〒${$('#fZip').value} ${$('#fAddr').value}`],['発送予定日',$('#fShip').value],['お振込先',`${$('#fBank').value} ${$('#fBranch').value} ${$('#fAcctType').value} ${$('#fAcct').value} ${$('#fHolder').value}`],['本人確認書類',`${$('#fIdType').value}（写真2枚）`]]),['備考',$('#fNote').value||'—']];
+function drawConfirm(){ const m=way(); $$('#mForm .rq-note[data-signin]').forEach(el=>el.style.display=$('#fEmail').value.trim()?'':'none'); $('#apItems2').innerHTML=itemsHTML()||`<li><span>${esc($('#fItem').value)}</span></li>`;
+  const rows=[['買取方法',m==='now'?'いま店舗にいます':m==='shop'?'店頭買取':'郵送買取'],['お名前',`${$('#fName').value}（${$('#fKana').value}）`],['メール',$('#fEmail').value||'—'],['電話番号',$('#fTel').value],
+   ...(m==='now'?[['ご来店店舗',$('#fStore').value],['ご住所',homeAddr()||'—']]:m==='shop'?[['ご来店店舗',$('#fStore').value],['ご来店予定',`${$('#fVisit').value} ${$('#fVisitTime').value}`]]:[['ご住所',`〒${$('#fZip').value} ${$('#fAddr').value}`],['発送予定日',$('#fShip').value],['お振込先',`${$('#fBank').value} ${$('#fBranch').value} ${$('#fAcctType').value} ${$('#fAcct').value} ${$('#fHolder').value}`],['本人確認書類',`${$('#fIdType').value}（写真2枚）`]]),['備考',$('#fNote').value||'—']];
   $('#apConf').innerHTML=rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
-  $('#apMethodNote').textContent=m==='shop'?'ご来店時は商品と本人確認書類（運転免許証・マイナンバーカード・在留カード・パスポートなど顔写真付きのもの）をお持ちください。表示価格は上限で、店頭での検品後に正式な金額をご提示します。':'お申し込み後すぐに、商品・買取依頼書・本人確認書類（初回のみ住民票の写しなど）を同封して発送してください。到着後に検品し、問題がなければ翌営業日にお振込みします。'; drawMailTo(); }
+  $('#apMethodNote').textContent=m==='now'?'送信後、買取金額がこの画面に届きます。承諾すると、買取申込書を店舗で印刷します。本人確認書類（運転免許証・マイナンバーカード・在留カード・パスポートなど顔写真付きのもの）をご用意ください。':m==='shop'?'ご来店時は商品と本人確認書類（運転免許証・マイナンバーカード・在留カード・パスポートなど顔写真付きのもの）をお持ちください。表示価格は上限で、店頭での検品後に正式な金額をご提示します。':'お申し込み後すぐに、商品・買取依頼書・本人確認書類（初回のみ住民票の写しなど）を同封して発送してください。到着後に検品し、問題がなければ翌営業日にお振込みします。'; drawMailTo(); }
+const homeAddr=()=>{ const z=$('#fHomeZip').value.trim(), a=$('#fHomeAddr').value.trim(); return a?(z?'〒'+z+' ':'')+a:''; };
 function drawMailTo(){ $$('[data-mail-to]').forEach(b=>{ b.hidden=way()!=='mail'; b.querySelector('.mt-text').textContent=MAIL_TO.join('\n'); }); }
 document.addEventListener('click',async e=>{ if(!e.target.closest('[data-mail-copy]')) return; toast(await rqCopy(MAIL_TO.join('\n'))?'送り先をコピーしました':'コピーできませんでした'); });
 function fillStoreSel(){ const el=$('#fStore'), cur=el.value; el.innerHTML='<option value="">選んでください</option>'+(site.stores||[]).map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join(''); el.value=cur; }
@@ -3672,7 +3704,7 @@ function mAgreed(){ const ok=$('#fAgree1').checked&&$('#fAgree2').checked; $('#a
 $('#mSubmit').onclick=async()=>{ if($('#mSubmit').disabled||!mAgreed()) return;
   $('#mSubmit .lbl').textContent='送信中…'; $('#mSubmit').disabled=true;
   const finish=no=>{ $('#apNo').textContent=no;
-    const steps=way()==='shop'?[['ご来店',`${$('#fVisit').value} ${$('#fVisitTime').value}に、商品と本人確認書類をお持ちください。`],['検品・査定','スタッフが動作・状態を確認し、正式な買取価格をご提示します。'],['現金でお支払い','ご納得いただければ、その場で現金をお渡しします。']]
+    const steps=way()==='now'?[['査定','スタッフがお品物を確認します。'],['買取金額のご案内','スタッフが買取金額をご提示します。'],['お支払い','ご納得いただければ、その場で現金をお渡しします。']]:way()==='shop'?[['ご来店',`${$('#fVisit').value} ${$('#fVisitTime').value}に、商品と本人確認書類をお持ちください。`],['検品・査定','スタッフが動作・状態を確認し、正式な買取価格をご提示します。'],['現金でお支払い','ご納得いただければ、その場で現金をお渡しします。']]
       :[['受付メール','お申し込み内容と送り先をメールでお送りします。'],['発送',`お申し込み後すぐ（${$('#fShip').value}予定）に、商品と買取依頼書を同封して、下記の送り先へ発送してください。`],['検品・査定','到着後に検品します。申込内容と違う場合のみご連絡します。'],['お振込み','検品完了の翌営業日にお振込みします。']];
     $('#apNext').innerHTML=steps.map((s,i)=>`<li><i>${i+1}</i><span><b>${esc(s[0])}</b><small>${esc(s[1])}</small></span></li>`).join('');
     ['#fBank','#fBranch','#fAcct','#fHolder'].forEach(s=>$(s).value=''); idReset();
@@ -3682,12 +3714,12 @@ $('#mSubmit').onclick=async()=>{ if($('#mSubmit').disabled||!mAgreed()) return;
   /* send the application to the shop's relay (Gmail, 注文 sheet, Telegram) */
   const m=way(), v=s=>($(s).value||'').trim();
   const payload={kind:'order',way:m,name:v('#fName'),kana:v('#fKana'),email:v('#fEmail'),tel:v('#fTel'),
-    when:m==='shop'?`${v('#fVisit')} ${v('#fVisitTime')}`:v('#fShip'),addr:m==='mail'?`〒${v('#fZip')} ${v('#fAddr')}`:v('#fStore'),note:($('#fReview').checked&&RVB()>0?'【クチコミ特典 +¥'+RVB().toLocaleString()+'：投稿の確認をお願いします】 ':'')+v('#fNote'),
+    home:m==='now'?homeAddr():'',when:m==='now'?'':m==='shop'?`${v('#fVisit')} ${v('#fVisitTime')}`:v('#fShip'),addr:m==='mail'?`〒${v('#fZip')} ${v('#fAddr')}`:v('#fStore'),note:($('#fReview').checked&&RVB()>0?'【クチコミ特典 +¥'+RVB().toLocaleString()+'：投稿の確認をお願いします】 ':'')+v('#fNote'),
     bank:m==='mail'?{name:v('#fBank'),branch:v('#fBranch'),type:v('#fAcctType'),no:v('#fAcct'),holder:v('#fHolder')}:null,
     idDoc:m==='mail'?{type:v('#fIdType'),photos:idPhotos.slice()}:null,
     items:(rvBuyOn()?rvApply:(x=>({items:x})))(cart.map(c=>({rjp:findP(c.id)?.rjp||'',name:findP(c.id)?.n||'',label:lineLabel(c),qty:c.qty,unit:unitOf(c)})),1).items,freeText:cart.length?'':v('#fItem'),token:getToken()||'',usePoints:$('#fPts').checked,ref:refVal('fRef'),promo:$('#fPromo').checked};
   /* 1. save it in the stock system (Website Requests page; KR-xxxxx), 2. then notify the shop with that number (or the reason it failed) */
-  (sbPrev?Promise.resolve(sbPrev):sbBuyback(payload,m)).then(sb=>{ sbPrev=sb.kr?sb:null; payload.kr=sb.kr; payload.sbFail=sb.fail; return relaySend(payload,'KT').then(out=>{ if(!out||!out.ok) throw new Error(out&&out.error||'failed'); sbPrev=null; newCode=out.code||''; ctDone(out,payload.items[0]?.name||payload.freeText); finish(out.id); doneSync(); if(sb.kr) $('#apNo').textContent=out.id+' / '+sb.kr; $('#fPts').checked=false; $('#fPromo').checked=false; loadMe(); }); })
+  (sbPrev?Promise.resolve(sbPrev):sbBuyback(payload,m)).then(sb=>{ sbPrev=sb.kr?sb:null; payload.kr=sb.kr; payload.sbFail=sb.fail; return relaySend(payload,'KT').then(out=>{ if(!out||!out.ok) throw new Error(out&&out.error||'failed'); sbPrev=null; newCode=out.code||''; ctDone(out,payload.items[0]?.name||payload.freeText); finish(out.id); doneSync(); if(m==='now'&&ctNew) ctFrom(ctNew); if(sb.kr) $('#apNo').textContent=out.id+' / '+sb.kr; $('#fPts').checked=false; $('#fPromo').checked=false; loadMe(); }); })
     .catch(err=>{ $('#mSubmit').disabled=false; $('#mSubmit .lbl').textContent=mSubLbl(); if(err&&err.message==='auth'){ sessionGone(); return; } const er=$('#apAgreeErr'); er.hidden=false;
       const tels=(site.stores||[]).filter(s=>s.tel).map(s=>`${s.name} ${s.tel}`).join(' ／ ');
       er.textContent=`送信できませんでした（${relayErr(err)}）。時間をおいてもう一度お試しいただくか、お電話でお申し込みください：${tels}`; }); };

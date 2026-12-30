@@ -765,6 +765,16 @@ async function relayPrint(cat, params) {
   return r.json();
 }
 const XML_H = { 'content-type': 'text/xml; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+/* A message or button of the staff Telegram bot, handed to the relay at once. The key is checked by the relay; anything but ok makes Telegram send it again. */
+async function telegramHook(req, env, key) {
+  const no = s => new Response('', { status: s, headers: { 'cache-control': 'no-store' } });
+  const txt = await req.text(); if (txt.length > 50000) return no(200);
+  let update; try { update = JSON.parse(txt); } catch (e) { return no(400); }
+  const cat = await catalog(env); if (!cat.relay) return no(503);
+  const r = await fetch(cat.relay, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'tg', key, update }) });
+  const o = await r.json();
+  return no(o && o.ok ? 200 : o && o.error === 'key' ? 403 : 503);
+}
 async function printEndpoint(req, env, token, test) {
   const cat = await catalog(env);
   if (!cat.relay) return new Response('not configured', { status: 503, headers: { 'cache-control': 'no-store' } });
@@ -840,6 +850,8 @@ export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     let path = u.pathname;
+    { const tm = req.method === 'POST' && /^\/tg\/([A-Za-z0-9]{40,100})$/.exec(path);   // Telegram → relay (relay/Bot.gs setupTelegramHook)
+      if (tm) { try { return await telegramHook(req, env, tm[1]); } catch (e) { console.error(String(e && e.stack || e)); return new Response('error', { status: 502, headers: { 'cache-control': 'no-store' } }); } } }
     { const pm = /^\/print\/([A-Za-z0-9_-]{16,100})(\/test)?\/?$/.exec(path);
       if (pm) { try { return await printEndpoint(req, env, pm[1], !!pm[2]); } catch (e) { console.error(String(e && e.stack || e)); return new Response('error', { status: 502, headers: { 'cache-control': 'no-store' } }); } } }
     if (req.method !== 'GET' && req.method !== 'HEAD') return env.ASSETS.fetch(req);
