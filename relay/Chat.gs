@@ -303,3 +303,82 @@ function chatStatus_(id, status) {
     if (c.way === 'mail') chatMail_(c, 'お振込みが完了しました', ['買取代金のお振込みが完了しました。', '', '金額: ' + yen_(last.yen), '', 'ご利用いただき、ありがとうございました。'], true);
   } catch (err) { console.error('chat status', err); }
 }
+
+/* ---------- cancel an order / customer did not come (Telegram) ----------
+   Buttons 🚫 and ❌ under the order message, or /noshow and /cancel. Both show a confirmation first; the customer is mailed only after ✅.
+   A no-show keeps the order open (the customer can choose another day); a cancel sets キャンセル, which also cancels pending points. */
+const CANCEL_CLOSED = ['支払済', '完了', 'キャンセル', '入金確認', '発送済', '受取済'];
+function cancelRow_(id, way, current) {
+  if (CANCEL_CLOSED.indexOf(current) >= 0) return [];
+  const no = { text: '🚫 ご来店なし / No-show', callback_data: 'cx|' + id + '|n' }, ca = { text: '❌ キャンセル / Cancel', callback_data: 'cx|' + id + '|c' };
+  return [way === '郵送買取' || way === '配送' ? [ca] : [no, ca]];
+}
+function cancelOf_(id) {
+  const f = findById_(id); if (!f || f.kind === 'request') return null;
+  const v = f.values, sale = f.kind === 'sale', way = String(v[2]), at = sale ? v[14] : v[7];
+  const mail = String(sale ? v[6] : v[5]).trim(), when = at instanceof Date ? Utilities.formatDate(at, 'Asia/Tokyo', 'yyyy/MM/dd') : String(at || '');
+  return { id: String(v[0]), sale: sale, post: way === '郵送買取' || way === '配送', now: !sale && when.indexOf(CHAT_NOW) === 0, name: String(sale ? v[4] : v[3]), email: validEmail_(mail) ? mail : '',
+    when: when, shop: String(sale ? v[3] : v[8]), items: String(sale ? v[10] : v[9]).replace(/\[RJP-\d+\]\s*/g, ''), status: String(v[f.statusCol - 1] || '') };
+}
+// '' = allowed, otherwise the reason why not
+function cancelWhy_(o, mode) {
+  if (CANCEL_CLOSED.indexOf(o.status) >= 0) return o.id + ' は「' + o.status + '」のため操作できません。/ Not possible: already ' + ({ 'キャンセル': 'cancelled', '支払済': 'paid', '完了': 'completed', '入金確認': 'paid by the customer (refund first)', '発送済': 'shipped', '受取済': 'handed over' })[o.status] + '.';
+  if (mode === 'n' && (o.post || o.now)) return o.id + ' は来店予約ではありません。/ This is not a store reservation.';
+  if (mode === 'n' && !o.email) return o.id + ' はメールアドレスがありません。お電話でご連絡ください。/ No e-mail address: please call the customer.';
+  return '';
+}
+function cancelAsk_(arg, mode, chat) {
+  const id = String(arg || '').trim().split(/\s+/)[0];
+  if (!id) return tgSend_(mode === 'n' ? '使い方 / Usage: /noshow KT-261230-1234' : '使い方 / Usage: /cancel KT-261230-1234', chat);
+  const o = cancelOf_(id); if (!o) return tgSend_('見つかりません / Not found: ' + id, chat);
+  const why = cancelWhy_(o, mode); if (why) return tgSend_(why, chat);
+  const d = o.when.match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/), day = d ? d[1] + '/' + ('0' + d[2]).slice(-2) + '/' + ('0' + d[3]).slice(-2) : '';
+  const early = mode === 'n' && !o.sale && day && day > now_().slice(0, 10);
+  const b = function (text, code) { return { text: text, callback_data: 'cy|' + o.id + '|' + code }; };
+  const rows = mode === 'n' ? [[b('✅ メールを送る / Send mail', 'n')]] : (o.email ? [[b('✅ キャンセルしてメール / Cancel + mail', 'c')]] : []).concat([[b('キャンセルのみ（メールなし）/ Cancel, no mail', 'q')]]);
+  tgSend_((mode === 'n' ? '🚫 ご来店がなかったお客様にメールを送りますか？/ Send the no-show mail?' : '❌ この注文をキャンセルしますか？/ Cancel this order?') +
+    '\n\n' + o.id + '　' + o.name + ' 様\n' + o.items.slice(0, 300) + (o.when ? '\n' + (o.sale ? '期限 / Due: ' : '予定 / Planned: ') + o.when : '') + '\n状態 / Status: ' + o.status + '\nメール / Mail: ' + (o.email || 'なし / none') +
+    (early ? '\n\n⚠️ ご予約日はまだ来ていません。/ The reserved day has not come yet.' : ''), chat, { inline_keyboard: rows.concat([[b('戻る / Back', 'x')]]) });
+}
+// → true when the button was one of ours
+function cancelButton_(q, chat, answer) {
+  const m = String(q.data || '').match(/^c([xy])\|([A-Za-z0-9-]+)\|([cnqx])$/); if (!m) return false;
+  if (m[1] === 'x') { answer('確認してください / Please confirm'); cancelAsk_(m[2], m[3] === 'n' ? 'n' : 'c', chat); return true; }
+  const out = m[3] === 'x' ? '何も変更していません。/ Nothing was changed: ' + m[2] : cancelDo_(m[2], m[3]);
+  answer(out);
+  tg_('editMessageText', { chat_id: chat, message_id: String(q.message.message_id), text: out.slice(0, 4000), disable_web_page_preview: 'true' });   // the buttons go away: no second mail
+  return true;
+}
+function cancelDo_(id, mode) {
+  const o = cancelOf_(id); if (!o) return '見つかりません / Not found: ' + id;
+  const why = cancelWhy_(o, mode); if (why) return why;
+  if (mode === 'n') {
+    if (!limit_('noshow:' + o.id, 1, 3600)) return o.id + ' には1時間以内に送信済みです。/ Already sent within the last hour.';
+    const err = cancelMail_(o, 'ご来店の確認', ['ご予約の日時にご来店を確認できませんでしたので、ご連絡いたしました。', ''].concat(
+      o.when ? [(o.sale ? 'お受け取り期限: ' : 'ご予約: ') + noLinks_(o.when)] : [], o.shop ? ['店舗: ' + noLinks_(o.shop)] : [], ['',
+      '引き続きご希望の場合は、ご都合のよい日時をこのメールにご返信ください。', 'ご不要になった場合は、お手数ですが、キャンセルの旨をご返信ください。'],
+      o.sale ? [] : ['※買取金額は、ご来店当日の相場により変わる場合がございます。'], ['※すでにご来店・ご連絡をいただいている場合は、行き違いをご容赦ください。']));
+    if (err) return '⚠️ ' + o.id + ' のメールを送れませんでした。/ The mail was not sent: ' + err;
+    if (!o.sale && chatOn_()) chatAdd_(o.id, '当店', 'quick', 'ご予約の日時にご来店を確認できませんでした。引き続きご希望の場合は、ご都合のよい日時をご連絡ください。');
+    return '🚫 ' + o.id + ' ' + o.name + ' 様に、ご来店がなかった旨のメールを送りました。注文はそのままです。/ No-show mail sent. The order stays open; press ❌ if it should be cancelled.';
+  }
+  const st = setStatus_(o.id + ' キャンセル'); if (st.charAt(0) !== '✅') return st;
+  if (mode === 'q') return '❌ ' + o.id + ' をキャンセルしました（メールなし）。/ Cancelled, no mail sent.';
+  const here = ['到着済', '査定中', '査定済'].indexOf(o.status) >= 0;
+  const err = cancelMail_(o, 'キャンセルのお知らせ', ['下記の' + (o.sale ? 'ご注文' : 'お申し込み') + 'をキャンセルいたしました。'].concat(
+    !o.post ? [] : o.sale ? ['', 'お振込みがまだの場合は、お振込みされないようお願いいたします。', 'すでにお振込み済みの場合は、お手数ですが、このメールにご返信ください。']
+      : here ? ['', 'お預かりしているお品物はご返送いたします。' + (prop_('CHAT_RETURN_FEE', 'shop') === 'shop' ? '返送料は当店が負担します。' : '')]
+      : ['', 'お品物をまだ発送されていない場合は、発送されないようお願いいたします。', 'すでに発送済みの場合は、お手数ですが、このメールにご返信ください。'],
+    ['', 'お心当たりがない場合も、このメールにご返信ください。', 'またのご利用を心よりお待ちしております。']));
+  return '❌ ' + o.id + ' ' + o.name + ' 様をキャンセルしました。/ Cancelled.\n' + (err ? '⚠️ メールは送れませんでした / The mail was NOT sent: ' + err : '📧 お客様にメールを送りました / The customer was mailed: ' + o.email) + (here && o.post && !o.sale ? '\n📦 お品物の返送をお願いします。/ Please send the item back.' : '');
+}
+// → '' when sent, otherwise the reason
+function cancelMail_(o, title, lines) {
+  if (!o.email) return 'メールアドレスなし / no e-mail address';
+  if (!limit_('cxm:all', 40, 3600)) return '送信上限 / mail limit reached';
+  try {
+    const shop = prop_('SHOP_NAME', '買取日本');
+    arSend_(o.email, '【' + shop + '】' + title + '（' + o.id + '）', [arWho_(o.name), '', 'いつもありがとうございます。' + shop + 'です。', ''].concat(lines, ['', '受付番号: ' + o.id, '商品: ' + noLinks_(o.items.split('\n').join(' / ')).slice(0, 300)], arFoot_()).join('\n'), o.id, title, '');
+    return '';
+  } catch (err) { console.error('cancel mail', err); return 'メール送信エラー / mail error'; }
+}

@@ -194,8 +194,8 @@ function orderMail_(o, id, itemText, total, count, who) {
       '【お振込先（ご入力内容）】', noLinks_(bankMask_(o.bank)), '※誤りがある場合は、このメールにご返信ください。', '']
       .concat(o.idDoc ? ['【本人確認書類】', o.idDoc.type + 'の写真（' + o.idDoc.files.length + '枚）を受け付けました。', 'ご本人確認の写真はこの申込みでお預かりしましたので、メール等で改めてお送りいただく必要はありません。', 'お写真は本人確認のためにのみ使用し、非公開で厳重に保管します。', ''] : [], [
       formText,
-      '【商品の送り先】', MAIL_TO[0], MAIL_TO[1], '',
-      '【今後の流れ】', '1. このメールを受け取りましたら、すぐに発送してください（承認メールをお待ちいただく必要はありません）', '2. 商品・記入済みの買取申込書・本人確認書類（初回のみ住民票の写しなど）を同封し、上記の送り先へ着払いで発送してください', '3. 到着後に検品します', '4. 問題がなければ翌営業日にお振込みします', '',
+      '【商品の送り先】', MAIL_TO[0], MAIL_TO[1], '※送料はお客様のご負担です。先払い（元払い）でお送りください。着払いではお受け取りできません。', '',
+      '【今後の流れ】', '1. このメールを受け取りましたら、すぐに発送してください（承認メールをお待ちいただく必要はありません）', '2. 商品・記入済みの買取申込書・本人確認書類（初回のみ住民票の写しなど）を同封し、上記の送り先へ先払い（元払い）で発送してください', '3. 到着後に検品します', '4. 問題がなければ翌営業日にお振込みします', '',
       'お申し込み日の当日に発送された商品が価格保証の対象です。', 'ご不明な点は、このメールにご返信ください。']).concat(closedLines_(), chatLines_(id), accountLines_(who || {}), reviewLines_(), ['', shop]).join('\n');
     GmailApp.sendEmail(o.email, '【' + shop + '】郵送買取のお申し込みを受け付けました（' + id + '）', body, opt);
     return true;
@@ -278,15 +278,17 @@ function orderKeyboard_(id, way, current) {
   const arrive = way === '郵送買取' ? '📦 商品到着' : '🚶 ご来店';
   const b = function (code, label) { return { text: (current === CB_STATUS[code] ? '✔ ' : '') + label, callback_data: 'st|' + id + '|' + code }; };
   // online purchases (販売注文): one tap confirms the transfer (delivery) or the hand-over (store pick-up); points are confirmed by the same tap
-  if (way === '配送') return { inline_keyboard: [[b('p', '💰 入金確認')]] };
-  if (way === '店頭受取') return { inline_keyboard: [[b('r', '🏪 お渡し済（受取済）')]] };
+  const x = cancelRow_(id, way, current);   // 🚫 no-show, ❌ cancel → Chat.gs
+  if (way === '配送') return { inline_keyboard: [[b('p', '💰 入金確認')]].concat(x) };
+  if (way === '店頭受取') return { inline_keyboard: [[b('r', '🏪 お渡し済（受取済）')]].concat(x) };
   const top = chatOn_() && CHAT_ENDED.indexOf(current) < 0 ? chatKeyboard_(id, true).inline_keyboard : [];   // 💰 price, 💬 message, ⚡ finish directly → Chat.gs
-  return { inline_keyboard: top.concat([[b('c', '✅ 確認'), b('a', arrive)], [b('k', '💴 お支払い済'), b('f', '🏁 完了')]]) };
+  return { inline_keyboard: top.concat([[b('c', '✅ 確認'), b('a', arrive)], [b('k', '💴 お支払い済'), b('f', '🏁 完了')]], x) };
 }
 function handleCallback_(q) {
   const chat = String((q.message && q.message.chat && q.message.chat.id) || '');
   const answer = function (t) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: String(t).slice(0, 190) }); };
   if (chats_().indexOf(chat) < 0) return answer('このチャットは未登録です');
+  if (cancelButton_(q, chat, answer)) return;   // Chat.gs
   if (chatButton_(q, chat, answer)) return;   // Chat.gs
   const m = String(q.data || '').match(/^st\|([A-Za-z0-9-]+)\|([cafkpr])$/);
   if (!m) return answer('不明な操作です');
@@ -369,7 +371,7 @@ function commandLog_(text) {
 function handleCommand_(text, chat) {
   // phones capitalise the first word and the slash is easy to miss: "Paid S-..." works the same as "/paid S-..."
   const rawText = text;   // /mail and /quote keep the typed text as it is (no full-width → half-width change)
-  text = text.normalize('NFKC').replace(/^\/?(paid|ship|status|orders?|help|mail|quote|offer|chat|return)(?=\s|@|$)/i, function (x, w) { return '/' + w.toLowerCase(); });
+  text = text.normalize('NFKC').replace(/^\/?(paid|ship|status|orders?|help|mail|quote|offer|chat|return|cancel|noshow)(?=\s|@|$)/i, function (x, w) { return '/' + w.toLowerCase(); });
   const cmd = (text.match(/^\/(\w+)/) || [])[1];
   const arg = text.replace(/^\/\w+(@\w+)?\s*/, '');
   const rawArg = rawText.replace(/^\/?\w+(@\w+)?\s*/, '');
@@ -398,6 +400,8 @@ function handleCommand_(text, chat) {
     case 'chat': return tgSend_(chatCommand_(rawArg), chat);       // Chat.gs: message in the customer's chat
     case 'offer': return tgSend_(offerCommand_(rawArg), chat);     // Chat.gs: fixed price with accept / decline buttons
     case 'return': return tgSend_(returnCommand_(rawArg), chat);   // Chat.gs: declined item sent back
+    case 'cancel': return cancelAsk_(arg, 'c', chat);              // Chat.gs: cancel an order and mail the customer (asks first)
+    case 'noshow': return cancelAsk_(arg, 'n', chat);              // Chat.gs: mail to a customer who did not come (asks first)
     case 'paid': return tgSend_(salePaidCommand_(arg), chat);
     case 'ship': return tgSend_(saleShip_(arg), chat);
     case 'in': return tgSend_(stockIn_(arg), chat);
@@ -415,6 +419,8 @@ function helpText_() {
     '/orders — 未完了の注文と相談',
     '/order 番号 — 詳細（例: /order KT-261102-1234）',
     '/status 番号 状態 — 状態を変更',
+    '❌ /cancel 番号 — キャンセルして、お客様にメール（送信前に確認が出ます）/ cancel + mail',
+    '🚫 /noshow 番号 — ご来店がなかったお客様にメール（送信前に確認が出ます）/ no-show mail',
     '　買取: ' + ORDER_STATUSES.join(' / '),
     '　販売（S-）: ' + SALE_STATUSES.join(' / '),
     '【お取引チャット（サイト）】',

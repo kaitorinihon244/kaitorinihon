@@ -336,7 +336,7 @@ async function modelPage(env, cslug, mslug) {
     ld: [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }],
     body: `<p class="lead">${cons ? esc(m.n) + 'の買取は' + CONSULT + 'です。店舗にお持ち込みのうえ、スタッフにご相談ください。' : esc(m.n) + 'の買取価格です。' + ja(px.at) + ' ' + jaTime(px.at) + '時点（日本時間）。価格は毎日更新しています。'}</p>
 ${m.i ? `<p><img src="/${esc(m.i)}" alt="${esc(m.n)}" width="${m.iw}" height="${m.ih}" style="max-width:200px;max-height:200px;width:auto;height:auto;object-fit:contain"></p>` : ''}
-<div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>${cons ? '<p class="note">※店頭でのご相談となります。</p><p><a class="cta" href="/shops/">店舗を見る</a></p>' : '<p class="note">※上限価格。状態・付属品により変動します。</p><p><a class="cta" href="/?sell=' + esc(rows[0].rjp) + '">この機種の査定を申し込む</a></p><p class="note">店頭は予約不要・現金即払い。郵送買取はヤマト運輸・佐川急便の着払いで送料0円です。</p>'}${stockBlock}
+<div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>${cons ? '<p class="note">※店頭でのご相談となります。</p><p><a class="cta" href="/shops/">店舗を見る</a></p>' : '<p class="note">※上限価格。状態・付属品により変動します。</p><p><a class="cta" href="/?sell=' + esc(rows[0].rjp) + '">この機種の査定を申し込む</a></p><p class="note">店頭は予約不要・現金即払い。郵送買取の送料は先払い（お客様負担）です。着払いではお受け取りできません。</p>'}${stockBlock}
 ${facts ? `<h2>${esc(m.n)}の買取相場のポイント</h2><ul>${facts.lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${cons ? '' : gradeHtml(hasOpen, gk)}${siblingsHtml(cat, m)}<h2>${esc(m.n)}の買取についてよくある質問</h2>${faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
 ${moreLinks('')}<h2>${esc(m.n)}を売れる店舗</h2>${shopCols(cat)}<p><a href="/kaitori/${cslug}/">${esc(c.label)}の買取価格一覧に戻る</a></p>` });
 }
@@ -438,7 +438,7 @@ async function brandPage(env, bslug) {
     body: `<p class="lead">${esc(b.maker)}の${esc(b.n)}の買取価格です（${ms.length}機種）。${b.mac ? '年式・チップ・メモリ・ストレージ別' : 'キャリア別・容量別'}の上限価格を、${ja(px.at)} ${jaTime(px.at)}時点（日本時間）で掲載しています。機種名を選ぶと、容量別・状態別の価格をご覧いただけます。</p><p class="note">※上限価格。状態・付属品により変動します。</p>
 ${best.length ? `<h2>${esc(b.n)}の高価買取 上位5機種</h2><div class="tw"><table><thead><tr><th>順位</th><th>機種</th><th>最高買取額</th></tr></thead><tbody>${best.slice(0, 5).map((x, i) => `<tr><td>${i + 1}</td><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${yen(x.max)}</td></tr>`).join('')}</tbody></table></div>` : ''}
 ${tables}<p><a class="cta" href="/?apply=1">無料で査定する</a></p>
-<h2>新宿・池袋・鶴見で${esc(b.n)}を売るなら</h2><p>${stores}で${esc(b.n)}を店頭買取しています。予約不要で、査定金額にご納得いただければその場で現金をお支払いします。お店に来られない方は郵送買取（全国対応、送料0円）をご利用ください。${b.mac ? '' : ' 売る前の準備は<a href="/kaitori/guide/android-uru-mae/">Androidを売る前にやること</a>をご覧ください。'}</p>
+<h2>新宿・池袋・鶴見で${esc(b.n)}を売るなら</h2><p>${stores}で${esc(b.n)}を店頭買取しています。予約不要で、査定金額にご納得いただければその場で現金をお支払いします。お店に来られない方は郵送買取（全国対応、送料は先払い）をご利用ください。${b.mac ? '' : ' 売る前の準備は<a href="/kaitori/guide/android-uru-mae/">Androidを売る前にやること</a>をご覧ください。'}</p>
 <h2>${esc(b.n)}の買取についてよくある質問</h2>${faqBlock(faq)}
 <h2>ほかのメーカー</h2><ul class="cats">${others.map(x => `<li><a href="/kaitori/brand/${x.s}/">${esc(x.n)}の買取価格</a></li>`).join('')}<li><a href="/kaitori/${b.mac ? 'macbook' : 'iphone'}/">${b.mac ? 'MacBook全機種' : 'iPhone'}の買取価格</a></li></ul>
 ${moreLinks(`/kaitori/brand/${b.s}/`)}${shopCols(cat)}` });
@@ -453,7 +453,7 @@ function policyHtml(text, cat) {   // lines starting with ■ become headings
 const methodsHtml = METHODS => METHODS.map(m => `<h2>${esc(m[0])}</h2><p>${esc(m[1])}</p><ol class="steps">${m[2].map(s => `<li><b>${esc(s[0])}</b>　${esc(s[1])}</li>`).join('')}</ol>${m[3] ? `<p class="note">${esc(m[3])}</p>` : ''}`).join('');
 const METHODS = [
   ['店頭買取', '予約不要。その場で現金払い。', [['ご来店', '商品と本人確認書類をお持ちください。'], ['査定', '専門スタッフが当日の相場で金額を出します。'], ['本人確認', '買取申込書のご記入と身分証の確認。'], ['現金でお支払い', 'ご納得いただければ、その場でお渡し。']], ''],
-  ['郵送買取', '着払いで送るだけ。全国対応。', [['会員登録・eKYC', 'スマホで身分証撮影と顔認証。'], ['買取予約', '商品と数量を選んで申込み。'], ['申込日当日に発送', '着払いで依頼書と一緒に発送。'], ['検品・査定', '相違がある場合のみご連絡。'], ['お振込み', '検品完了の翌営業日にお振込みします。']], '送り先：Royal Japan 〒171-0021 東京都豊島区西池袋1-10-2 日高ビル503。申込日以外の発送は価格保証の対象外です。'],
+  ['郵送買取', '先払い（元払い）で送るだけ。全国対応。', [['会員登録・eKYC', 'スマホで身分証撮影と顔認証。'], ['買取予約', '商品と数量を選んで申込み。'], ['申込日当日に発送', '先払い（元払い）で依頼書と一緒に発送。'], ['検品・査定', '相違がある場合のみご連絡。'], ['お振込み', '検品完了の翌営業日にお振込みします。']], '送り先：Royal Japan 〒171-0021 東京都豊島区西池袋1-10-2 日高ビル503。申込日以外の発送は価格保証の対象外です。'],
   ['法人買取', '在庫・社用端末をまとめてお見積り。', [['お問い合わせ', '品目と数量をメールで。'], ['お見積り', '最短当日にご提示。'], ['引取り・発送', '都内は引取り可能。'], ['検品・ご精算', '検品後にお振込み。']], '登記事項証明書とご担当者様の身分証が必要です。'],
   ['eKYC本人確認', '書類撮影＋顔認証で最短即日。', [['書類を選ぶ', '運転免許証・マイナンバーカードなど。'], ['撮影', '表裏と厚みを撮影。'], ['顔認証', '画面の指示に沿って自撮り。'], ['完了', '最短即日で完了。']], '顔写真付きの本人確認書類が必要です。']
 ];
@@ -477,7 +477,7 @@ const PAGES = {
 <h2>第1条（本人確認）</h2><p>買取には、顔写真付きの本人確認書類（運転免許証、マイナンバーカードの表面、パスポート、在留カードなど、現住所が確認できるもの）が必要です。郵送買取は、eKYC（スマホでの書類撮影と顔認証）で本人確認を行います。古物営業法に基づき、取引の記録を保存します。</p>
 <h2>第2条（査定金額）</h2><p>サイトに表示する買取価格は上限価格です。商品の状態・付属品・色・容量などにより、実際の金額は変わります。店頭での査定金額は査定当日限りです。</p>
 <h2>第3条（店頭買取）</h2><p>店頭買取は予約不要です。査定金額にご納得いただいた後、その場で現金をお支払いします。大量の場合は事前にご連絡いただくと査定がスムーズです。</p>
-<h2>第4条（郵送買取）</h2><p>郵送買取は、お申し込み日の当日に発送された商品が価格保証の対象です。商品と買取依頼書を同封し、着払いでお送りください。検品後に金額をご連絡し、翌営業日にお振込みします。</p>
+<h2>第4条（郵送買取）</h2><p>郵送買取は、お申し込み日の当日に発送された商品が価格保証の対象です。商品と買取依頼書を同封し、先払い（元払い）でお送りください。送料はお客様のご負担となり、着払いではお受け取りできません。検品後に金額をご連絡し、翌営業日にお振込みします。</p>
 <h2>第5条（未成年のお客様）</h2><p>18歳未満のお客様は、保護者の同意書をご提出いただいた場合に限りお取引いただけます。高校生の方は、18歳以上でも保護者の同意が必要です。</p>
 <h2>第6条（買取できない場合）</h2><p>盗品の疑いがある場合、本人確認ができない場合、法令に反する場合は、買取をお断りします。</p>
 <h2>第7条（個人情報）</h2><p>個人情報は、<a href="/privacy/">プライバシーポリシー</a>に従って取り扱います。</p>
@@ -540,13 +540,13 @@ const SELL_PAGES = {
       { q: 'How am I paid?', a: 'In the shop we pay in cash on the spot after checking the device. For mail-in sales we pay by bank transfer.' },
       { q: 'Can I sell a cracked or broken phone?', a: 'Yes, we check broken phones too. The price depends on the condition.' },
       { q: 'Can I sell a phone I am still paying for?', a: 'We check phones with unfinished payments (△) and restricted phones (×) too. The price can be different from an unrestricted phone (◯).' }];
-    return { lang: 'en', title: 'Sell Your iPhone in Tokyo | Kaitori Prices Today | Kaitori Nihon', desc: 'Sell your iPhone, Android phone, iPad or game console in Tokyo and Yokohama. Prices updated daily, cash in store, no reservation. Free mail-in from anywhere in Japan.',
+    return { lang: 'en', title: 'Sell Your iPhone in Tokyo | Kaitori Prices Today | Kaitori Nihon', desc: 'Sell your iPhone, Android phone, iPad or game console in Tokyo and Yokohama. Prices updated daily, cash in store, no reservation. Mail-in from anywhere in Japan.',
       h1: 'Sell your iPhone in Tokyo: today’s kaitori prices', bc: [{ name: 'Home', url: '/?lang=en' }, { name: 'Sell your phone', url: '/kaitori/english/' }], ld: [faqLd(faq)], apply: '/?lang=en',
       body: `<p class="lead">Kaitori Nihon (買取日本, Royal Japan) buys new and used phones at four shops in Ikebukuro, Shinjuku, Shin-Okubo and Tsurumi, and by mail from anywhere in Japan.</p>${off ? `<p><b>All shops and our office are closed ${days}.</b></p>` : ''}
 <p><a class="cta" href="/?lang=en">Check your price in English</a></p>
 <h2>iPhone buying prices today</h2><p class="note">Highest prices as of ${px.at.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Tokyo' })} (Japan time). The final price depends on storage, condition and accessories.</p><div class="tw"><table><thead><tr><th>Model</th><th>New / unused, up to</th><th>Used, up to</th></tr></thead><tbody>${ip.map(x => { const u = maxUsed(x.rows); return `<tr><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${yen(maxNew(x.rows))}</td><td class="p u">${u ? yen(u) : '—'}</td></tr>`; }).join('')}</tbody></table></div>
 <h2>How to sell in a shop</h2><ol class="steps"><li><b>Check the price</b> in the table above or on our website.</li><li><b>Bring your device and a photo ID.</b> No reservation is needed.</li><li><b>Get cash.</b> We check the device, and if you agree with the price we pay you on the spot.</li></ol>
-<h2>How to sell by mail</h2><p>Apply on our website and send your device by Yamato or Sagawa with cash-on-delivery shipping (着払い, chakubarai), so shipping is free for you. We check it, tell you the final price, and pay by bank transfer if you accept.</p>
+<h2>How to sell by mail</h2><p>Apply on our website and send your device by a tracked service such as Yamato or Sagawa. You pay the shipping when you send it (元払い, motobarai). We cannot accept parcels sent with shipping to be paid on delivery (着払い, chakubarai). We check it, tell you the final price, and pay by bank transfer if you accept.</p>
 <h2>Our shops</h2><p>Open ${esc(t.openFrom)}–${esc(t.openTo)}, ${off ? `every day except ${days}` : 'every day'}.</p><div class="cols">${cat.stores.map(s => { const e = EN[s.slug]; return e ? `<div class="box"><b><a href="/shops/${s.slug}/">${e[0]}</a></b>${e[2]}<br>TEL <a href="${telHref(s.tel)}">${esc(s.tel)}</a>${s.station ? `<br>About ${s.station.walk} minutes on foot from ${e[1]}` : ''}</div>` : ''; }).join('')}</div>
 <h2>Questions</h2>${faqBlock(faq)}<p><a class="cta" href="/?lang=en">Check your price in English</a></p>` };
   },
@@ -599,11 +599,11 @@ ${and.length ? `<h2>Android・SIMフリースマホの買取相場</h2>${rankTab
   '/kaitori/mail/': async cat => {
     const steps = METHODS[1][2];
     const faq = cat.faq.filter(f => /郵送|送料|振り込|送れば/.test(f.q));
-    return { title: `郵送買取（宅配買取）｜iPhone・スマホを全国から買取｜${BRAND}`, desc: 'iPhone・スマホ・ゲーム機の郵送買取（宅配買取）。全国どこからでも着払いで送るだけ。お申し込み日に発送すれば価格保証、検品完了の翌営業日にお振込み。梱包方法もご案内します。',
+    return { title: `郵送買取（宅配買取）｜iPhone・スマホを全国から買取｜${BRAND}`, desc: 'iPhone・スマホ・ゲーム機の郵送買取（宅配買取）。全国どこからでも送れます（送料は先払い）。お申し込み日に発送すれば価格保証、検品完了の翌営業日にお振込み。梱包方法もご案内します。',
       h1: '郵送買取（全国対応）', bc: [TOP, { name: '買取の流れ', url: '/kaitori/flow/' }, { name: '郵送買取', url: '/kaitori/mail/' }], ld: faq.length ? [faqLd(faq)] : [],
-      body: `<p class="lead">お近くに店舗がなくても、郵送で全国から買取できます。着払いで送るだけで、検品完了の翌営業日にお振込みします。</p>
+      body: `<p class="lead">お近くに店舗がなくても、郵送で全国から買取できます。検品完了の翌営業日にお振込みします。送料はお客様のご負担です。先払い（元払い）でお送りください。着払いではお受け取りできません。</p>
 <h2>郵送買取の流れ</h2><ol class="steps">${steps.map(x => `<li><b>${esc(x[0])}</b>　${esc(x[1])}</li>`).join('')}</ol><p class="note">${esc(METHODS[1][3])}</p>
-<h2>iPhone・スマホの梱包方法</h2><ol class="steps"><li><b>初期化とロック解除</b>　「iPhoneを探す」をオフにして初期化します（<a href="/kaitori/guide/uru-mae/">手順はこちら</a>）。</li><li><b>SIMカードを抜く</b>　SIMカード・SDカードは取り外してください。</li><li><b>緩衝材で包む</b>　本体をプチプチなどで包み、箱の中で動かないようにします。</li><li><b>買取依頼書を同封</b>　依頼書を入れて封をし、着払いで発送します。</li></ol>
+<h2>iPhone・スマホの梱包方法</h2><ol class="steps"><li><b>初期化とロック解除</b>　「iPhoneを探す」をオフにして初期化します（<a href="/kaitori/guide/uru-mae/">手順はこちら</a>）。</li><li><b>SIMカードを抜く</b>　SIMカード・SDカードは取り外してください。</li><li><b>緩衝材で包む</b>　本体をプチプチなどで包み、箱の中で動かないようにします。</li><li><b>買取依頼書を同封</b>　依頼書を入れて封をし、先払い（元払い）で発送します。</li></ol>
 ${faq.length ? `<h2>郵送買取についてよくある質問</h2>${faqBlock(faq)}` : ''}<p><a class="cta" href="/?apply=1">郵送買取を申し込む</a></p>${moreLinks('/kaitori/mail/')}` };
   },
   '/kaitori/guide/': async cat => ({ title: `スマホを売る前に読むガイド｜${BRAND}`, desc: 'iPhone・Androidを売る前にやること、買取店の選び方、下取りと買取の違いなど、スマホを高く安全に売るためのガイドです。', h1: 'スマホ買取ガイド',
@@ -679,7 +679,7 @@ const AREA = {   // extra local words people search for (from Google suggestions
     faq: [{ q: '池袋でGalaxyやXperia、Pixelも売れますか？', a: 'はい。docomo版・au版・SoftBank版・SIMフリー版を査定します。機種別の上限価格は、このページと各メーカーの買取価格一覧で毎日公開しています。' },
       { q: '池袋でスマホを売るときに必要なものは？', a: 'お売りいただく商品と、顔写真付きの本人確認書類をお持ちください。予約は不要です。' },
       { q: '分割払い中や赤ロムのスマホも売れますか？', a: '分割支払い中（△）の端末も、利用制限（×）の赤ロムも査定します。価格は「◯」の端末と異なる場合があります。' },
-      { q: '池袋の店舗に行けないときは？', a: '郵送買取をご利用ください。ヤマト運輸・佐川急便の着払いで、送料はかかりません。' }] },
+      { q: '池袋の店舗に行けないときは？', a: '郵送買取をご利用ください。送料は先払い（お客様負担）です。' }] },
   'shinjuku-1': { words: '新宿区百人町（新大久保駅・大久保駅エリア）', near: '新宿・大久保', also: ['新宿 iPhone買取', '大久保 iPhone買取', '新宿 スマホ買取'],
     title: '新宿のiPhone・Galaxy・Xperia買取｜スマホ買取・現金即払い｜新宿1号店', h1: '新宿のiPhone・Galaxy・Xperia買取｜スマホ買取', brandTables: ['galaxy', 'xperia'],
     route: '<ol class="steps"><li><b>新宿駅から</b>　JR山手線（池袋・上野方面）で1駅、新大久保駅で降ります。</li><li><b>新大久保駅から</b>　徒歩約4分です。</li><li><b>大久保駅（JR総武線）</b>からもお越しいただけます。</li></ol><p>店舗は新宿区百人町にあり、新宿駅の駅前ではありません。初めての方は地図をご確認ください。</p>',
@@ -718,7 +718,7 @@ async function shopPage(env, slug) {
   return frame(cat, { title: AREA[s.slug]?.title ? `${AREA[s.slug].title}｜${BRAND}` : `${s.area}のiPhone・スマホ買取｜${s.name}｜${BRAND}`, desc: `${s.area}でiPhone・スマホ・ゲーム機を高価買取。${s.name}は${s.station ? s.station.name + 'から徒歩約' + s.station.walk + '分、' : ''}${cat.texts.openFrom}〜${cat.texts.openTo}年中無休、店頭は現金即払い。`,
     canon: `/shops/${s.slug}/`, h1: AREA[s.slug]?.h1 ? `${AREA[s.slug].h1}｜${SHORT} ${s.name}` : `${s.area}のiPhone・スマホ買取｜${SHORT} ${s.name}`, bc: [TOP, { name: '店舗一覧', url: '/shops/' }, { name: s.name, url: `/shops/${s.slug}/` }], ld: [ld],
     body: `<p class="lead">${esc(s.name)}は、${esc(s.area)}エリアでスマホ・ゲーム機・タブレットの買取を行っています。店頭買取は予約不要・現金即払いです。</p>
-<p><a class="cta" href="/?apply=1">無料で査定・買取を申し込む</a> <a class="cta" style="background:#fff;color:#2C74C4;border:2px solid #2C74C4" href="${telHref(s.tel)}">電話する ${esc(s.tel)}</a></p><p class="note">お店に来られない方は郵送買取も使えます（ヤマト運輸・佐川急便の着払いで送料0円）。</p>
+<p><a class="cta" href="/?apply=1">無料で査定・買取を申し込む</a> <a class="cta" style="background:#fff;color:#2C74C4;border:2px solid #2C74C4" href="${telHref(s.tel)}">電話する ${esc(s.tel)}</a></p><p class="note">お店に来られない方は郵送買取も使えます（送料は先払い・お客様負担）。</p>
 <h2>店舗情報</h2><dl class="f"><dt>店名</dt><dd>${esc(s.name)}</dd><dt>住所</dt><dd>${esc(s.addr)}</dd><dt>電話番号</dt><dd><a href="${telHref(s.tel)}">${esc(s.tel)}</a></dd><dt>営業時間</dt><dd>${esc(cat.texts.openFrom)}〜${esc(cat.texts.openTo)}（年中無休）</dd>${s.rating ? `<dt>Googleマップの評価</dt><dd>★${esc(s.rating)}（${esc(s.reviews)}件、Googleマップ）</dd>` : ''}</dl>
 <h2>${esc(s.area)}店への行き方</h2>${AREA[s.slug]?.route || ''}<p>${s.station ? `${esc(s.station.name)}から徒歩約${s.station.walk}分です（直線距離からの目安）。` : ''}お越しの際はGoogleマップでご確認ください。${s.map ? `<a href="${esc(s.map)}" rel="noopener">Googleマップで開く</a>` : ''}</p>
 <iframe class="map" title="${esc(s.name)}の地図" src="${esc(embed)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
