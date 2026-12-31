@@ -96,8 +96,11 @@ Disallow: /api/
 Disallow: /print/
 Disallow: /*?
 Allow: /*?lang=
-# Old spam URLs from before this site: let Google see they are gone (404)
+# Old spam URLs from before this site: let Google see they are gone (410)
 Allow: /index.php
+Allow: /product/
+Allow: /review/
+Allow: /cgi-sys/
 
 Sitemap: ${SITE}/sitemap.xml
 Sitemap: ${SITE}/sitemap-shop.xml

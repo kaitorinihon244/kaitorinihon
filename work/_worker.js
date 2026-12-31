@@ -23,6 +23,12 @@ const key = s => String(s || '').toLowerCase().replace(/[\s　()（）\[\]【】
 const jst = d => new Date((d instanceof Date ? d : new Date(d)).getTime() + 9 * 3600e3);
 const ja = d => { const x = jst(d); return `${x.getUTCFullYear()}年${x.getUTCMonth() + 1}月${x.getUTCDate()}日`; };
 const jaTime = d => { const x = jst(d); return `${String(x.getUTCHours()).padStart(2, '0')}:${String(x.getUTCMinutes()).padStart(2, '0')}`; };
+const md = d => { const x = jst(d); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}`; };
+// Google cuts titles after about 30 full-width characters and descriptions after about 80. A full-width character counts as 2.
+// fit() takes the wordings from longest to shortest and gives the first that is short enough.
+const TMAX = 60, DMAX = 160;
+const wide = t => [...String(t)].reduce((n, c) => n + (/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]/.test(c) ? 2 : 1), 0);
+const fit = (max, ...list) => list.find(t => wide(t) <= max) || list[list.length - 1];
 const iso = d => jst(d).toISOString().slice(0, 10);
 const parseJp = s => { const m = /^(\d{4})[\/-](\d{2})[\/-](\d{2})[ T](\d{2}):(\d{2})/.exec(s || ''); return m ? new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+09:00`) : null; };
 const telHref = t => 'tel:' + String(t || '').replace(/[^0-9+]/g, '');
@@ -171,12 +177,13 @@ const footerHtml = cat => `<footer><p><b>${esc(cat.texts.legal)}</b>　古物商
 <p class="lk">${FOOT_LINKS.map(([n, u]) => `<a href="${u}">${n}</a>`).join('')}</p><p>${esc(cat.texts.copyright || '© 2026 買取日本 Kaitorinihon. All rights reserved.')}</p></footer>`;
 
 function frame(cat, o) {   // o: title, desc, canon, h1, bc [{name,url}], body, ld [], noindex, status, ttl
+  o.title = fit(TMAX, o.title, o.title.replace(BRAND, SHORT));
   const bc = o.bc || [{ name: 'トップ', url: '/' }];
   const ld = [orgLd(cat), ...(o.bc && o.bc.length > 1 ? [crumbLd(o.bc)] : []), ...(o.ld || [])];
   const off = closed(cat);
-  const html = closedText(off, `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title>
+  const html = closedText(off, `<!doctype html><html lang="${o.lang || 'ja'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title>
 <meta name="description" content="${esc(o.desc)}">${o.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(SITE + o.canon)}">`}
-<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(BRAND)}"><meta property="og:title" content="${esc(o.title)}"><meta property="og:description" content="${esc(o.desc)}"><meta property="og:url" content="${esc(SITE + o.canon)}"><meta property="og:image" content="${SITE}/share.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(BRAND)}"><meta property="og:title" content="${esc(o.title)}"><meta property="og:description" content="${esc(o.desc)}"><meta property="og:url" content="${esc(SITE + o.canon)}"><meta property="og:image" content="${SITE}/share.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="${o.lang === 'en' ? 'en_US' : 'ja_JP'}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#16233A"><style>${CSS}</style>${ld.map(x => `<script type="application/ld+json">${json(x)}</script>`).join('')}</head><body>${closedBar(off)}
 <header><a class="logo" href="/"><svg viewBox="5 5 40 38" width="34" height="32" aria-hidden="true">${LOGO}</svg>${esc(SHORT)}<small style="font-weight:500;font-size:12px;color:#6B7890">KAITORI</small></a>
 <nav class="gn" aria-label="メイン"><a href="/kaitori/">買取価格</a><a href="/shop/">在庫</a><a href="/shops/">店舗</a><a href="/kaitori/flow/">買取の流れ</a><a href="/faq/">よくある質問</a></nav><a class="cta" href="${o.apply || '/?apply=1'}">無料で査定する</a></header>
@@ -226,7 +233,7 @@ const seriesOrder = (a, b) => { const n = s => parseFloat((/(\d+(?:\.\d+)?)/.exe
 async function kaitoriIndex(env) {
   const cat = await catalog(env), px = await prices(cat);
   const rows = cat.cats.map(c => { const ms = cat.models.filter(m => m.c === c.slug); const max = Math.max(0, ...ms.map(m => modelMax(modelRows(m, px)))); return `<tr><td><a href="/kaitori/${c.slug}/">${esc(c.label)}</a></td><td>${ms.length}機種</td><td class="p">${max ? yen(max) : '—'}</td></tr>`; }).join('');
-  return frame(cat, { title: `買取価格一覧（スマホ・iPad・ゲーム機・MacBook）【${ja(px.at)}更新】｜${BRAND}`, desc: `iPhone・Android・iPad・Apple Watch・ゲーム機・MacBookの買取価格を機種別に毎日更新。池袋・新宿・新大久保・鶴見の店舗は現金即払い、郵送は全国対応。`,
+  return frame(cat, { title: `買取価格一覧【${md(px.at)}更新】スマホ・iPad・ゲーム機｜${SHORT}`, desc: `iPhone・Android・iPad・Apple Watch・ゲーム機・MacBookの買取価格を機種別に毎日更新。池袋・新宿・新大久保・鶴見の店舗は現金即払い、郵送は全国対応。`,
     canon: '/kaitori/', h1: '買取価格一覧', bc: [{ name: 'トップ', url: '/' }, { name: '買取価格一覧', url: '/kaitori/' }],
     body: `<p class="lead">カテゴリーを選ぶと、機種ごとの買取価格をご覧いただけます。価格は${ja(px.at)} ${jaTime(px.at)}時点（日本時間）です。</p><div class="tw"><table><thead><tr><th>カテゴリー</th><th>掲載数</th><th>最高買取額</th></tr></thead><tbody>${rows}</tbody></table></div>${moreLinks('')}${shopCols(cat)}` });
 }
@@ -253,7 +260,7 @@ async function categoryPage(env, slug) {
     return `<tr><td>${x.m.i ? `<img src="/${esc(x.m.i)}" alt="" width="40" height="40" loading="lazy">` : ''}<a href="/kaitori/${slug}/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${nn ? yen(nn) : consultM(x.m) ? CONSULT : 'お問い合わせ'}</td><td class="p u">${uu ? yen(uu) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`).join('');
   const top = ms.slice().sort((a, b) => modelMax(b.rows) - modelMax(a.rows)).slice(0, 3).map(x => x.m.n).join('、');
   const aka = slug === 'akarom';
-  return frame(cat, { title: aka ? `赤ロム買取｜利用制限「×」「△」のiPhone・スマホも査定｜池袋・新宿・鶴見・郵送OK｜${BRAND}` : `${c.label}の買取価格一覧【${ja(px.at)}更新】｜池袋・新宿・鶴見・郵送OK｜${BRAND}`, desc: aka ? '赤ロム（ネットワーク利用制限×）のiPhone・スマホを買取査定。判定の見方、IMEIの調べ方、必要なものも解説。画面割れ・分割払い中もご相談ください。店頭は現金即払い、郵送買取は全国対応。' : `${c.label}の買取価格を${ms.length}機種掲載。${top ? top + 'など、' : ''}毎日更新。店頭なら即日現金、郵送買取は全国対応。`,
+  return frame(cat, { title: aka ? `赤ロム買取｜利用制限「×」のiPhone・スマホも査定｜${SHORT}` : fit(TMAX, `${c.label}の買取価格一覧【${md(px.at)}更新】店頭・郵送｜${SHORT}`, `${c.label}の買取価格一覧【${md(px.at)}更新】｜${SHORT}`, `${c.label}の買取価格一覧｜${SHORT}`), desc: aka ? '赤ロム（ネットワーク利用制限×）のiPhone・スマホを買取査定。判定の見方とIMEIの調べ方も解説。画面割れ・分割払い中もご相談を。店頭は現金即払い、郵送は全国対応。' : fit(DMAX, ...[3, 2, 1, 0].map(n => `${c.label}の買取価格を${ms.length}機種掲載。${n && top ? top.split('、').slice(0, n).join('、') + 'など、' : ''}毎日更新。店頭なら即日現金、郵送買取は全国対応。`)),
     canon: `/kaitori/${slug}/`, h1: aka ? '赤ロム買取｜利用制限「×」のiPhone・スマホ' : `${c.label} 買取価格一覧`, ld: aka ? [faqLd(AKAROM_FAQ)] : [], bc: [{ name: 'トップ', url: '/' }, { name: '買取価格一覧', url: '/kaitori/' }, { name: c.label, url: `/kaitori/${slug}/` }],
     body: `${aka ? `<p class="lead">ネットワーク利用制限が「×」になった赤ロムのiPhone・スマホも買取査定します。携帯電話会社の下取りや他店で断られた端末も、一度ご相談ください。店頭は予約不要・現金即払い、郵送買取は全国対応です。</p><p><a class="cta" href="/?apply=1">赤ロムを無料で査定する</a></p>${akaromTop}<h2>赤ロムの買取価格</h2>` : ''}<p class="lead">${esc(c.label)}の買取価格です（${ms.length}機種）。機種名を選ぶと、容量別・状態別の価格をご覧いただけます。${ja(px.at)} ${jaTime(px.at)}時点（日本時間）の上限価格です。</p><p class="note">※上限価格。状態・付属品により変動します。${aka ? 'ここにない機種も個別にお見積りします。' : ''}</p>${body}${aka ? akaromEnd : ''}
 <p><a class="cta" href="/?apply=1">査定を申し込む</a></p>${moreLinks('')}<h2>ほかのカテゴリー</h2><ul class="cats">${cat.cats.map(x => x.slug === slug ? `<li><b>${esc(x.label)}</b></li>` : `<li><a href="/kaitori/${x.slug}/">${esc(x.label)}</a></li>`).join('')}</ul>${shopCols(cat)}` });
@@ -319,8 +326,12 @@ async function modelPage(env, cslug, mslug) {
     const items = (await stock(env)).filter(p => sameModel(m.n, p.model));
     if (items.length) stockBlock = `<h2>${esc(m.n)}の中古在庫</h2><p>${esc(m.n)}の中古スマホは現在${items.length}台の在庫があります。</p><ul class="grid">${items.slice(0, 12).map(p => `<li><a href="/shop/${esc(p.product_code)}">${esc(itemName(p))}</a><br><span class="tag">在庫あり</span> <b style="color:#E0475F">${yen(p.selling_price)}</b></li>`).join('')}</ul><p><a href="/shop/${slugify(items[0].model)}/">${esc(items[0].model)}の在庫をすべて見る</a></p>`;
   } catch (e) { /* stock unavailable: block stays hidden */ }
-  const title = cons ? `${m.n} 買取｜${CONSULT}｜池袋・新宿・新大久保・鶴見｜${SHORT}` : `${m.n} 買取価格・相場【${ja(px.at)}更新】上限${yen(max)}｜池袋・新宿・鶴見・郵送OK｜${SHORT}`;
-  return frame(cat, { title, desc: cons ? `${m.n}の買取は${CONSULT}。店舗にお持ち込みください。状態を確認して査定し、ご納得いただければその場で現金でお支払いします。` : `${m.n}の買取価格・相場を容量別・状態別に毎日更新（${ja(px.at)}時点の上限${yen(max)}）。未使用・中古・画面割れなどの故障品も査定。店頭なら即日現金、郵送買取は全国対応。`, canon: `/kaitori/${cslug}/${mslug}/`, h1: `${m.n} 買取価格`,
+  // the same phone can be listed under two carriers: name the carrier so the two pages differ
+  const mn = cat.models.some(x => x !== m && key(x.n) === key(m.n)) ? `${m.n}（${c.label}）` : m.n;
+  const title = cons ? `${m.n} 買取｜${CONSULT}｜池袋・新宿・新大久保・鶴見｜${SHORT}` : fit(TMAX, `${mn} 買取価格・相場【${md(px.at)}更新】上限${yen(max)}｜${SHORT}`, `${mn} 買取価格・相場 上限${yen(max)}｜${SHORT}`, `${mn} 買取価格 上限${yen(max)}｜${SHORT}`, `${mn} 買取価格｜${SHORT}`, `${mn} 買取価格`, `${mn} 買取`);
+  // no published price (価格相談): open for customers, but not for Google until the model has a price
+  return frame(cat, { title, noindex: cons, desc: cons ? `${m.n}の買取は${CONSULT}。店舗にお持ち込みください。状態を確認して査定し、ご納得いただければその場で現金でお支払いします。` : (() => { const a = `${mn}の買取価格・相場を容量別・状態別に毎日更新`, b = `（${md(px.at)}時点の上限${yen(max)}）。`, e = '店頭なら即日現金、郵送買取は全国対応。';
+      return fit(DMAX, `${a}${b}未使用・中古・画面割れなどの故障品も査定。${e}`, `${a}${b}中古・故障品も査定。${e}`, `${a}${b}${e}`, `${mn}の買取価格を毎日更新${b}${e}`, `${mn}の買取価格を毎日更新${b}`); })(), canon: `/kaitori/${cslug}/${mslug}/`, h1: `${m.n} 買取価格`,
     bc: [{ name: 'トップ', url: '/' }, { name: '買取価格一覧', url: '/kaitori/' }, { name: c.label, url: `/kaitori/${cslug}/` }, ...(seriesOf(m) ? [{ name: `${seriesOf(m).n}シリーズ`, url: `/kaitori/${seriesOf(m).s}/` }] : []), { name: m.n, url: `/kaitori/${cslug}/${mslug}/` }], apply: `/?sell=${rows[0].rjp}`,
     ld: [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }],
     body: `<p class="lead">${cons ? esc(m.n) + 'の買取は' + CONSULT + 'です。店舗にお持ち込みのうえ、スタッフにご相談ください。' : esc(m.n) + 'の買取価格です。' + ja(px.at) + ' ' + jaTime(px.at) + '時点（日本時間）。価格は毎日更新しています。'}</p>
@@ -367,8 +378,9 @@ async function seriesPage(env, sslug) {
   const itemLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: `${sr.n}シリーズの買取価格`, itemListElement: ms.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.m.n, url: `${SITE}/kaitori/iphone/${x.m.s}/` })) };
   const others = IPHONE_SERIES.filter(x => x !== sr);
   return frame(cat, {
-    title: `${sr.n} 買取価格【${ja(px.at).replace(/^\d+年/, '')}更新】${names.slice(0, 4).map(n => n.replace(/^iPhone\s*/, '')).join('・')} 最新相場｜新宿・池袋・鶴見｜${SHORT}`,
-    desc: `${sr.n}（${sr.kana}）シリーズの買取価格を容量別・状態別に毎日更新。${hi ? `最高${yen(hi.new)}（${hi.m.n} ${hi.storage}）。` : ''}${names.join('・')}の新品・未使用・中古を高価買取。新宿・新大久保・池袋・鶴見の店頭は現金即払い、郵送は全国対応。`,
+    title: fit(TMAX, ...[4, 3, 2].map(k => `${sr.n} 買取価格・相場【${md(px.at)}更新】${names.slice(0, k).map(n => n.replace(/^iPhone\s*/, '')).join('・')}｜${SHORT}`), `${sr.n} 買取価格・相場【${md(px.at)}更新】｜${SHORT}`),
+    desc: (() => { const a = `${sr.n}（${sr.kana}）シリーズの買取価格を容量別・状態別に毎日更新。`, b = hi ? `最高${yen(hi.new)}（${hi.m.n} ${hi.storage}）。` : '';
+      return fit(DMAX, `${a}${b}新品・未使用・中古を高価買取。新宿・池袋・鶴見の店頭は現金即払い、郵送は全国対応。`, `${a}${b}新宿・池袋・鶴見の店頭は現金即払い、郵送は全国対応。`, `${a}${b}店頭は現金即払い、郵送は全国対応。`); })(),
     canon: `/kaitori/${sr.s}/`, h1: `${sr.n}（${sr.kana}）買取価格表`,
     bc: [TOP, { name: '買取価格一覧', url: '/kaitori/' }, { name: 'iPhone', url: '/kaitori/iphone/' }, { name: `${sr.n}シリーズ`, url: `/kaitori/${sr.s}/` }],
     ld: [faqLd(faq), itemLd], ttl: 1800,
@@ -417,8 +429,9 @@ async function brandPage(env, bslug) {
   ];
   const others = BRANDS.filter(x => x !== b && !!x.mac === !!b.mac);
   return frame(cat, {
-    title: `${b.n}買取価格一覧【${ja(px.at)}更新】${where}｜新宿・池袋・鶴見｜${SHORT}`,
-    desc: `${b.n}（${b.kana}）の買取価格を${ms.length}機種掲載。${top3 ? top3 + 'など、' : ''}${where}の価格を毎日更新。新宿・新大久保・池袋・鶴見の店頭は現金即払い、郵送買取は全国対応。`,
+    title: fit(TMAX, `${b.n}買取価格一覧【${md(px.at)}更新】${where}｜${SHORT}`, `${b.n}買取価格一覧【${md(px.at)}更新】${b.mac ? '' : '全キャリア'}｜${SHORT}`),
+    desc: (() => { const a = `${b.n}（${b.kana}）の買取価格を${ms.length}機種掲載。`, e = '店頭は現金即払い、郵送買取は全国対応。', tops = [3, 2, 1].filter(n => best.length >= n).map(n => best.slice(0, n).map(x => x.m.n).join('、') + 'など、');
+      return fit(DMAX, ...tops.map(t => `${a}${t}${where}の価格を毎日更新。新宿・池袋・鶴見の${e}`), ...tops.map(t => `${a}${t}毎日更新。${e}`), `${a}${where}の価格を毎日更新。${e}`, `${a}毎日更新。${e}`); })(),
     canon: `/kaitori/brand/${b.s}/`, h1: `${b.n}（${b.kana}）買取価格一覧`,
     bc: [TOP, { name: '買取価格一覧', url: '/kaitori/' }, { name: `${b.n}の買取価格`, url: `/kaitori/brand/${b.s}/` }],
     ld: [faqLd(faq)], ttl: 1800,
@@ -476,7 +489,7 @@ const PAGES = {
 
 /* ---------- keyword landing pages and guides (built from the live prices; no invented numbers) ---------- */
 const GUIDE_LINKS = [['iPhoneを売る前にやること', '/kaitori/guide/uru-mae/'], ['スマホ買取はどこがいい？選び方', '/kaitori/guide/dokoga-ii/'], ['下取りと買取の違い', '/kaitori/guide/shitadori/'], ['Androidを売る前にやること', '/kaitori/guide/android-uru-mae/'], ['スマホを高く売るコツ7つ', '/kaitori/guide/takaku-uru/']];
-const SELL_LINKS = [['iPhone買取相場・価格ランキング', '/kaitori/soba/'], ['未使用・新品iPhoneの買取', '/kaitori/unused/'], ['壊れたiPhone・ジャンクの買取', '/kaitori/junk/'], ['郵送買取（全国対応）', '/kaitori/mail/'], ['赤ロムの買取', '/kaitori/akarom/']];
+const SELL_LINKS = [['iPhone買取相場・価格ランキング', '/kaitori/soba/'], ['未使用・新品iPhoneの買取', '/kaitori/unused/'], ['壊れたiPhone・ジャンクの買取', '/kaitori/junk/'], ['郵送買取（全国対応）', '/kaitori/mail/'], ['赤ロムの買取', '/kaitori/akarom/'], ['Sell your iPhone (English)', '/kaitori/english/']];
 const linkList = (list, here) => `<ul class="cats">${list.filter(([, u]) => u !== here).map(([n, u]) => `<li><a href="${u}">${esc(n)}</a></li>`).join('')}</ul>`;
 /* maker pages (people search "Galaxy 買取 新宿", "MacBook Pro 買取 新宿"): one page per maker, all carriers together */
 const PHONE_CATS = ['docomo', 'au', 'softbank', 'rakuten', 'simfree', 'mvno'];
@@ -516,13 +529,34 @@ const ranked = (cat, px, cats, pick) => cat.models.filter(m => cats.includes(m.c
 const rankTable = (list, cols) => `<div class="tw"><table><thead><tr><th>順位</th><th>機種</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map((x, i) => `<tr><td>${i + 1}</td><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td>${cols.map(c => { const v = c[1](x.rows); return `<td class="p${c[2] ? ' u' : ''}">${v ? yen(v) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
 const maxNew = rows => Math.max(0, ...rows.map(r => r.new || 0)), maxUsed = rows => Math.max(0, ...rows.map(r => r.used || 0));
 const SELL_PAGES = {
+  // English page for people living in Japan who search "kaitori" or "sell iphone tokyo"
+  '/kaitori/english/': async (cat, px) => {
+    const ip = ranked(cat, px, ['iphone'], maxNew).slice(0, 20), off = closed(cat), t = cat.texts;
+    const days = off ? [...new Set([cat.closure.from, cat.closure.to])].map(d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })).join(' to ') : '';
+    const EN = { ikebukuro: ['Ikebukuro', 'Ikebukuro Station (West Exit)', 'Room 503, Hidaka Bldg., 1-10-2 Nishi-Ikebukuro, Toshima-ku, Tokyo'], 'shinjuku-1': ['Shinjuku No. 1', 'Shin-Okubo Station', '1F Okadaya Bldg., 2-20-2 Hyakunincho, Shinjuku-ku, Tokyo'], 'shin-okubo': ['Shin-Okubo', 'Shin-Okubo Station', '1F Dai-2 Okadaya Bldg., 2-20-1 Hyakunincho, Shinjuku-ku, Tokyo'], tsurumi: ['Tsurumi (Yokohama)', 'Tsurumi Station', 'Room 208, GS Plaza Tsurumi, 1-2-4 Tsurumi-chuo, Tsurumi-ku, Yokohama'] };
+    const faq = [
+      { q: 'What does "kaitori" mean?', a: 'Kaitori (買取) means a shop buys a new or used item from you. We buy iPhones, Android phones, iPads, MacBooks and game consoles.' },
+      { q: 'What do I need to bring?', a: 'Your device and a photo ID. No reservation is needed. Before you come, turn off "Find My" and sign out of your Apple or Google account.' },
+      { q: 'How am I paid?', a: 'In the shop we pay in cash on the spot after checking the device. For mail-in sales we pay by bank transfer.' },
+      { q: 'Can I sell a cracked or broken phone?', a: 'Yes, we check broken phones too. The price depends on the condition.' },
+      { q: 'Can I sell a phone I am still paying for?', a: 'We check phones with unfinished payments (△) and restricted phones (×) too. The price can be different from an unrestricted phone (◯).' }];
+    return { lang: 'en', title: 'Sell Your iPhone in Tokyo | Kaitori Prices Today | Kaitori Nihon', desc: 'Sell your iPhone, Android phone, iPad or game console in Tokyo and Yokohama. Prices updated daily, cash in store, no reservation. Free mail-in from anywhere in Japan.',
+      h1: 'Sell your iPhone in Tokyo: today’s kaitori prices', bc: [{ name: 'Home', url: '/?lang=en' }, { name: 'Sell your phone', url: '/kaitori/english/' }], ld: [faqLd(faq)], apply: '/?lang=en',
+      body: `<p class="lead">Kaitori Nihon (買取日本, Royal Japan) buys new and used phones at four shops in Ikebukuro, Shinjuku, Shin-Okubo and Tsurumi, and by mail from anywhere in Japan.</p>${off ? `<p><b>All shops and our office are closed ${days}.</b></p>` : ''}
+<p><a class="cta" href="/?lang=en">Check your price in English</a></p>
+<h2>iPhone buying prices today</h2><p class="note">Highest prices as of ${px.at.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Tokyo' })} (Japan time). The final price depends on storage, condition and accessories.</p><div class="tw"><table><thead><tr><th>Model</th><th>New / unused, up to</th><th>Used, up to</th></tr></thead><tbody>${ip.map(x => { const u = maxUsed(x.rows); return `<tr><td><a href="/kaitori/${x.m.c}/${x.m.s}/">${esc(x.m.n)}</a></td><td class="p">${yen(maxNew(x.rows))}</td><td class="p u">${u ? yen(u) : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+<h2>How to sell in a shop</h2><ol class="steps"><li><b>Check the price</b> in the table above or on our website.</li><li><b>Bring your device and a photo ID.</b> No reservation is needed.</li><li><b>Get cash.</b> We check the device, and if you agree with the price we pay you on the spot.</li></ol>
+<h2>How to sell by mail</h2><p>Apply on our website and send your device by Yamato or Sagawa with cash-on-delivery shipping (着払い, chakubarai), so shipping is free for you. We check it, tell you the final price, and pay by bank transfer if you accept.</p>
+<h2>Our shops</h2><p>Open ${esc(t.openFrom)}–${esc(t.openTo)}, ${off ? `every day except ${days}` : 'every day'}.</p><div class="cols">${cat.stores.map(s => { const e = EN[s.slug]; return e ? `<div class="box"><b><a href="/shops/${s.slug}/">${e[0]}</a></b>${e[2]}<br>TEL <a href="${telHref(s.tel)}">${esc(s.tel)}</a>${s.station ? `<br>About ${s.station.walk} minutes on foot from ${e[1]}` : ''}</div>` : ''; }).join('')}</div>
+<h2>Questions</h2>${faqBlock(faq)}<p><a class="cta" href="/?lang=en">Check your price in English</a></p>` };
+  },
   '/kaitori/soba/': async (cat, px) => {
     const ip = ranked(cat, px, ['iphone'], maxNew).slice(0, 30), and = ranked(cat, px, ['simfree', 'docomo', 'au', 'softbank', 'rakuten', 'mvno'], rows => Math.max(maxNew(rows), maxUsed(rows))).filter(x => !/iphone/i.test(x.m.n)).slice(0, 15);
     const faq = [
       { q: 'iPhoneの買取相場はどうやって決まりますか？', a: '新品・中古の市場価格、在庫状況、モデルの新しさ、容量によって毎日変わります。当店では東京の相場をもとに価格を自動更新しています。' },
       { q: '一番高く売れるiPhoneは？', a: `${ja(px.at)}時点では${ip[0] ? ip[0].m.n + '（新品・未使用 上限' + yen(maxNew(ip[0].rows)) + '）' : '最新モデル'}が最も高い買取価格です。` },
       { q: '相場が下がる前に売るべきタイミングは？', a: '一般的に新モデルの発表・発売前後に旧モデルの相場は下がりやすくなります。使わなくなったら早めに売るのがおすすめです。' }];
-    return { title: `iPhone買取相場・買取価格ランキング【${ja(px.at)}更新】｜${BRAND}`, desc: `iPhoneの買取相場を毎日更新。${ip[0] ? ip[0].m.n + 'は最大' + yen(maxNew(ip[0].rows)) + '。' : ''}機種別の新品・中古の上限価格ランキング上位30。池袋・新宿・鶴見の店頭は現金即払い、郵送は全国対応。`,
+    return { title: `iPhone買取相場・買取価格ランキング【${md(px.at)}更新】｜${BRAND}`, desc: `iPhoneの買取相場を毎日更新。${ip[0] ? ip[0].m.n + 'は最大' + yen(maxNew(ip[0].rows)) + '。' : ''}機種別の新品・中古の上限価格ランキング上位30。池袋・新宿・鶴見の店頭は現金即払い、郵送は全国対応。`,
       h1: 'iPhone買取相場・買取価格ランキング', bc: [TOP, { name: '買取価格一覧', url: '/kaitori/' }, { name: 'iPhone買取相場', url: '/kaitori/soba/' }], ld: [faqLd(faq)],
       body: `<p class="lead">${ja(px.at)} ${jaTime(px.at)}時点（日本時間）のiPhone買取相場です。新品・未使用と中古の上限価格を高い順に並べています。価格は2時間ごとに自動更新されます。</p>
 <h2>iPhone買取価格ランキング 上位30機種</h2>${rankTable(ip, [['新品・未使用 上限', maxNew], ['中古 上限', maxUsed, 1]])}<p class="note">※上限価格。状態・付属品・容量により変動します。容量別の価格は機種名からご覧ください。</p>
@@ -535,7 +569,7 @@ ${and.length ? `<h2>Android・SIMフリースマホの買取相場</h2>${rankTab
       { q: '未開封・未使用のiPhoneはいくらで売れますか？', a: `機種と容量によります。${ja(px.at)}時点では${ip[0] ? ip[0].m.n + 'の新品・未使用が最大' + yen(maxNew(ip[0].rows)) : '最新モデルが最も高額'}です。下の一覧で機種ごとの上限価格をご確認ください。` },
       { q: '開封済みでも未使用として売れますか？', a: '開封済みで使用していない商品は「開封未使用」として査定します。機種によっては開封未使用の価格を掲載しています。' },
       { q: '未使用品を売るときに必要なものは？', a: '商品（箱・付属品を含む）と、顔写真付きの本人確認書類をお持ちください。郵送の場合はeKYCで本人確認を行います。' }];
-    return { title: `未使用・新品iPhone買取｜未開封の高価買取価格【${ja(px.at)}更新】｜${BRAND}`, desc: `未使用・未開封・新品のiPhoneを高価買取。${ip[0] ? ip[0].m.n + 'は最大' + yen(maxNew(ip[0].rows)) + '。' : ''}機種別の新品・未使用の上限価格を毎日更新。店頭は現金即払い、郵送は全国対応。`,
+    return { title: `未使用・新品iPhone買取｜未開封の買取価格【${md(px.at)}更新】｜${BRAND}`, desc: `未使用・未開封・新品のiPhoneを高価買取。${ip[0] ? ip[0].m.n + 'は最大' + yen(maxNew(ip[0].rows)) + '。' : ''}機種別の新品・未使用の上限価格を毎日更新。店頭は現金即払い、郵送は全国対応。`,
       h1: '未使用・新品iPhoneの買取', bc: [TOP, { name: '買取価格一覧', url: '/kaitori/' }, { name: '未使用・新品iPhone買取', url: '/kaitori/unused/' }], ld: [faqLd(faq)],
       body: `<p class="lead">未開封・未使用のiPhoneは、中古よりも高く買い取ります。${ja(px.at)} ${jaTime(px.at)}時点（日本時間）の新品・未使用の上限価格です。</p>
 <h2>未使用・新品iPhoneの買取価格 上位40機種</h2>${rankTable(ip, [['新品・未使用 上限', maxNew]])}<p class="note">※上限価格。箱・付属品の有無や容量により変動します。</p>
@@ -552,7 +586,7 @@ ${and.length ? `<h2>Android・SIMフリースマホの買取相場</h2>${rankTab
       { q: '修理してから売ったほうが高く売れますか？', a: '修理代が買取価格の上がり幅より高くなることがあります。修理に出す前に、壊れたままの状態で一度査定をご利用ください。' },
       { q: '画面が映らず初期化できないiPhoneは売れますか？', a: 'ご相談ください。別のスマホやパソコンのブラウザーからiCloudにサインインし、「探す」からそのiPhoneを消去してアカウントから削除すると、ロックを解除できる場合があります。' },
       { q: '壊れたiPhoneは郵送でも買取できますか？', a: 'はい、郵送買取は全国対応です。ただし、バッテリーが膨らんでいる端末は発火の危険があるため、送らずに必ず先にお電話でご相談ください。' });
-    return { title: `壊れたiPhone買取｜画面割れ・故障・水没・ジャンクも査定｜池袋・新宿・鶴見・郵送OK｜${BRAND}`, desc: '壊れたiPhoneの買取査定。画面割れ・背面割れ・電源が入らない・水没も、修理せずそのままご相談ください。池袋・新宿・新大久保・鶴見の店頭は現金即払い、郵送は全国対応。',
+    return { title: `壊れたiPhone買取｜画面割れ・水没・ジャンクも査定｜${BRAND}`, desc: '壊れたiPhoneの買取査定。画面割れ・背面割れ・電源が入らない・水没も、修理せずそのままご相談ください。池袋・新宿・新大久保・鶴見の店頭は現金即払い、郵送は全国対応。',
       h1: '壊れたiPhoneの買取｜画面割れ・故障・ジャンク品', bc: [TOP, { name: '買取価格一覧', url: '/kaitori/' }, { name: '壊れたiPhone買取', url: '/kaitori/junk/' }], ld: [faqLd(faq.map(f => ({ q: f.q, a: f.a.replace(/<[^>]+>/g, '') })))],
       body: `<p class="lead">画面割れ・背面割れ、電源が入らない、バッテリーが膨張した、水没したなど、壊れたiPhone・スマホも査定します。修理やクリーニングは不要です。故障の内容により個別にお見積りします。</p><p><a class="cta" href="/?apply=1">壊れたiPhoneを無料で査定する</a></p>
 <h2>査定できる故障の例</h2><ul class="cats"><li>画面割れ・液晶不良</li><li>背面ガラス割れ</li><li>電源が入らない</li><li>水没・充電できない</li><li>カメラ・Face ID不良</li><li>バッテリー劣化・膨張</li></ul>
@@ -639,7 +673,13 @@ async function shopsIndex(env) {
     bc: [TOP, { name: '店舗一覧', url: '/shops/' }], body: `<p class="lead">店頭買取は予約不要・現金即払いです。営業時間は${esc(cat.texts.openFrom)}〜${esc(cat.texts.openTo)}（年中無休）です。</p><div class="cols">${cat.stores.map(s => `<div class="box"><b><a href="/shops/${s.slug}/">${esc(s.name)}</a></b>${esc(s.addr)}<br>TEL <a href="${telHref(s.tel)}">${esc(s.tel)}</a>${s.station ? `<br>${esc(s.station.name)}から徒歩約${s.station.walk}分` : ''}</div>`).join('')}</div>` });
 }
 const AREA = {   // extra local words people search for (from Google suggestions), per shop
-  ikebukuro: { words: '池袋駅西口・西池袋エリア', near: '池袋', also: ['池袋 iPhone買取', '池袋西口 スマホ買取', '池袋 中古スマホ'] },
+  ikebukuro: { words: '池袋駅西口・西池袋エリア', near: '池袋', also: ['池袋 iPhone買取', '池袋西口 スマホ買取', '池袋 中古スマホ'],
+    title: '池袋のiPhone・スマホ買取｜毎日価格更新・現金即払い', h1: '池袋のiPhone買取・スマホ買取', brands: true, brandTables: ['galaxy', 'xperia', 'pixel'],
+    route: '<ol class="steps"><li><b>池袋駅西口から</b>　徒歩約4分です。</li><li><b>大塚駅・目白駅から</b>　JR山手線で1駅、池袋駅で降ります。</li><li><b>新宿駅から</b>　JR山手線・埼京線・湘南新宿ラインで池袋駅へお越しください。</li></ol><p>西池袋1-10-2 日高ビルの503号室です。</p>',
+    faq: [{ q: '池袋でGalaxyやXperia、Pixelも売れますか？', a: 'はい。docomo版・au版・SoftBank版・SIMフリー版を査定します。機種別の上限価格は、このページと各メーカーの買取価格一覧で毎日公開しています。' },
+      { q: '池袋でスマホを売るときに必要なものは？', a: 'お売りいただく商品と、顔写真付きの本人確認書類をお持ちください。予約は不要です。' },
+      { q: '分割払い中や赤ロムのスマホも売れますか？', a: '分割支払い中（△）の端末も、利用制限（×）の赤ロムも査定します。価格は「◯」の端末と異なる場合があります。' },
+      { q: '池袋の店舗に行けないときは？', a: '郵送買取をご利用ください。ヤマト運輸・佐川急便の着払いで、送料はかかりません。' }] },
   'shinjuku-1': { words: '新宿区百人町（新大久保駅・大久保駅エリア）', near: '新宿・大久保', also: ['新宿 iPhone買取', '大久保 iPhone買取', '新宿 スマホ買取'],
     title: '新宿のiPhone・Galaxy・Xperia買取｜スマホ買取・現金即払い｜新宿1号店', h1: '新宿のiPhone・Galaxy・Xperia買取｜スマホ買取', brandTables: ['galaxy', 'xperia'],
     route: '<ol class="steps"><li><b>新宿駅から</b>　JR山手線（池袋・上野方面）で1駅、新大久保駅で降ります。</li><li><b>新大久保駅から</b>　徒歩約4分です。</li><li><b>大久保駅（JR総武線）</b>からもお越しいただけます。</li></ol><p>店舗は新宿区百人町にあり、新宿駅の駅前ではありません。初めての方は地図をご確認ください。</p>',
@@ -653,8 +693,13 @@ const AREA = {   // extra local words people search for (from Google suggestions
     faq: [{ q: '新大久保で携帯・スマホを売るときに必要なものは？', a: 'お売りいただく商品と、顔写真付きの本人確認書類をお持ちください。予約は不要です。' },
       { q: '高田馬場や大久保からも近いですか？', a: '高田馬場駅からはJR山手線で1駅の新大久保駅で降り、徒歩約4分です。大久保駅からも歩いてお越しいただけます。' },
       { q: '分割払い中や赤ロムのスマホも売れますか？', a: '分割支払い中（△）の端末も、利用制限（×）の赤ロムも査定します。価格は「◯」の端末と異なる場合があります。' }],
-    en: (s, cat) => `<section lang="en"><h2>Sell your iPhone in Shin-Okubo (iPhone kaitori)</h2><p>"Kaitori" (買取) means a shop buys your used or new phone from you. ${esc(s.name.replace('新大久保店', 'Shin-Okubo'))} buys iPhones, Android phones, iPads and game consoles near Shin-Okubo Station in Shinjuku, Tokyo.</p><ol class="steps"><li><b>Check the price.</b> The table above shows our highest buying prices, updated every day. 新品・未使用 = new / unused, 中古 = used.</li><li><b>Bring your phone and a photo ID.</b> No reservation is needed. Please turn off "Find My iPhone" and sign out of your account first.</li><li><b>Get cash.</b> We check the phone and, if you agree with the price, pay you in cash in the shop.</li></ol><p>Address: 1F Dai-2 Okadaya Bldg., 2-20-1 Hyakunincho, Shinjuku-ku, Tokyo. About 4 minutes on foot from Shin-Okubo Station. Open every day ${esc(cat.texts.openFrom)}–${esc(cat.texts.openTo)}. Phone: <a href="${telHref(s.tel)}">${esc(s.tel)}</a></p><p>Cracked or broken phones can be checked too. <a href="/?lang=en">See our website in English</a></p></section>` },
-  tsurumi: { words: '横浜市鶴見区・鶴見駅エリア', near: '鶴見・横浜', also: ['鶴見 スマホ買取', '横浜 iPhone買取', '鶴見 中古スマホ'] }
+    en: (s, cat) => `<section lang="en"><h2>Sell your iPhone in Shin-Okubo (iPhone kaitori)</h2><p>"Kaitori" (買取) means a shop buys your used or new phone from you. ${esc(s.name.replace('新大久保店', 'Shin-Okubo'))} buys iPhones, Android phones, iPads and game consoles near Shin-Okubo Station in Shinjuku, Tokyo.</p><ol class="steps"><li><b>Check the price.</b> The table above shows our highest buying prices, updated every day. 新品・未使用 = new / unused, 中古 = used.</li><li><b>Bring your phone and a photo ID.</b> No reservation is needed. Please turn off "Find My iPhone" and sign out of your account first.</li><li><b>Get cash.</b> We check the phone and, if you agree with the price, pay you in cash in the shop.</li></ol><p>Address: 1F Dai-2 Okadaya Bldg., 2-20-1 Hyakunincho, Shinjuku-ku, Tokyo. About 4 minutes on foot from Shin-Okubo Station. Open every day ${esc(cat.texts.openFrom)}–${esc(cat.texts.openTo)}. Phone: <a href="${telHref(s.tel)}">${esc(s.tel)}</a></p><p>Cracked or broken phones can be checked too. <a href="/kaitori/english/">More about selling your phone in English</a></p></section>` },
+  tsurumi: { words: '横浜市鶴見区・鶴見駅エリア', near: '鶴見・横浜', also: ['鶴見 スマホ買取', '横浜 iPhone買取', '鶴見 中古スマホ'],
+    title: '鶴見のiPhone・スマホ買取｜毎日価格更新・現金即払い', h1: '鶴見のiPhone買取・スマホ買取', brands: true, brandTables: ['galaxy', 'xperia'],
+    route: '<ol class="steps"><li><b>JR鶴見駅から</b>　徒歩約2分です。</li><li><b>川崎駅から</b>　JR京浜東北線で1駅、鶴見駅で降ります。</li><li><b>横浜駅から</b>　JR京浜東北線で鶴見駅へお越しください。</li></ol><p>横浜市鶴見区鶴見中央1-2-4 GSプラザ鶴見の208号室です。</p>',
+    faq: [{ q: '川崎や横浜からも近いですか？', a: '川崎駅からはJR京浜東北線で1駅の鶴見駅で降り、徒歩約2分です。横浜駅からもJR京浜東北線で乗り換えなしでお越しいただけます。' },
+      { q: '鶴見でスマホを売るときに必要なものは？', a: 'お売りいただく商品と、顔写真付きの本人確認書類をお持ちください。予約は不要です。' },
+      { q: '分割払い中や赤ロムのスマホも売れますか？', a: '分割支払い中（△）の端末も、利用制限（×）の赤ロムも査定します。価格は「◯」の端末と異なる場合があります。' }] }
 };
 // price tables of single makers on a shop page (search: galaxy買取新宿, xperia買取新宿)
 const shopBrandTables = (cat, px, area, slugs) => slugs.map(k => { const b = BRANDS.find(x => x.s === k);
@@ -702,15 +747,20 @@ async function shopList(env) {
     body: `<p class="lead">現在の在庫は${items.length}台です。商品名を選ぶと、状態・バッテリー容量・価格をご覧いただけます。</p><h2>機種から探す</h2><ul class="cats">${Object.entries(models).sort((a, b) => a[1].n.localeCompare(b[1].n)).map(([s, x]) => `<li><a href="/shop/${s}/">${esc(x.n)}（${x.c}）</a></li>`).join('')}</ul>
 <h2>在庫一覧</h2><ul class="grid">${sorted.map(p => `<li><a href="/shop/${esc(p.product_code)}">${esc(itemName(p))}</a><br><span class="tag">在庫あり</span> <b style="color:#E0475F">${yen(p.selling_price)}</b></li>`).join('')}</ul>` });
 }
+// Title of one phone for sale. Two phones can be the same in every detail, so a title that another phone also has gets the item number.
+const itemTitle = p => { const a = [p.model, p.storage, COLOR[p.color] || p.color, condOf(p)[0]].filter(Boolean).join(' '), y = yen(p.selling_price);
+  return fit(TMAX, `${itemName(p)} ${y}｜在庫あり｜${SHORT}`, `${itemName(p)} ${y}｜${SHORT}`, `${a} ${y}｜在庫あり｜${SHORT}`, `${a} ${y}｜${SHORT}`, `${a} ${y}`, `${p.model} ${p.storage || ''} ${y}`.replace(/\s+/g, ' ')); };
+const itemTitleNo = p => { const a = [p.model, p.storage, COLOR[p.color] || p.color], c = condOf(p)[0], y = yen(p.selling_price), j = l => l.filter(Boolean).join(' ');
+  return fit(TMAX, `${j([...a, c, y])}｜${p.product_code}｜${SHORT}`, `${j([...a, c, y])}｜${p.product_code}`, `${j([...a, c])}｜${p.product_code}`, `${j([a[0], a[1], c])}｜${p.product_code}`, `${p.model}｜${p.product_code}`); };
 async function shopItem(env, code) {
-  const cat = await catalog(env), rows = (await stock(env)).filter(p => p.product_code === code), p = rows[0];
+  const cat = await catalog(env), all = await stock(env), rows = all.filter(p => p.product_code === code), p = rows[0];
   if (!p) return frame(cat, { title: `この商品は現在ご覧いただけません｜${BRAND}`, desc: 'この商品は売り切れ、または掲載を終了しました。', canon: '/shop/', h1: 'この商品は現在ご覧いただけません', noindex: true, status: 410, bc: [TOP, { name: '在庫一覧', url: '/shop/' }], body: '<p>売り切れ、または掲載を終了しました。</p><p><a href="/shop/">在庫一覧を見る</a> ・ <a href="/kaitori/">買取価格一覧</a></p>' });
   const name = itemName(p), [cj, cs] = condOf(p), shopName = SHOP[p.shop] || p.shop || '', price = Number(p.selling_price), url = `${SITE}/shop/${p.product_code}`;
-  const desc = `${p.brand || ''} ${name}。状態：${cj}${p.battery_health ? '、バッテリー' + p.battery_health + '%' : ''}。${yen(price)}（税込）。在庫あり。`.replace(/\s+/g, ' ');
+  const desc = fit(DMAX, ...['郵送でのお届けにも対応。', ''].map(e => `${p.brand || ''} ${name}。${yen(price)}（税込）、在庫あり。商品番号 ${p.product_code}。${e}`.replace(/\s+/g, ' ').trim()));
   const ld = { '@context': 'https://schema.org', '@type': 'Product', name, sku: p.product_code, description: desc, image: [SITE + '/share.png'], ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}), ...(p.color ? { color: p.color } : {}), category: p.category || undefined,
     offers: { '@type': 'Offer', url, priceCurrency: 'JPY', price: String(price), itemCondition: cs, availability: 'https://schema.org/InStock', seller: { '@type': 'Organization', name: SHORT, url: SITE + '/' } } };
   const tr = [['商品番号', p.product_code], ['ブランド', p.brand], ['機種', p.model], ['容量', p.storage], ['カラー', COLOR[p.color] || p.color], ['状態', cj], ['バッテリー最大容量', p.battery_health ? p.battery_health + '%' : '']].filter(r => r[1]);
-  return frame(cat, { title: `${name} ${yen(price)}｜在庫あり｜${SHORT}`, desc, canon: `/shop/${p.product_code}`, h1: name, bc: [TOP, { name: '在庫一覧', url: '/shop/' }, { name, url: `/shop/${p.product_code}` }], ld: [ld], apply: `/?buy=${encodeURIComponent(p.product_code)}`, ttl: 300,
+  return frame(cat, { title: all.some(x => x.product_code !== p.product_code && x.model === p.model && Number(x.selling_price) === price && itemTitle(x) === itemTitle(p)) ? itemTitleNo(p) : itemTitle(p), desc, canon: `/shop/${p.product_code}`, h1: name, bc: [TOP, { name: '在庫一覧', url: '/shop/' }, { name, url: `/shop/${p.product_code}` }], ld: [ld], apply: `/?buy=${encodeURIComponent(p.product_code)}`, ttl: 300,
     body: `<p><span class="tag">在庫あり</span></p><p class="price">${yen(price)}<small style="font-size:14px;font-weight:600;color:#6B7890">（税込）</small></p><div class="tw"><table><tbody>${tr.map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
 <p><a class="cta" href="/?buy=${encodeURIComponent(p.product_code)}">このスマホを購入する</a></p><p><a href="/shop/${slugify(p.model)}/">${esc(p.model)}の在庫一覧</a> ・ <a href="/shop/">在庫一覧</a></p><p class="note">在庫・価格は随時更新されます。お持ち込みは各店舗、郵送でのお届けにも対応しています。</p>` });
 }
@@ -720,7 +770,7 @@ async function shopModel(env, slug) {
   const model = items[0].model, sorted = items.slice().sort((a, b) => a.selling_price - b.selling_price);
   const prices_ = sorted.map(p => p.selling_price);
   const ld = { '@context': 'https://schema.org', '@type': 'ItemList', name: `${model}の在庫`, url: `${SITE}/shop/${slug}/`, numberOfItems: sorted.length, itemListElement: sorted.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/shop/${p.product_code}`, name: itemName(p) })) };
-  return frame(cat, { title: `${model} 中古の在庫（${items.length}台）${yen(Math.min(...prices_))}から｜${BRAND}`, desc: `${model}の中古在庫${items.length}台。容量・カラー・状態・バッテリー容量つきで、${yen(Math.min(...prices_))}から。在庫あり、即日お渡し可能な商品もあります。`.replace('即日お渡し可能な商品もあります。', ''), canon: `/shop/${slug}/`, h1: `${model} 中古の在庫`,
+  return frame(cat, { title: `${model} 中古の在庫（${items.length}台）${yen(Math.min(...prices_))}から｜${BRAND}`, desc: `${model}の中古在庫${items.length}台。容量・カラー・状態・バッテリー容量つきで、${yen(Math.min(...prices_))}から。在庫あり。`, canon: `/shop/${slug}/`, h1: `${model} 中古の在庫`,
     bc: [TOP, { name: '在庫一覧', url: '/shop/' }, { name: model, url: `/shop/${slug}/` }], ld: [ld], ttl: 300,
     body: `<p class="lead">${esc(model)}の在庫は${items.length}台です。</p><ul class="grid">${sorted.map(p => `<li><a href="/shop/${esc(p.product_code)}">${esc(itemName(p))}</a><br><span class="tag">在庫あり</span> <b style="color:#E0475F">${yen(p.selling_price)}</b></li>`).join('')}</ul>
 ${(() => { const c = cat.models.find(m => key(m.n) === key(model)); return c ? `<p><a href="/kaitori/${c.c}/${c.s}/">${esc(model)}の買取価格を見る</a></p>` : ''; })()}<p><a href="/shop/">在庫一覧に戻る</a></p>` });
@@ -735,7 +785,7 @@ async function sitemap(env, onlyShop) {
   if (!onlyShop) {
     add('/', last, '1.0'); add('/kaitori/', last, '0.9');
     cat.cats.forEach(c => add(`/kaitori/${c.slug}/`, last, '0.8'));
-    cat.models.forEach(m => add(`/kaitori/${m.c}/${m.s}/`, last, '0.7'));
+    cat.models.filter(m => !consultM(m)).forEach(m => add(`/kaitori/${m.c}/${m.s}/`, last, '0.7'));   // models without a published price are noindex (modelPage)
     ['/kaitori/flow/', '/kaitori/notes/', '/company/', '/faq/', '/contact/', '/terms/', '/privacy/', '/cookie/', '/shops/'].forEach(u => add(u, last, '0.5'));
     Object.keys(SELL_PAGES).forEach(u => add(u, last, '0.8'));
     BRANDS.forEach(b => add(`/kaitori/brand/${b.s}/`, last, '0.8'));
@@ -867,7 +917,7 @@ export default {
       if (pm) { try { return await printEndpoint(req, env, pm[1], !!pm[2]); } catch (e) { console.error(String(e && e.stack || e)); return new Response('error', { status: 502, headers: { 'cache-control': 'no-store' } }); } } }
     if (req.method !== 'GET' && req.method !== 'HEAD') return env.ASSETS.fetch(req);
     // pages of an old, unrelated site that used this domain: tell Google they are gone for good (410) so they leave the index faster
-    if (path === '/index.php' || /^\/product\/[0-9]+\.html?$/.test(path) || /^\/(lite|sustainability|kokuyo)\/?$/.test(path)) {
+    if (path === '/index.php' || /^\/product\/[0-9]+\.html?$/.test(path) || /^\/(lite|sustainability|kokuyo)\/?$/.test(path) || /^\/(review|cgi-sys)(\/|$)/.test(path)) {
       return new Response('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>このページはありません｜買取日本</title><p>このページは削除されました。</p><p><a href="/">買取日本 トップページ</a> ・ <a href="/kaitori/">買取価格一覧</a></p>', { status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'public, max-age=86400' } });
     }
     if (OLD_PRICE.test(path)) {
