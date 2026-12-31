@@ -310,7 +310,8 @@ async function modelPage(env, cslug, mslug) {
     if (items.length) stockBlock = `<h2>${esc(m.n)}の中古在庫</h2><p>${esc(m.n)}の中古スマホは現在${items.length}台の在庫があります。</p><ul class="grid">${items.slice(0, 12).map(p => `<li><a href="/shop/${esc(p.product_code)}">${esc(itemName(p))}</a><br><span class="tag">在庫あり</span> <b style="color:#E0475F">${yen(p.selling_price)}</b></li>`).join('')}</ul><p><a href="/shop/${slugify(items[0].model)}/">${esc(items[0].model)}の在庫をすべて見る</a></p>`;
   } catch (e) { /* stock unavailable: block stays hidden */ }
   const title = cons ? `${m.n} 買取｜${CONSULT}｜池袋・新宿・新大久保・鶴見｜${SHORT}` : `${m.n} 買取価格・相場【${ja(px.at)}更新】上限${yen(max)}｜池袋・新宿・鶴見・郵送OK｜${SHORT}`;
-  return frame(cat, { title, desc: cons ? `${m.n}の買取は${CONSULT}。店舗にお持ち込みください。状態を確認して査定し、ご納得いただければその場で現金でお支払いします。` : `${m.n}の買取価格・相場を容量別・状態別に毎日更新（${ja(px.at)}時点の上限${yen(max)}）。未使用・中古・画面割れなどの故障品も査定。店頭なら即日現金、郵送買取は全国対応。`, canon: `/kaitori/${cslug}/${mslug}/`, h1: `${m.n} 買取価格`,
+  // no published price (価格相談): open for customers, but not for Google until the model has a price
+  return frame(cat, { title, noindex: cons, desc: cons ? `${m.n}の買取は${CONSULT}。店舗にお持ち込みください。状態を確認して査定し、ご納得いただければその場で現金でお支払いします。` : `${m.n}の買取価格・相場を容量別・状態別に毎日更新（${ja(px.at)}時点の上限${yen(max)}）。未使用・中古・画面割れなどの故障品も査定。店頭なら即日現金、郵送買取は全国対応。`, canon: `/kaitori/${cslug}/${mslug}/`, h1: `${m.n} 買取価格`,
     bc: [{ name: 'トップ', url: '/' }, { name: '買取価格一覧', url: '/kaitori/' }, { name: c.label, url: `/kaitori/${cslug}/` }, ...(seriesOf(m) ? [{ name: `${seriesOf(m).n}シリーズ`, url: `/kaitori/${seriesOf(m).s}/` }] : []), { name: m.n, url: `/kaitori/${cslug}/${mslug}/` }], apply: `/?sell=${rows[0].rjp}`,
     ld: [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }],
     body: `<p class="lead">${cons ? esc(m.n) + 'の買取は' + CONSULT + 'です。店舗にお持ち込みのうえ、スタッフにご相談ください。' : esc(m.n) + 'の買取価格です。' + ja(px.at) + ' ' + jaTime(px.at) + '時点（日本時間）。価格は毎日更新しています。'}</p>
@@ -724,7 +725,7 @@ async function sitemap(env, onlyShop) {
   if (!onlyShop) {
     add('/', last, '1.0'); add('/kaitori/', last, '0.9');
     cat.cats.forEach(c => add(`/kaitori/${c.slug}/`, last, '0.8'));
-    cat.models.forEach(m => add(`/kaitori/${m.c}/${m.s}/`, last, '0.7'));
+    cat.models.filter(m => !consultM(m)).forEach(m => add(`/kaitori/${m.c}/${m.s}/`, last, '0.7'));   // models without a published price are noindex (modelPage)
     ['/kaitori/flow/', '/kaitori/notes/', '/company/', '/faq/', '/contact/', '/terms/', '/privacy/', '/cookie/', '/shops/'].forEach(u => add(u, last, '0.5'));
     Object.keys(SELL_PAGES).forEach(u => add(u, last, '0.8'));
     BRANDS.forEach(b => add(`/kaitori/brand/${b.s}/`, last, '0.8'));
@@ -856,7 +857,7 @@ export default {
       if (pm) { try { return await printEndpoint(req, env, pm[1], !!pm[2]); } catch (e) { console.error(String(e && e.stack || e)); return new Response('error', { status: 502, headers: { 'cache-control': 'no-store' } }); } } }
     if (req.method !== 'GET' && req.method !== 'HEAD') return env.ASSETS.fetch(req);
     // pages of an old, unrelated site that used this domain: tell Google they are gone for good (410) so they leave the index faster
-    if (path === '/index.php' || /^\/product\/[0-9]+\.html?$/.test(path) || /^\/(lite|sustainability|kokuyo)\/?$/.test(path)) {
+    if (path === '/index.php' || /^\/product\/[0-9]+\.html?$/.test(path) || /^\/(lite|sustainability|kokuyo)\/?$/.test(path) || /^\/(review|cgi-sys)(\/|$)/.test(path)) {
       return new Response('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>このページはありません｜買取日本</title><p>このページは削除されました。</p><p><a href="/">買取日本 トップページ</a> ・ <a href="/kaitori/">買取価格一覧</a></p>', { status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'public, max-age=86400' } });
     }
     if (OLD_PRICE.test(path)) {
