@@ -288,6 +288,19 @@ html[data-mode="sell"] .signin-opt button{background:var(--sell);color:#06281b}
 .cat .circle .art{width:78%;height:78%}
 .cat .circle .art.photo{width:100%;height:100%}
 .cat .circle .art.photo img{width:100%;height:100%;object-fit:cover}
+.searchw{position:relative;z-index:20}
+.qsug{position:absolute;left:0;right:0;top:calc(100% + .5rem);background:var(--surface);color:var(--foreground);border:1px solid var(--line);border-radius:1rem;box-shadow:0 22px 48px -18px rgba(20,50,100,.4);padding:.5rem;max-height:min(27rem,58vh);max-height:min(27rem,58dvh);overflow-y:auto;overscroll-behavior:contain}
+.qsug .qs-h{font-size:.75rem;color:var(--muted);padding:.375rem .5rem .5rem}.qsug .chips{padding:0 .375rem .375rem}
+.qs-i{display:flex;align-items:center;gap:.75rem;width:100%;min-height:3.25rem;padding:.375rem .625rem;border-radius:.625rem;text-align:left}
+.qs-i.on,.qs-all.on{background:var(--band)}@media (hover:hover){.qs-i:hover,.qs-all:hover{background:var(--band)}}
+.qs-p{flex:none;width:2.5rem;height:2.5rem;border-radius:.5rem;background:#fff;overflow:hidden;display:grid;place-items:center}.qs-p .art{width:100%;height:100%;display:grid;place-items:center}.qs-p :is(img,svg){width:100%;height:100%;object-fit:contain}
+.qs-n{flex:1;min-width:0;font-size:.875rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qs-i b{flex:none;font-size:.9375rem;white-space:nowrap}.qs-i b small{font-size:.6875rem;color:var(--muted);font-weight:500;margin-right:.25rem}
+.qs-all{display:block;width:100%;min-height:2.75rem;border-radius:.625rem;color:var(--brand-strong);font-size:.875rem;font-weight:700;text-align:center}
+html[data-mode="sell"] .qs-all{color:var(--brand)}
+.qtabs{display:flex;gap:.5rem;overflow-x:auto;padding:.1875rem .1875rem .875rem;scrollbar-width:none}.qtabs::-webkit-scrollbar{display:none}
+.qtabs .chip{flex:none;flex-direction:row;align-items:center;gap:.375rem;min-height:2.5rem;white-space:nowrap}.qtabs .chip small{color:inherit;opacity:.7;font-weight:500}.qtabs .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.fmsg{flex-wrap:wrap}.fmsg .near{flex-basis:100%;font-size:.75rem}
 .search{display:flex;align-items:center;gap:.625rem;background:#fff;border:1px solid var(--line);border-radius:9999px;padding:.375rem .375rem .375rem 1.25rem;margin-top:1.75rem;box-shadow:0 4px 14px -10px rgba(30,80,150,.35);transition:border-color .25s,box-shadow .25s}
 .search:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 15%,transparent)}
 .search>.ic{color:var(--muted);font-size:1.125rem}
@@ -1229,9 +1242,10 @@ html[data-mode="sell"] .sbc.sn-tiktok,html[data-mode="sell"] .sns a.sn-tiktok,ht
   html{-webkit-tap-highlight-color:transparent}
   button,a,label,select{touch-action:manipulation}
   body{padding-bottom:calc(4.25rem + env(safe-area-inset-bottom,0px))}
-  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:96;display:grid;grid-template-columns:repeat(5,1fr);padding:.375rem max(.5rem,env(safe-area-inset-left,0px)) calc(.375rem + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.86);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid rgba(15,23,42,.08);box-shadow:0 -8px 24px -18px rgba(15,23,42,.35)}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:96;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:.375rem max(.25rem,env(safe-area-inset-left,0px)) calc(.375rem + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.86);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid rgba(15,23,42,.08);box-shadow:0 -8px 24px -18px rgba(15,23,42,.35)}
   .tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1875rem;min-height:3.25rem;border-radius:.875rem;color:#64748B;font-size:.625rem;font-weight:700;letter-spacing:.02em;transition:color .2s,background .2s}
-  .tabbar .ic{font-size:1.375rem}
+  .tabbar .ic{font-size:1.375rem}.tabbar button>span{white-space:nowrap}
+  .qs-n{font-size:.8125rem;-webkit-line-clamp:3}.qs-i{gap:.5rem;padding-inline:.375rem}
   .tabbar button.on{color:var(--brand)}
   html[data-mode="sell"] .tabbar button.on{color:var(--sell)}
   .tabbar button:active{background:rgba(15,23,42,.06)}
@@ -1243,7 +1257,7 @@ html[data-mode="sell"] .sbc.sn-tiktok,html[data-mode="sell"] .sns a.sn-tiktok,ht
   .logo small{font-size:.5625rem}
   .logo img{height:2rem;max-width:8.5rem}
   .hright{gap:.375rem}
-  #favBtn,#loginBtn,#cartBtn{display:none}
+  #favBtn,#loginBtn,#cartBtn,#findBtn{display:none}
   .toast{bottom:calc(5rem + env(safe-area-inset-bottom,0px))}
   .ck-bar{bottom:calc(4.75rem + env(safe-area-inset-bottom,0px))}
   .ed-fab{bottom:calc(5rem + env(safe-area-inset-bottom,0px))}
@@ -1775,6 +1789,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
     </nav>
     <div class="hright">
       <div class="clock" aria-label="本日の相場 時刻"><span class="lbl">本日の相場</span><span class="t num" data-clock="t"></span><span class="sep">•</span><span data-clock="d"></span><i class="live" aria-hidden="true"></i></div>
+      <button class="ibtn" id="findBtn" type="button" aria-label="商品を検索"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
       <button class="ibtn" id="favBtn" aria-label="お気に入りを表示"><svg class="ic" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3 1.7-1.8 3.2-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg><span class="badge" id="favCount" hidden>0</span></button>
       <button class="ibtn" id="cartBtn" aria-label="査定カートを開く"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11l2-8H6.3"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span class="badge" id="cartCount">0</span></button>
       <button class="ptbtn num" id="ptBtn" type="button" title="ポイント・紹介コード"><i aria-hidden="true">P</i><b id="ptNum">ポイント</b></button>
@@ -1846,11 +1861,11 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
   <div class="shell">
     <h2 class="h2s" data-chars data-t="texts.catsTitle">人気カテゴリー</h2>
     <div class="cats" id="cats"></div>
-    <form class="search" id="search" role="search" data-reveal data-y="16">
+    <div class="searchw" id="searchw"><form class="search" id="search" role="search" data-reveal data-y="16">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input id="q" type="search" placeholder="商品名・型番・RJPコードで検索" aria-label="商品を検索">
+      <input id="q" type="search" placeholder="商品名・型番・RJPコードで検索" aria-label="商品を検索" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="qSug" aria-autocomplete="list">
       <button type="submit">検索</button>
-    </form>
+    </form><div class="qsug" id="qSug" role="listbox" aria-label="検索候補" hidden></div></div>
   </div>
 </section>
 
@@ -1881,6 +1896,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
           </div>
         </div>
         <p class="pmode-note" role="status"><i></i><span id="pmodeNote">在庫のある商品はすぐにご用意できます。在庫のないiPhoneはご注文後48時間以内に、その他の商品は7日以内にお届けします。</span></p>
+        <div class="qtabs" id="qTabs" hidden></div>
         <div class="grid" id="grid"></div>
         <div class="pager" id="pager"></div>
         <div class="rq-cta" data-reveal>
@@ -2325,6 +2341,7 @@ html[data-mode="sell"] :is(.h2,.h2m,.h2s){background-image:linear-gradient(180de
 <nav class="tabbar" id="tabbar" aria-label="モバイルメニュー">
   <button type="button" data-tb="home"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>ホーム</span></button>
   <button type="button" data-tb="prices"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>価格表</span></button>
+  <button type="button" data-tb="find"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>検索</span></button>
   <button type="button" data-tb="cart"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11l2-8H6.3"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span id="tbCartLbl">カート</span><b class="tb-badge" id="tbCart" hidden>0</b></button>
   <button type="button" data-tb="fav"><svg class="ic" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3 1.7-1.8 3.2-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg><span>お気に入り</span><b class="tb-badge" id="tbFav" hidden>0</b></button>
   <button type="button" data-tb="me"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="tbMeLbl">ログイン</span></button>
@@ -2363,7 +2380,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 let lockCount=0;
 function stopScroll(){ lockCount++; if(lockCount===1){ lenis?.stop(); const h=document.documentElement.style; h.position='relative'; h.overflow='hidden'; h.height='100%'; } }
 function startScroll(){ lockCount=Math.max(0,lockCount-1); if(lockCount===0){ lenis?.start(); const h=document.documentElement.style; h.removeProperty('position'); h.removeProperty('overflow'); h.removeProperty('height'); } }
-function scrollToId(id, done){ const el=document.getElementById(id); if(!el) return; if(lenis){ lenis.scrollTo(el,{offset:-72,duration:1.1,onComplete:done}); } else { window.scrollTo({top:el.getBoundingClientRect().top+scrollY-72,behavior:reduced?'auto':'smooth'}); done&&setTimeout(done,700); } }
+function scrollToId(id, done, off=72){ const el=document.getElementById(id); if(!el) return; if(lenis){ lenis.scrollTo(el,{offset:-off,duration:1.1,onComplete:done}); } else { window.scrollTo({top:el.getBoundingClientRect().top+scrollY-off,behavior:reduced?'auto':'smooth'}); done&&setTimeout(done,700); } }
 function applyAdaptiveGrid(){ const F=16,b=1920,c=.6666,w=innerWidth; const r=((b-w)/b)*100; const s=F-(F*(r*c))/100; if(s>F) document.documentElement.style.fontSize=s+'px'; else document.documentElement.style.removeProperty('font-size'); }
 applyAdaptiveGrid(); addEventListener('resize',applyAdaptiveGrid);
 
@@ -3251,6 +3268,90 @@ function renderNews(){ renderNewsGrid(); renderNewsSlide(); }
 /* phones: a floating 無料で査定する button once the hero buttons are out of view */
 { const cta=$('#stiCta'), tgt=document.querySelector('.hero .ctas'); if(cta&&tgt&&'IntersectionObserver' in window){ cta.hidden=false; new IntersectionObserver(es=>{ const e=es[0]; cta.classList.toggle('on',!e.isIntersecting&&e.boundingClientRect.top<0); }).observe(tgt); } }
 
+/* ---- product search ----
+   Finds a product however it is typed: with or without spaces and hyphens, full width, hiragana / katakana / other languages (SR_ALIAS), short
+   forms (ps5, あつ森), makers, colours, model numbers, JAN and RJP codes. Both the products and the typed words go through srFold().
+   1. every word matches  2. the same after fixing a typing mistake  3. the products matching most of the words (2 and 3 are marked "near"). */
+const SR_ALIAS=[
+ ['iphone','アイフォン,アイホン,アイフォーン,アイフォ,iphon,ifone,i phone,아이폰,আইফোন,आइफोन,අයිෆෝන්,蘋果手機,苹果手机'],['ipad','アイパッド,アイパット,i pad,아이패드,আইপ্যাড,आइप्याड,අයිපෑඩ්'],
+ ['macbook','マックブック,マック ブック,mac book,맥북,ম্যাকবুক,म्याकबुक,මැක්බුක්'],['macbook pro','mbp'],['macbook air','mba'],['airpods','エアポッズ,エアポッド,エアーポッズ,エアポッツ,air pods,airpod,에어팟,এয়ারপডস'],
+ ['apple watch','アップルウォッチ,アップルウオッチ,applewatch,애플워치,애플 워치'],['pencil','ペンシル'],['keyboard','キーボード'],['apple','アップル,애플,蘋果,苹果,অ্যাপল,एप्पल,ඇපල්'],
+ ['galaxy','ギャラクシー,ギャラクシ,갤럭시,গ্যালাক্সি,ग्यालेक्सी,ගැලැක්සි'],['samsung','サムスン,サムソン,삼성,三星,স্যামসাং,सामसुङ,සැම්සුන්'],['fold','フォールド'],['flip','フリップ'],['ultra','ウルトラ'],
+ ['pixel','ピクセル,픽셀,পিক্সেল,पिक्सेल'],['google','グーグル,구글'],['xperia','エクスペリア,エクスぺリア,엑스페리아'],['sony','ソニー,소니,索尼'],['aquos','アクオス'],['sense','センス'],['wish','ウィッシュ'],['sharp','シャープ'],
+ ['arrows','アローズ'],['fujitsu','富士通'],['oppo','オッポ'],['reno','リノ'],['xiaomi','シャオミ,シャオミー,小米'],['redmi','レドミ,レッドミー'],['poco','ポコ'],['motorola','モトローラ'],['moto','モト'],['razr','レーザー'],['edge','エッジ'],
+ ['nothing','ナッシング'],['kyocera','京セラ'],['torque','トルク'],['digno','ディグノ'],['balmuda','バルミューダ'],['zenfone','ゼンフォン'],['asus','エイスース'],['huawei','ファーウェイ'],['oneplus','ワンプラス'],['nubia','ヌビア'],
+ ['switch','スイッチ,스위치'],['nintendo','ニンテンドー,ニンテンドウ,任天堂,닌텐도'],['joy con','ジョイコン,joycon'],['ps','プレイステーション,プレーステーション,プレステ,playstation(r),play station,playstation,플레이스테이션,플스'],['steam deck','スチームデック,steamdeck'],
+ ['xbox','エックスボックス'],['quest','クエスト'],['meta','メタ'],['portal','ポータル'],['dualsense','デュアルセンス'],['コントローラ','controller,コントローラー'],
+ ['アツマレドウブツノ森','あつ森,あつもり,animal crossing'],['ドウブツノ森','どうぶつのもり,動物の森'],['マリオカート','マリカー,マリカ,mario kart'],['スプラトゥーン','splatoon,スプラ'],['ゼルダ','zelda'],['マリオ','mario'],['ドラゴンクエスト','ドラクエ,dragon quest'],['モンスターハンター','モンハン,monster hunter'],['桃太郎電鉄','桃鉄'],
+ ['pokemon','ポケットモンスター,ポケモン,포켓몬,寶可夢,宝可梦'],['バイオハザード','resident evil'],['カービィ','kirby'],
+ ['pro','プロ,프로'],['max','マックス,맥스'],['plus','プラス,플러스'],['mini','ミニ,미니'],['air','エアー,エア,에어'],['neo','ネオ'],['duo','デュオ'],['watch','ウォッチ,ウオッチ,스마트워치'],['series','シリーズ,시리즈'],['magic','マジック'],
+ ['docomo','ドコモ'],['au','エーユー'],['softbank','ソフトバンク'],['ymobile','ワイモバイル,ワイモバ,y!mobile'],['楽天','rakuten'],['simフリー','シムフリー,sim free,simfree,シムフリ'],['cellular','セルラー,セルラ'],['wifi','ワイファイ,wi fi'],
+ ['スマホ','スマートフォン,スマフォ,携帯電話,携帯,ケータイ,smartphone,smart phone,手機,手机,휴대폰,스마트폰,মোবাইল,मोबाइल,ෆෝන්'],['タブレット','tablet,平板,태블릿'],['パソコン','ノートpc,ノートパソコン,laptop,노트북,筆電,笔记本'],['ゲーム','game,게임,遊戲,游戏'],['イヤホン','イヤフォン,ヘッドホン,earphone,earbuds,headphone,이어폰'],['翻訳機','translator,ほんやくき'],
+ ['ブラック','black'],['ホワイト','white'],['シルバー','silver'],['ゴールド','gold'],['ブルー','blue'],['ピンク','pink'],['グリーン','green'],['パープル','purple'],['イエロー','yellow'],['オレンジ','orange'],['グレー','gray,grey'],['レッド','red'],['スターライト','starlight'],['ミッドナイト','midnight'],['チタニウム','titanium,チタン'],['ラベンダー','lavender']];
+const SR_COLOR={'黒':'ブラック','白':'ホワイト','銀':'シルバー','金':'ゴールド','青':'ブルー','赤':'レッド','緑':'グリーン','紫':'パープル','黄':'イエロー','桃':'ピンク','灰':'グレー'};
+const SR_STOP=/買取価格表?|買取|買い取り|買イ取リ|高価|価格表?|値段|相場|査定|売リタイ|売ル|中古品?|新品|未使用|未開封|本体|イクラ/g, SR_STOPW=/^(?:sell|buy|price|prices|used|for|the|gen|generation|ノ|ヲ|ハ|ガ|デ|ト|円)$/;
+const srBase=s=>String(s==null?'':s).normalize('NFKC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f®]/g,'').normalize('NFC')
+  .replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/[ァィゥェォッャュョヮ]/g,c=>'アイウエオツヤユヨワ'['ァィゥェォッャュョヮ'.indexOf(c)]).replace(/([ァ-ヺ])[ー\-‐–—]+/g,'$1');
+const SR_KANA='[ァ-ヺ]', srRx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const SR_MAP=new Map(), SR_CAN=new Set(SR_ALIAS.map(a=>srBase(a[0])));
+SR_ALIAS.forEach(([c,f])=>f.split(',').forEach(x=>SR_MAP.set(srBase(x),srBase(c))));
+/* one pattern for all other spellings, longest first; Latin ones only as whole words, short kana ones only when not inside a longer kana word */
+const srPat=ks=>new RegExp(ks.sort((a,b)=>b.length-a.length).map(k=>/^[\x00-\x7f]+$/.test(k)?srRx(k)+(/[a-z]$/.test(k)?'(?![a-z])':''):/^[ァ-ヺ]{1,3}$/.test(k)?k+'(?!'+SR_KANA+')':srRx(k)).join('|'),'g'), srShort=k=>/^[ァ-ヺ]{1,3}$/.test(k);
+const SR_RE1=srPat([...SR_MAP.keys()].filter(k=>!srShort(k))), SR_RE2=srPat([...SR_MAP.keys()].filter(srShort));
+/* the check of the letter before is done here, not in the pattern: iPhones before iOS 16.4 cannot read look-behind patterns */
+const srSwap=(m,at,all)=>{ const a=all[at-1]||''; return /^[a-z]/.test(m)&&/[a-z]/.test(a)||srShort(m)&&/[ァ-ヺ]/.test(a)?m:' '+SR_MAP.get(m)+' '; };
+function srFold(s){ return srBase(s).replace(/[०-९০-৯]/g,c=>String((c.charCodeAt(0)-0x966)%128)).replace(/\(tm\)/g,' ').replace(SR_RE1,srSwap).replace(SR_RE2,srSwap)
+  .replace(/第?\s*(\d+)\s*世代/g,' $1 ').replace(/(\d)\s*(?:インチ|inch(?:es)?|型)/g,'$1 ').replace(/(\d)\+(?!\d)/g,'$1 plus ')
+  .replace(/(\d+)\s*(?:gb|ギガ(?:バイト)?|g)(?![a-z])/g,(m,n)=>/g$/.test(m)&&/^[345]$/.test(n)?n+'g':n+'gb').replace(/(\d+)\s*(?:tb|テラ(?:バイト)?)(?![a-z])/g,'$1tb'); }
+const SR_TOK=/[a-z]+|\d+|[^\x00-\x7f\s]+/g;
+/* text without separators, plus where each piece (letters / digits / other script) starts */
+function srPack(s){ let c=''; const b=new Set(), t=[]; for(const m of srFold(s).replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').matchAll(SR_TOK)){ b.add(c.length); c+=m[0]; t.push(m[0]); } b.add(c.length); return {c,b,t}; }
+let srPre='';   // while typing: the unfinished number at the end ("iphone 1") may match longer numbers
+/* how well a word is found: 10 whole pieces, 8 inside Japanese text, 7 the start of a longer word, 5 a number that is only a storage size, 0 not at all */
+function srHit(h,w){ let best=0; const cjk=w.charCodeAt(0)>127, dig=/\d$/.test(w), num=/^\d+$/.test(w);
+  for(let i=h.c.indexOf(w);i>=0;i=h.c.indexOf(w,i+1)){ const st=h.b.has(i), e=i+w.length, en=h.b.has(e); let v=0;
+    if(st&&en) v=num&&/^[gt]b/.test(h.c.slice(e))?(w.length>1?5:0):10; else if(cjk) v=8; else if(st&&!dig&&(w.length>1||w==='x')) v=7; else if(st&&w===srPre) v=6; if(v>best) best=v; if(best===10) break; }
+  return best; }
+function srTags(p){ const n=p.n, c=p.cat||'', o=[c,p.memo||''], add=(r,x)=>{ if(r.test(n)) o.push(x); };
+  if(/^(iphone|samsung|google|phone)$/.test(p.t)) o.push('スマホ'); if(p.t!=='iphone'&&/^(samsung|google|phone)$/.test(p.t)) o.push('android アンドロイド'); if(p.t==='pc') o.push('パソコン mac'); if(p.t==='game') o.push('ゲーム');
+  add(/iPhone|iPad|Mac|Apple|AirPods|Airtag|MagSafe|Magic/i,'apple'); add(/iPad|Galaxy Tab/i,'タブレット'); add(/Watch/i,'watch 時計 スマートウォッチ'); add(/AirPods|イヤホン|Buds/i,'イヤホン'); add(/Galaxy/i,'samsung'); add(/Xperia|PlayStation|PS5|DualSense|PULSE/i,'sony'); add(/AQUOS|シンプルスマホ/i,'sharp'); add(/arrows|らくらく/i,'fujitsu');
+  add(/Redmi|POCO/i,'xiaomi'); add(/\bmoto|razr/i,'motorola'); add(/TORQUE|DIGNO|DuraForce|BASIO|GRATINA|URBANO|Qua phone/i,'kyocera'); add(/ZenFone|ROG/i,'asus'); add(/Pixel/i,'google'); add(/Switch|Joy-?Con|Pok[eé]mon|ポケモン/i,'nintendo'); add(/PlayStation|PS5|DualSense|PULSE|CFI/i,'ps5'); add(/POCKETALK/i,'ポケトーク 翻訳機'); add(/Quest/i,'meta oculus vr'); add(/Kindle/i,'amazon');
+  if(/Switch/i.test(c)) o.push('nintendo switch'); if(/ソフト/.test(c)) o.push('ゲームソフト'); if(/au・uq/i.test(c)) o.push('au uq'); if(/mobile|SoftBank/i.test(c)) o.push('softbank ymobile'); return o.join(' / '); }
+const srIdx=new WeakMap();
+function srOf(p){ const k=[p.n,p.cat,p.memo,(p.opts||[]).length,(p.carriers||[]).length].join('|'); let x=srIdx.get(p); if(x&&x.k===k) return x;
+  const labels=[].concat(...(p.opts||[]).map(c=>(c.options||[]).map(o=>o.label)),(p.carriers||[]).map(c=>c&&c.label||c||''));
+  x={k,name:srPack(p.n),tags:srPack(srTags(p)),opts:srPack(labels.join(' / ')),code:[p.rjp,p.jan,...(p.jans||[])].filter(Boolean).join(' ').toLowerCase().replace(/[^a-z0-9 ]/g,''),
+    acc:/ソフト/.test(p.cat||'')||/用|ケース|keyboard|pencil|trackpad|コントローラー|Joy-?Con|アダプタ|カメラ|SDカード|ケーブル|イヤホン|ヘッドセット/i.test(p.n)&&!/日本語・国内専用|セット|ダブルパック/.test(p.n), red:/赤ロム/.test(p.n+(p.cat||''))}; const t=x.name.t; x.vars=SR_VAR.filter(v=>t.includes(v)).concat(['a','e'].filter(v=>t.some((y,i)=>y===v&&/^\d{1,2}$/.test(t[i-1]||''))));
+  srIdx.set(p,x); return x; }
+function srWords(q){ let f=srFold(q); const cut=f.replace(SR_STOP,' '); if(/[\p{L}\p{N}]/u.test(cut)) f=cut;
+  let w=[]; f.split(/[^\p{L}\p{M}\p{N}\-_./']+/u).forEach(x=>{ x=x.replace(/[-_./']/g,''); (x.match(/[\x00-\x7f]+|[^\x00-\x7f]+/g)||[]).forEach(y=>w.push(SR_COLOR[y]?srBase(SR_COLOR[y]):y)); });
+  w=w.map((x,i)=>/^ip$/.test(x)&&/^\d/.test(w[i+1]||'')?'iphone':x.replace(/^ip(?=\d)/,'iphone').replace(/(\d)pm$/,'$1promax'));
+  if(!w.some(x=>/^mac/.test(x))) for(let i=w.length-1;i>0;i--) if(w[i]==='max'&&w[i-1]==='pro') w.splice(i-1,2,'promax');
+  const k=w.filter(x=>!SR_STOPW.test(x)); return [...new Set(k.length?k:w)]; }
+const SR_VAR=['pro','max','plus','mini','ultra','xl','fold','fe','air','lite'];
+const SR_SEG=/(iphone|ipad|macbook|airpods|galaxy|pixel|xperia|aquos|switch|watch|sense|wish|ultra|series|plus|mini|fold|flip|pro|max|air|neo|\d+(?:gb|tb))/g;
+function srWord(x,w){ const n=srHit(x.name,w); if(n) return n; if(/\d/.test(w)&&(w.length>=5?x.code.includes(w):w.length===4&&x.code.split(' ').includes(w))) return 12; const t=srHit(x.tags,w); if(t) return t===10?10:t/2; const o=/^\d+$/.test(w)?0:srHit(x.opts,w); if(o) return o/3;
+  const parts=w==='promax'?[]:w.replace(SR_SEG,' $1 ').split(' ').filter(Boolean); if(parts.length>1&&parts.every(y=>srHit(x.name,y)||(y.length>1&&srHit(x.tags,y)))) return 4; return 0; }
+/* order: the words standing together in the name first; with a model number typed, the plain model before Pro / Max …; devices before accessories */
+function srScore(x,ws,sum){ let s=sum/ws.length; for(let i=1;i<ws.length;i++) if(srHit(x.name,ws[i-1]+ws[i])) s+=6/(ws.length-1); const all=ws.join('');
+  if(/\d/.test(all)) x.vars.forEach(v=>{ if(v.length>1?!all.includes(v):!new RegExp('\\d'+v+'|(^|\\|)'+v+'(\\||$)').test(ws.join('|'))) s-=1; }); if(x.acc&&!/keyboard|pencil|コントロ|カメラ|ソフト|ケ/.test(all)) s-=5; if(x.red) s-=6; return Math.round(s*2)/2; }
+function srRun(list,ws){ const r=[]; list.forEach((p,i)=>{ const x=srOf(p); let sum=0; for(const w of ws){ const v=srWord(x,w); if(!v) return; sum+=v; } r.push({p,i,s:srScore(x,ws,sum)}); }); return r.sort((a,b)=>b.s-a.s||a.i-b.i).map(o=>o.p); }
+/* letters added, missing, changed or swapped */
+function srDist(a,b,max){ if(Math.abs(a.length-b.length)>max) return 9; let p2=null, p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){ const c=[i]; let lo=i; for(let j=1;j<=b.length;j++){ let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,p2[j-2]+1); c.push(v); if(v<lo) lo=v; } if(lo>max) return 9; p2=p; p=c; } return p[b.length]; }
+let srVoc=null, srVocN=0;
+function srVocab(list){ if(srVoc&&srVocN===list.length) return srVoc; const m=new Map(); const add=(t,to)=>{ if(t.length>3&&!/^\d+$/.test(t)){ const o=m.get(t)||{to,n:0}; o.n++; m.set(t,o); } };
+  list.forEach(p=>srOf(p).name.t.forEach(t=>add(t,t))); SR_CAN.forEach(c=>{ if(!c.includes(' ')) add(c,c); }); SR_MAP.forEach((c,f)=>{ if(/^[ァ-ヺ]+$/.test(f)) add(f,c); }); srVocN=list.length; return srVoc=m; }
+function srFix(list,ws){ const voc=srVocab(list); let ch=false; const out=ws.map(w=>w.replace(/[a-z]{4,}|[ァ-ヺ]{4,}/g,t=>{ if(voc.has(t)) return t; for(const k of voc.keys()) if(k.startsWith(t)) return t;
+    const max=t.length>6?2:1; let best=null; voc.forEach((o,k)=>{ const d=srDist(t,k,max); if(d<=max&&(k[0]===t[0]||k.slice(-2)===t.slice(-2))&&(!best||d<best.d||d===best.d&&o.n>best.n)) best={d,n:o.n,to:o.to}; }); if(best){ ch=true; return best.to; } return t; })); return ch?out:null; }
+function srFind(list,q,live){ const ws=srWords(q); if(!ws.length) return {list:[],near:false}; let r=srRun(list,ws); if(r.length) return {list:r,near:false};
+  if(live&&/\d$/.test(ws[ws.length-1])){ srPre=ws[ws.length-1]; r=srRun(list,ws); srPre=''; if(r.length) return {list:r,near:false}; }
+  const fx=srFix(list,ws); if(fx){ r=srRun(list,fx); if(r.length) return {list:r,near:true}; }
+  const w2=[].concat(...(fx||ws).map(w=>w.replace(SR_SEG,' $1 ').split(' ').flatMap(y=>/^\d+[gt]b$/.test(y)?[y]:y.match(SR_TOK)||[]))), key=w=>/^[a-z]{3,}$/.test(w)||w.charCodeAt(0)>127&&w.length>1; let top=0; const o=[];
+  if(w2.length>1) list.forEach((p,i)=>{ const x=srOf(p); let wt=0, k=false, sum=0; const got=[]; w2.forEach(w=>{ const v=srHit(x.name,w)||srHit(x.tags,w)/2; if(v>=(key(w)?3:10)){ wt+=key(w)?3:1; sum+=v; got.push(w); if(key(w)&&!SR_VAR.includes(w)) k=true; } }); if(k){ top=Math.max(top,wt); o.push({p,i,wt,s:srScore(x,got,sum)}); } });
+  return {list:o.filter(a=>a.wt===top).sort((a,b)=>b.s-a.s||a.i-b.i).map(a=>a.p),near:true}; }
+/* ---- end of product search ---- */
+
 /* =========================================================
    Categories, search, sidebar
    ========================================================= */
@@ -3501,15 +3602,21 @@ function sortItems(l){ if(!sortMode) return recommend(l); const a=l.map((p,i)=>(
   if(sortMode==='new') a.sort((x,y)=>String(y.p.rel||'').localeCompare(String(x.p.rel||''))||x.i-y.i); else if(sortMode==='old') a.sort((x,y)=>String(x.p.rel||'').localeCompare(String(y.p.rel||''))||y.i-x.i);
   else { const d=sortMode==='hi'?-1:1; a.sort((x,y)=>{ const kx=sortKey(x.p), ky=sortKey(y.p); if(kx==null&&ky==null) return x.i-y.i; if(kx==null) return 1; if(ky==null) return -1; return (kx-ky)*d||x.i-y.i; }); }
   return a.map(x=>x.p); }
-function items(){ return sortItems(items0()); }
-function items0(){ const qq=q.trim().toLowerCase(); return onlyFav?P().filter(p=>favs.has(p.id)):qq?P().filter(p=>(p.n+' '+p.rjp+' '+p.jan+' '+(p.jans||[]).join(' ')+' '+(p.cat||'')+' '+(p.memo||'')+' '+(p.carriers.length?offers(p).map(o=>o.label).join(' '):'')).toLowerCase().includes(qq)):P().filter(p=>p.t===tab); }
+/* search results come best match first (srFind); the 並び替え menu overrides that. qTab = the category button pressed above the results */
+let qTab='', qFor=null, qNear=false, qAll=[];
+function items(){ const l=items0(); return q.trim()&&!onlyFav&&!sortMode?l:sortItems(l); }
+function items0(){ if(onlyFav) return P().filter(p=>favs.has(p.id)); if(!q.trim()) return P().filter(p=>p.t===tab);
+  if(qFor!==q){ qFor=q; qTab=''; } const r=srFind(recommend(P()),q); qNear=r.near; qAll=r.list; if(qTab&&!qAll.some(p=>p.t===qTab)) qTab=''; return qTab?qAll.filter(p=>p.t===qTab):qAll; }
+function drawQTabs(){ const el=$('#qTabs'), n={}; if(!onlyFav&&q.trim()) qAll.forEach(p=>n[p.t]=(n[p.t]||0)+1); const ts=liveTabs().filter(t=>n[t.id]); el.hidden=ts.length<2; if(el.hidden){ el.innerHTML=''; return; }
+  el.innerHTML=[{id:'',l:'すべて',n:qAll.length}].concat(ts.map(t=>({id:t.id,l:t.side||t.label,n:n[t.id]}))).map(t=>`<button type="button" class="chip" data-qt="${esc(t.id)}" aria-pressed="${qTab===t.id}"><span>${esc(t.l)}</span><small class="num">${t.n}</small></button>`).join(''); }
 function bindCard(card){ hover(card,card,{y:0},{y:-4},{tension:260,friction:22},v=>card.style.transform=v.y?`translateY(${v.y}px)`:''); }
 function render(animate=true){
   const grid=$('#grid');
   const doRender=()=>{
     const list=items(); const pages=Math.max(1,Math.ceil(list.length/PER)); page=Math.min(page,pages); const shown=list.slice((page-1)*PER,page*PER);
-    const fm=$('#fmsg'); if(onlyFav||q.trim()){ fm.hidden=false; fm.innerHTML=`${onlyFav?'お気に入り':`「${esc(q)}」の検索結果`} ${list.length}件 <button id="clearF">解除</button>`; } else fm.hidden=true;
+    const fm=$('#fmsg'); if(onlyFav||q.trim()){ fm.hidden=false; fm.innerHTML=`${onlyFav?'お気に入り':`「${esc(q)}」の検索結果`} ${list.length}件 <button id="clearF">解除</button>${!onlyFav&&qNear&&list.length?'<span class="near">近い商品を表示しています</span>':''}`; } else fm.hidden=true;
     grid.innerHTML=shown.length?shown.map(cardHTML).join(''):`<p class="empty">${onlyFav?'お気に入りはまだありません。商品カードの ♡ を押すと追加されます。':q.trim()?`「${esc(q)}」に一致する商品が見つかりません。型番やRJPコードでもお試しください。<br><button class="pill brand arrow" data-request data-prefill="${esc(q)}" data-arrow="right" style="margin-top:1rem"><span>写真を送って相談する<i class="ab"></i></span></button>`:'このカテゴリーにはまだ商品がありません。'}</p>`;
+    drawQTabs();
     $('#pager').innerHTML=pages>1?`<button data-p="${page-1}" ${page===1?'disabled':''}>‹ 前へ</button>${pageList(page,pages).map(k=>k==='…'?'<span class="pgap" aria-hidden="true">…</span>':`<button data-p="${k}" aria-current="${k===page}">${k}</button>`).join('')}<button data-p="${page+1}" ${page===pages?'disabled':''}>次へ ›</button>`:'';
     const fc=$('#favCount'); fc.hidden=!favs.size; fc.textContent=favs.size;
     $$('.card',grid).forEach(bindCard);
@@ -3531,7 +3638,34 @@ $('#sortSel').onchange=e=>{ sortMode=e.target.value; page=1; render(false); };
 $('#vGrid').onclick=()=>{ $('#grid').classList.remove('list'); $('#vGrid').setAttribute('aria-pressed',true); $('#vList').setAttribute('aria-pressed',false); };
 $('#vList').onclick=()=>{ $('#grid').classList.add('list'); $('#vList').setAttribute('aria-pressed',true); $('#vGrid').setAttribute('aria-pressed',false); };
 function search(term){ q=term; onlyFav=false; page=1; $('#q').value=term; render(); }
-$('#search').addEventListener('submit',e=>{ e.preventDefault(); search($('#q').value); scrollToId('prices'); });
+$('#qTabs').onclick=e=>{ const b=e.target.closest('[data-qt]'); if(!b) return; qTab=b.dataset.qt; page=1; render(); };
+$('#search').addEventListener('submit',e=>{ e.preventDefault(); sugHide(); $('#q').blur(); search($('#q').value); scrollToId('prices'); });
+/* suggestions under the search box while typing: the best products with their price; before typing, popular searches */
+let sugAt=-1;
+function sugHide(){ $('#qSug').hidden=true; sugAt=-1; const i=$('#q'); i.setAttribute('aria-expanded','false'); i.removeAttribute('aria-activedescendant'); }
+function sugDraw(){ const v=$('#q').value.trim(), el=$('#qSug'); sugAt=-1; $('#q').removeAttribute('aria-activedescendant'); let h='';
+  if(!v){ const sc=liveTabs().map(t=>t.shortcuts||[]), pop=sc.map(x=>x[0]).concat(sc.map(x=>x[1])).filter(Boolean).slice(0,10); if(!pop.length) return sugHide();
+    h=`<p class="qs-h">よく検索される商品</p><div class="chips">${pop.map(x=>`<button type="button" class="chip" role="option" data-sq="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; }
+  else { const r=srFind(recommend(P()),v,true).list;
+    h=r.length?r.slice(0,6).map((p,i)=>{ const k=consult(p)?null:sortKey(p); return `<button type="button" class="qs-i" role="option" id="qs${i}" data-sp="${p.id}"><span class="qs-p"><span class="art pic">${pic(p.img,p.a,p.n)}</span></span><span class="qs-n">${esc(p.n)}</span>${k?`<b class="num"><small>${SELL()?'':'最高'}</small>${yen(k)}</b>`:''}</button>`; }).join('')+`<button type="button" class="qs-all" role="option" id="qsAll" data-sall>すべての結果を見る（${r.length}件）</button>`
+      :`<p class="qs-h">一致する商品がありません</p><button type="button" class="qs-all" data-request data-prefill="${esc(v)}">写真を送って相談する</button>`; }
+  el.innerHTML=h; el.scrollTop=0; el.hidden=false; $('#q').setAttribute('aria-expanded','true'); }
+{ const i=$('#q'), el=$('#qSug'); let t=0;
+  /* sections above may change height while scrolling past them: check once more on arrival */
+  const toBox=()=>{ const off=matchMedia('(max-width:767px)').matches?112:88;   // below the header and the phone's ポイント button
+    scrollToId('search',()=>{ if(Math.abs($('#search').getBoundingClientRect().top-off)>12&&document.activeElement===i) scrollToId('search',null,off); },off); };
+  i.addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(()=>{ if(document.activeElement===i) sugDraw(); },90); });
+  i.addEventListener('focus',()=>{ sugDraw(); if(matchMedia('(max-width:767px)').matches) setTimeout(()=>{ if(document.activeElement===i) toBox(); },280); });
+  i.addEventListener('click',()=>{ if(el.hidden) sugDraw(); });
+  i.addEventListener('keydown',e=>{ if(e.isComposing||e.keyCode===229) return; const o=$$('.qs-i,.qs-all',el);
+    if(e.key==='Escape'&&!el.hidden){ e.preventDefault(); sugHide(); return; } if(el.hidden||!o.length) return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); sugAt=e.key==='ArrowDown'?(sugAt+1>=o.length?-1:sugAt+1):(sugAt<0?o.length-1:sugAt-1); o.forEach((b,n)=>{ b.classList.toggle('on',n===sugAt); b.setAttribute('aria-selected',n===sugAt); }); const b=o[sugAt]; if(b){ b.scrollIntoView({block:'nearest'}); if(b.id) i.setAttribute('aria-activedescendant',b.id); } else i.removeAttribute('aria-activedescendant'); }
+    else if(e.key==='Enter'&&sugAt>=0){ e.preventDefault(); o[sugAt].click(); } });
+  el.addEventListener('mousedown',e=>e.preventDefault());   // keep the box focused while a suggestion is clicked
+  el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; clearTimeout(t); const v=i.value; sugHide(); i.blur(); if(b.dataset.sp){ openPD(+b.dataset.sp); } else if(b.dataset.sq||b.hasAttribute('data-sall')){ search(b.dataset.sq||v); scrollToId('prices'); } });
+  document.addEventListener('pointerdown',e=>{ if(!el.hidden&&!e.target.closest('#searchw')) sugHide(); });
+  $('#searchw').addEventListener('focusout',e=>{ if(e.relatedTarget&&!e.relatedTarget.closest('#searchw')) sugHide(); });
+  $('#findBtn').onclick=()=>{ i.focus({preventScroll:true}); if(el.hidden) sugDraw(); toBox(); }; }
 $('#favBtn').onclick=()=>{ onlyFav=true; q=''; page=1; render(); scrollToId('prices'); };
 function flyToCart(srcEl, cb){
   /* the item is always added: when the flight ends, or after 0.8s if the browser pauses animations */
@@ -3753,13 +3887,13 @@ document.addEventListener('click',e=>{
   const m=e.target.closest('[data-modal]'); if(m){ if(m.tagName==='A') e.preventDefault(); openModal(); return; }
   const meth=e.target.closest('[data-method]'); if(meth){ openMethod(+meth.dataset.method); return; }
   const tq=e.target.closest('[data-tab],[data-q]');
-  if(tq&&!tq.closest('#tabs')&&!tq.closest('#mtabs')&&!tq.closest('#grid')){ if(tq.dataset.tab){ q=''; onlyFav=false; $('#q').value=''; setTab(tq.dataset.tab); } if(tq.dataset.q){ q=tq.dataset.q; onlyFav=false; page=1; $('#q').value=q; } render(); scrollToId('prices'); return; }
+  if(tq&&!tq.closest('#tabs')&&!tq.closest('#mtabs')&&!tq.closest('#grid')){ if(tq.dataset.tab){ q=''; onlyFav=false; $('#q').value=''; setTab(tq.dataset.tab); } if(tq.dataset.q){ q=tq.dataset.q; onlyFav=false; page=1; $('#q').value=q; qFor=q; qTab=tq.dataset.tab||''; } render(); scrollToId('prices'); return; }
   const g=e.target.closest('[data-go]'); if(g){ if(g.tagName==='A') e.preventDefault(); scrollToId(g.dataset.go); }
 });
 
 /* phone tab bar: mirrors the header buttons (hidden on phones) and highlights the section in view */
 $('#tabbar').addEventListener('click',e=>{ const b=e.target.closest('[data-tb]'); if(!b) return; const t=b.dataset.tb;
-  if(t==='home'||t==='prices') scrollToId(t); else if(t==='cart') openCart(); else if(t==='fav') $('#favBtn').click(); else if(t==='me') $('#loginBtn').click(); });
+  if(t==='home'||t==='prices') scrollToId(t); else if(t==='find') $('#findBtn').click(); else if(t==='cart') openCart(); else if(t==='fav') $('#favBtn').click(); else if(t==='me') $('#loginBtn').click(); });
 function syncTabbar(){ const n=+$('#cartCount').textContent||0, f=$('#favCount'); const tc=$('#tbCart'), tf=$('#tbFav');
   tc.hidden=!n; tc.textContent=n; tf.hidden=f.hidden; tf.textContent=f.textContent;
   $('#tbCartLbl').textContent=SELL()?'購入カート':'カート'; $('#tbMeLbl').textContent=member?'マイページ':'ログイン'; }
