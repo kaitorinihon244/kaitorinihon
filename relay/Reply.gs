@@ -95,9 +95,15 @@ function arEmail_(contact) {
 }
 function arWho_(who) { const w = noLinks_(who).replace(/[\r\n]+/g, ' ').slice(0, 60); return w ? w + ' 様' : 'お客様'; }
 function arDate_() { return Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy年M月d日'); }
+// closed days (Japan time): these lines go into customer mails until the last closed day is over
+const CLOSED_UNTIL = '2027-01-02';
+function closedLines_() {
+  if (Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd') > CLOSED_UNTIL) return [];
+  return ['', '【休業のお知らせ】', '1月1日・2日は、全店舗・オフィスともに休業いたします。', '休業中にいただいたご連絡・お申し込みには、1月3日以降に順次対応いたします。'];
+}
 function arFoot_() {
   const shop = prop_('SHOP_NAME', '買取日本');
-  return ['', 'ご不明な点がございましたら、このメールにご返信ください。', '何卒よろしくお願いいたします。', '', shop, '株式会社ROYAL JAPAN', '営業時間 毎日10:00〜17:00', 'https://kaitorinihon.jp/'];
+  return closedLines_().concat(['', 'ご不明な点がございましたら、このメールにご返信ください。', '何卒よろしくお願いいたします。', '', shop, '株式会社ROYAL JAPAN', '営業時間 毎日10:00〜17:00', 'https://kaitorinihon.jp/']);
 }
 function arYenRange_(q) { return q.low >= q.top ? yen_(q.top) : yen_(q.low) + ' 〜 ' + yen_(q.top); }
 

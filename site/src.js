@@ -1,6 +1,8 @@
 /* 買取日本: remembers where a visitor came from (流入元) on the price pages, the same way the home page does,
    so an order placed after browsing /kaitori/… still shows Google検索 / Instagram / LINE … (see srcNow in uridoki.html) */
 (function(){
+/* closed-days notice on /upgrade18/: shown until the last closed day (Japan time) is over */
+{ const n=document.getElementById('clNote'); if(n&&new Date(Date.now()+9*3600e3).toISOString().slice(0,10)<=n.dataset.until) n.hidden=false; }
 const consentAll=()=>{ try{ return localStorage.getItem('kaitori-consent')==='all'; }catch(e){ return false; } };
 const store=()=>consentAll()?localStorage:sessionStorage;
 const SRC_KEY='kaitori-src';

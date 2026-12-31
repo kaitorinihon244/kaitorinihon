@@ -43,6 +43,7 @@ Local preview: `.claude/launch.json`, server name `kaitori` (port 8766). The pre
 - Relay Script properties (Telegram, NOTIFY_EMAIL, ID_PHOTO_REQUIRED, REVIEW_URL …) live only in Apps Script project settings.
 
 ## Business facts used on the site
+- Closed days: `closure: {from,to}` in `work/site.json` (YYYY-MM-DD, Japan time) drives the notice bar, store cards, form notes, the blocked visit dates, the worker pages and the structured data; all of it disappears by itself after `to`. For the next closure also change `CLOSED_UNTIL` and the text in relay `Reply.gs` (`closedLines_`), `#clNote` in `campaign/upgrade18/index.html`, the news post, and add the exact dated sentences to the translations.
 - Hours 10:00–17:00 every day. Licence 東京都公安委員会 第305501407894号.
 - Stores: 池袋店, 新宿1号店, 新大久保店 (was 新宿2号店), 鶴見店. Phone numbers and Google Maps links are in `work/site.json` (`stores`). Google ratings per store are stored there (`rating`, `reviews`).
 - Repair booking was removed on purpose (the owner has another site for it). The 高校生限定キャンペーン news post must stay.

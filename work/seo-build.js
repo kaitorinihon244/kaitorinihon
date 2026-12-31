@@ -119,9 +119,12 @@ const addr = a => {
   return m ? { '@type': 'PostalAddress', postalCode: m[1], addressRegion: m[2], addressLocality: m[3], streetAddress: m[4].trim(), addressCountry: 'JP' }
            : { '@type': 'PostalAddress', streetAddress: a, addressCountry: 'JP' };
 };
+const daily = { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], opens: '10:00', closes: '17:00' };
+// closed days (site.closure): opens = closes = 00:00 means closed all day
+const hours = d.closure ? [daily, { '@type': 'OpeningHoursSpecification', validFrom: d.closure.from, validThrough: d.closure.to, opens: '00:00', closes: '00:00' }] : daily;
 const shops = stores.map((s, i) => ({
   '@context': 'https://schema.org', '@type': 'Store', '@id': SITE + '/#store' + (i + 1), name: s.name, url: SITE + '/', image: STORE_IMG,
-  telephone: s.tel || undefined, address: addr(s.addr), openingHoursSpecification: { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], opens: '10:00', closes: '17:00' }, parentOrganization: { '@id': SITE + '/#org' }, hasMap: s.map || undefined, sameAs: s.map ? [s.map] : undefined,
+  telephone: s.tel || undefined, address: addr(s.addr), openingHoursSpecification: hours, parentOrganization: { '@id': SITE + '/#org' }, hasMap: s.map || undefined, sameAs: s.map ? [s.map] : undefined,
   description: '中古スマホ・ゲーム機・タブレットの買取店。お持ち込みは現金即払い。'
 }));
 const faq = (d.faq || []).length ? {

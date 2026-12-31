@@ -196,7 +196,7 @@ function orderMail_(o, id, itemText, total, count, who) {
       formText,
       '【商品の送り先】', MAIL_TO[0], MAIL_TO[1], '',
       '【今後の流れ】', '1. このメールを受け取りましたら、すぐに発送してください（承認メールをお待ちいただく必要はありません）', '2. 商品・記入済みの買取申込書・本人確認書類（初回のみ住民票の写しなど）を同封し、上記の送り先へ着払いで発送してください', '3. 到着後に検品します', '4. 問題がなければ翌営業日にお振込みします', '',
-      'お申し込み日の当日に発送された商品が価格保証の対象です。', 'ご不明な点は、このメールにご返信ください。']).concat(chatLines_(id), accountLines_(who || {}), reviewLines_(), ['', shop]).join('\n');
+      'お申し込み日の当日に発送された商品が価格保証の対象です。', 'ご不明な点は、このメールにご返信ください。']).concat(closedLines_(), chatLines_(id), accountLines_(who || {}), reviewLines_(), ['', shop]).join('\n');
     GmailApp.sendEmail(o.email, '【' + shop + '】郵送買取のお申し込みを受け付けました（' + id + '）', body, opt);
     return true;
   } catch (err) { console.error('order customer mail', err); return false; }
@@ -654,7 +654,7 @@ function handleSale_(b) {
         '振込人名の前に注文番号（' + id.replace(/-/g, '') + '）を入れてください。', '',
         '【今後の流れ】', '1. ご注文の受付（このメール）', '2. ご入金の確認 → 確認メールをお送りします', back ? '3. お取り寄せ（ご入金確認後' + wait + '）→ 発送時に追跡番号をメールでお知らせします' : '3. 発送 → 追跡番号をメールでお知らせします', '', '期限までにご入金が確認できない場合、ご注文はキャンセルとなります。'];
     const body = [noLinks_(o.name) + ' 様', '', 'このたびは' + shop + 'をご利用いただき、ありがとうございます。', '以下の内容でご注文を承りました。', '',
-      lines.map(noLinks_).join('\n'), ''].concat(next, accountLines_(who), reviewLines_(), ['', shop]).join('\n');
+      lines.map(noLinks_).join('\n'), ''].concat(next, closedLines_(), accountLines_(who), reviewLines_(), ['', shop]).join('\n');
     const opt = { name: shop }; if (prop_('NOTIFY_EMAIL')) opt.replyTo = prop_('NOTIFY_EMAIL');
     if (limit_('cm:' + idKey_(o.email), 3, 21600) && limit_('cm:all', 60, 3600)) GmailApp.sendEmail(o.email, '【' + shop + '】ご注文ありがとうございます（' + id + '）', body, opt);
   } catch (err) { console.error('sale customer mail', err); }
@@ -687,7 +687,7 @@ function saleFind_(id) {
 function saleMail_(v, subject, lines) {
   const shop = prop_('SHOP_NAME', '買取日本'); const opt = { name: shop };
   if (prop_('NOTIFY_EMAIL')) opt.replyTo = prop_('NOTIFY_EMAIL');
-  const body = [noLinks_(v[4]) + ' 様', ''].concat(lines, ['', '注文番号: ' + v[0], '', '【商品】', noLinks_(v[10]), '合計: ' + yen_(v[12]) + '（税込）　' + v[11] + '点', '', 'ご不明な点は、このメールにご返信ください。']).concat(reviewLines_(), ['', shop]).join('\n');
+  const body = [noLinks_(v[4]) + ' 様', ''].concat(lines, ['', '注文番号: ' + v[0], '', '【商品】', noLinks_(v[10]), '合計: ' + yen_(v[12]) + '（税込）　' + v[11] + '点', '', 'ご不明な点は、このメールにご返信ください。']).concat(closedLines_(), reviewLines_(), ['', shop]).join('\n');
   GmailApp.sendEmail(v[6], '【' + shop + '】' + subject + '（' + v[0] + '）', body, opt);
 }
 function saleSetStatus_(f, status) {

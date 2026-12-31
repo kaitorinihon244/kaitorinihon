@@ -152,6 +152,15 @@ footer{font-size:13px;color:#4B5870;border-top:1px solid #E1E8F2;margin-top:36px
 .prose h2{font-size:18px}.prose p,.prose li{font-size:15px}.prose ul{padding-left:1.3em}.steps{padding-left:1.4em}.steps li{margin:6px 0}`;
 const LOGO = '<path fill="#3E8EE0" d="M6 9a3 3 0 0 1 3-3h16.2a4 4 0 0 1 2.83 1.17l14.8 14.8a4 4 0 0 1 0 5.66L29.63 40.83a4 4 0 0 1-5.66 0L7.17 24.03A4 4 0 0 1 6 21.2Z"/><circle fill="#E0475F" cx="15.6" cy="15.6" r="3.9"/>';
 const FOOT_LINKS = [['会社概要', '/company/'], ['店舗一覧', '/shops/'], ['買取の流れ', '/kaitori/flow/'], ['よくある質問', '/faq/'], ['利用規約', '/terms/'], ['プライバシーポリシー', '/privacy/'], ['Cookieポリシー', '/cookie/'], ['買取時のご注意', '/kaitori/notes/'], ['お問い合わせ', '/contact/'], ['買取価格一覧', '/kaitori/'], ['iPhone買取相場', '/kaitori/soba/'], ['郵送買取', '/kaitori/mail/'], ['故障・ジャンク買取', '/kaitori/junk/'], ['売る前にやること', '/kaitori/guide/uru-mae/'], ['在庫一覧', '/shop/']];
+// closed days (cat.closure {from,to}, Japan time): notice on every page until the last closed day is over
+function closed(cat) {
+  const c = cat.closure; if (!c || !c.from || !c.to || iso(new Date()) > c.to) return null;
+  const a = c.from.split('-').map(Number), b = c.to.split('-').map(Number), n = new Date(Date.UTC(b[0], b[1] - 1, b[2] + 1));
+  return { days: `${a[1]}月${a[2]}日` + (c.from === c.to ? '' : a[1] === b[1] ? `・${b[2]}日` : `〜${b[1]}月${b[2]}日`), next: `${n.getUTCMonth() + 1}月${n.getUTCDate()}日` };
+}
+const closedBar = w => w ? `<div role="note" style="background:#16233A;color:#fff;text-align:center;padding:10px 16px;font-size:14px"><b style="color:#FFD166">休業のお知らせ</b>　${w.days}は、全店舗・オフィスともに休業いたします。${w.next}より通常営業いたします。</div>` : '';
+// "open all year" would contradict the notice while it is shown
+const closedText = (w, s) => w ? s.replace(/(\d)年中無休/g, (m, a) => `${a}（${w.days}は休業）`).replace(/年中無休/g, () => `${w.days}は休業`) : s;
 const orgLd = cat => ({ '@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '/#org', areaServed: { '@type': 'Country', name: 'Japan' }, name: SHORT, legalName: cat.texts.legal, alternateName: ['Kaitori Nihon', 'KAITORI', 'Kaitorinihon', 'kaitorinihon.jp', 'Royal Japan'], url: SITE + '/', logo: SITE + '/app-icon-512.png',
   sameAs: [cat.texts.x || 'https://x.com/KaitoriNihon', cat.texts.instagram, cat.texts.line, cat.texts.tiktok, cat.texts.youtube, cat.texts.facebook].filter(Boolean) });
 const crumbLd = list => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: list.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: SITE + c.url })) });
@@ -164,13 +173,14 @@ const footerHtml = cat => `<footer><p><b>${esc(cat.texts.legal)}</b>　古物商
 function frame(cat, o) {   // o: title, desc, canon, h1, bc [{name,url}], body, ld [], noindex, status, ttl
   const bc = o.bc || [{ name: 'トップ', url: '/' }];
   const ld = [orgLd(cat), ...(o.bc && o.bc.length > 1 ? [crumbLd(o.bc)] : []), ...(o.ld || [])];
-  const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title>
+  const off = closed(cat);
+  const html = closedText(off, `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title>
 <meta name="description" content="${esc(o.desc)}">${o.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(SITE + o.canon)}">`}
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(BRAND)}"><meta property="og:title" content="${esc(o.title)}"><meta property="og:description" content="${esc(o.desc)}"><meta property="og:url" content="${esc(SITE + o.canon)}"><meta property="og:image" content="${SITE}/share.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#16233A"><style>${CSS}</style>${ld.map(x => `<script type="application/ld+json">${json(x)}</script>`).join('')}</head><body>
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#16233A"><style>${CSS}</style>${ld.map(x => `<script type="application/ld+json">${json(x)}</script>`).join('')}</head><body>${closedBar(off)}
 <header><a class="logo" href="/"><svg viewBox="5 5 40 38" width="34" height="32" aria-hidden="true">${LOGO}</svg>${esc(SHORT)}<small style="font-weight:500;font-size:12px;color:#6B7890">KAITORI</small></a>
 <nav class="gn" aria-label="メイン"><a href="/kaitori/">買取価格</a><a href="/shop/">在庫</a><a href="/shops/">店舗</a><a href="/kaitori/flow/">買取の流れ</a><a href="/faq/">よくある質問</a></nav><a class="cta" href="${o.apply || '/?apply=1'}">無料で査定する</a></header>
-<main><nav class="bc" aria-label="パンくず">${bc.map((c, i) => i < bc.length - 1 ? `<a href="${c.url}">${esc(c.name)}</a>` : esc(c.name)).join(' › ')}</nav><h1>${esc(o.h1)}</h1>${o.body}</main>${footerHtml(cat)}${lineFab(cat)}<script src="/src.js?v=3" defer></script></body></html>`;
+<main><nav class="bc" aria-label="パンくず">${bc.map((c, i) => i < bc.length - 1 ? `<a href="${c.url}">${esc(c.name)}</a>` : esc(c.name)).join(' › ')}</nav><h1>${esc(o.h1)}</h1>${o.body}</main>${footerHtml(cat)}${lineFab(cat)}<script src="/src.js?v=4" defer></script></body></html>`);
   return new Response(html, { status: o.status || 200, headers: {
     'content-type': 'text/html; charset=utf-8', 'cache-control': (o.status || 200) === 200 ? `public, max-age=0, s-maxage=${o.ttl || TTL}` : 'public, max-age=0, s-maxage=60',
     'content-security-policy': "default-src 'none'; script-src 'self' https://www.googletagmanager.com; connect-src https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; style-src 'unsafe-inline'; img-src 'self' data: https:; frame-src https://www.google.com https://maps.google.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
@@ -621,7 +631,8 @@ async function sellPage(env, path) {
 }
 
 /* ---------- shops ---------- */
-const hoursSpec = cat => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: cat.texts.openFrom, closes: cat.texts.openTo });
+const hoursSpec = cat => [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: cat.texts.openFrom, closes: cat.texts.openTo },
+  ...(cat.closure ? [{ '@type': 'OpeningHoursSpecification', validFrom: cat.closure.from, validThrough: cat.closure.to, opens: '00:00', closes: '00:00' }] : [])];
 async function shopsIndex(env) {
   const cat = await catalog(env);
   return frame(cat, { title: `店舗一覧｜池袋・新宿・新大久保・鶴見のスマホ買取｜${BRAND}`, desc: `${BRAND}の4店舗（池袋店・新宿1号店・新大久保店・鶴見店）の住所・電話番号・営業時間・最寄り駅からの行き方。店頭買取は現金即払い、予約不要です。`, canon: '/shops/', h1: '店舗一覧',
