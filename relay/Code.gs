@@ -68,6 +68,7 @@ function doPost(e) {
     if (body.kind === 'tg') return json_(handleHook_(body));       // Telegram, passed on by the site's worker → Bot.gs
     if (/^chat_(get|send|answer|print)$/.test(body.kind || '')) return json_(handleChat_(body));   // お取引チャット → Chat.gs (own limits: an open chat asks every few seconds)
     if (!rateOk_()) return json_({ ok: false, error: 'busy' });
+    if (body.kind === 'report') return json_(adminReport_(body));   // website customer report for the stock app (owner) → Report.gs
     if (body.kind === 'order') return json_(handleOrder_(body));   // site 買取申込 → Bot.gs
     if (body.kind === 'sale') return json_(handleSale_(body));     // site 購入カート → Bot.gs
     if (body.kind === 'master') return json_(handleMaster_(body));   // product master sync → Bot.gs

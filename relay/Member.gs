@@ -113,12 +113,14 @@ function handleMember_(b) {
       m = addMember_(email, ['', '', '', '', ''], now_(), sha_(token), exp).m;
       if (m.v[9] !== sha_(token)) m.sh.getRange(m.row, 9, 1, 3).setValues([[now_(), sha_(token), exp]]);
       try { tgSend_('👤 新規会員登録\n' + m.v[0] + ' ' + email); } catch (e) {}
+      actLog_(email, m.v[0], 'signup', '');
     } else {
       const first = !m.v[8];   // opened by sending a form; this login proves the address
       m.sh.getRange(m.row, 9, 1, 3).setValues([[now_(), sha_(token), exp]]);
       m.v[8] = now_();
       if (first) try { tgSend_('✅ 会員のメール確認が完了\n' + m.v[0] + ' ' + email); } catch (e) {}
     }
+    actLog_(email, m.v[0], 'login', '');
     return { ok: true, token: token, member: memberOut_(m.v) };
   }
 
