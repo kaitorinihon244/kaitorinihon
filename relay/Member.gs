@@ -139,12 +139,13 @@ function handleMember_(b) {
       });
       return { earn: earned, wait: pending, used: used };
     };
+    const offered = offeredIds_();   // Chat.gs: orders that already have a price
     const orders = ordersTab_().getDataRange().getValues().slice(1)
       .filter(function (r) { return String(r[5]).toLowerCase() === email; })
-      .map(function (r) { return { id: r[0], date: String(r[1]), kind: 'kaitori', way: r[2], items: String(r[9]), total: Number(r[11]) || 0, status: r[13], pt: ptsOf(r[0]), ck: chatOn_() ? chatSig_(r[0]) : '' }; })
+      .map(function (r) { return { id: r[0], date: String(r[1]), kind: 'kaitori', way: r[2], items: String(r[9]), total: Number(r[11]) || 0, status: r[13], pt: ptsOf(r[0]), ck: chatOn_() ? chatSig_(r[0]) : '', can: custCan_(false, String(r[13]), !!offered[r[0]]) }; })
       .concat(salesTab_().getDataRange().getValues().slice(1)
         .filter(function (r) { return String(r[6]).toLowerCase() === email; })
-        .map(function (r) { return { id: r[0], date: String(r[1]), kind: 'sale', way: '購入・' + r[2], items: String(r[10]), total: Number(r[12]) || 0, status: r[15], pt: ptsOf(r[0]) }; }))
+        .map(function (r) { return { id: r[0], date: String(r[1]), kind: 'sale', way: '購入・' + r[2], items: String(r[10]), total: Number(r[12]) || 0, status: r[15], pt: ptsOf(r[0]), can: custCan_(true, String(r[15]), false) }; }))
       .sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 60);
     const requests = sheet_().getDataRange().getValues().slice(1)
       .filter(function (r) { return String(r[9]).toLowerCase().indexOf(email) >= 0; })
@@ -162,6 +163,12 @@ function handleMember_(b) {
     m.sh.getRange(m.row, 4, 1, 5).setValues([safeRow_(vals)]);
     m.v[3] = vals[0]; m.v[4] = vals[1]; m.v[5] = vals[2]; m.v[6] = vals[3]; m.v[7] = vals[4];
     return { ok: true, member: memberOut_(m.v) };
+  }
+
+  if (b.kind === 'order_cancel') {   // マイページ: the customer cancels an own order (Chat.gs)
+    const o = cancelOf_(String(b.id || '').slice(0, 30));
+    if (!o || o.email.toLowerCase() !== String(m.v[2]).toLowerCase()) return { ok: false, error: 'late' };
+    return custCancel_(o.id);
   }
 
   if (b.kind === 'logout') {

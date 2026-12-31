@@ -66,12 +66,12 @@ function doPost(e) {
     if (body.kind && body.kind !== 'master' && raw.length > (body.kind === 'order' ? 6000000 : 60000)) return json_({ ok: false, error: 'too_large' });
     if (body.hp) return json_({ ok: true });                       // bot filled the hidden field
     if (body.kind === 'tg') return json_(handleHook_(body));       // Telegram, passed on by the site's worker → Bot.gs
-    if (/^chat_(get|send|answer|print)$/.test(body.kind || '')) return json_(handleChat_(body));   // お取引チャット → Chat.gs (own limits: an open chat asks every few seconds)
+    if (/^chat_(get|send|answer|print|cancel)$/.test(body.kind || '')) return json_(handleChat_(body));   // お取引チャット → Chat.gs (own limits: an open chat asks every few seconds)
     if (!rateOk_()) return json_({ ok: false, error: 'busy' });
     if (body.kind === 'order') return json_(handleOrder_(body));   // site 買取申込 → Bot.gs
     if (body.kind === 'sale') return json_(handleSale_(body));     // site 購入カート → Bot.gs
     if (body.kind === 'master') return json_(handleMaster_(body));   // product master sync → Bot.gs
-    if (/^(auth_start|auth_verify|me|profile|logout)$/.test(body.kind || '')) return json_(handleMember_(body));   // 会員 → Member.gs
+    if (/^(auth_start|auth_verify|me|profile|logout|order_cancel)$/.test(body.kind || '')) return json_(handleMember_(body));   // 会員 → Member.gs
     if (/^promo_(set|confirm|unsub)$/.test(body.kind || '')) return json_(handlePromo_(body));   // メール配信の同意・停止 → Promo.gs
     const r = clean_(body);
     if (!r.name || !r.contact) return json_({ ok: false, error: 'missing' });

@@ -288,7 +288,7 @@ function handleCallback_(q) {
   const chat = String((q.message && q.message.chat && q.message.chat.id) || '');
   const answer = function (t) { tg_('answerCallbackQuery', { callback_query_id: q.id, text: String(t).slice(0, 190) }); };
   if (chats_().indexOf(chat) < 0) return answer('このチャットは未登録です');
-  if (cancelButton_(q, chat, answer)) return;   // Chat.gs
+  if (cancelButton_(q, chat, answer) || staffButton_(q, chat, answer)) return;   // Chat.gs
   if (chatButton_(q, chat, answer)) return;   // Chat.gs
   const m = String(q.data || '').match(/^st\|([A-Za-z0-9-]+)\|([cafkpr])$/);
   if (!m) return answer('不明な操作です');
@@ -325,7 +325,7 @@ function tgUpdate_(u) {
   const m = u.message; if (!m || !m.text) return;
   const chat = String(m.chat.id);
   console.log('Order bot got: ' + commandLog_(m.text) + ' / registered chat: ' + (chats_().indexOf(chat) >= 0));
-  try { if (!chatReply_(m, chat)) handleCommand_(m.text.trim(), chat); } catch (err) { console.error(err); tgSend_('エラー: ' + err.message, chat); }
+  try { if (accessAsk_(m, chat)) return; if (!chatReply_(m, chat)) handleCommand_(m.text.trim(), chat); } catch (err) { console.error(err); tgSend_('エラー: ' + err.message, chat); }
 }
 
 /* ---------- Telegram without the one-minute wait ----------
@@ -371,7 +371,7 @@ function commandLog_(text) {
 function handleCommand_(text, chat) {
   // phones capitalise the first word and the slash is easy to miss: "Paid S-..." works the same as "/paid S-..."
   const rawText = text;   // /mail and /quote keep the typed text as it is (no full-width → half-width change)
-  text = text.normalize('NFKC').replace(/^\/?(paid|ship|status|orders?|help|mail|quote|offer|chat|return|cancel|noshow)(?=\s|@|$)/i, function (x, w) { return '/' + w.toLowerCase(); });
+  text = text.normalize('NFKC').replace(/^\/?(paid|ship|status|orders?|help|mail|quote|offer|chat|return|cancel|noshow|open|staff)(?=\s|@|$)/i, function (x, w) { return '/' + w.toLowerCase(); });
   const cmd = (text.match(/^\/(\w+)/) || [])[1];
   const arg = text.replace(/^\/\w+(@\w+)?\s*/, '');
   const rawArg = rawText.replace(/^\/?\w+(@\w+)?\s*/, '');
@@ -390,7 +390,9 @@ function handleCommand_(text, chat) {
     case 'sns': return tgSend_(snsList_(), chat);
     case 'snsdel': return tgSend_(snsDelete_(arg), chat);
     case 'start': case 'help': return tgSend_(helpText_(), chat);
-    case 'orders': return tgSend_(ordersText_(), chat);
+    case 'orders': return tgSend_(ordersText_(), chat, { inline_keyboard: [[{ text: '🔘 ボタン付きで表示 / Show with buttons', callback_data: 'oo|0' }]] });
+    case 'open': return openSend_(0, chat);                        // Chat.gs: open orders, each with its buttons
+    case 'staff': return staffList_(chat);                         // Chat.gs: who can use this bot, with remove buttons
     case 'order': return tgSend_(orderDetail_(arg), chat);
     case 'status': return tgSend_(setStatus_(arg), chat);
     case 'mail': return tgSend_(mailCommand_(rawArg), chat);       // Reply.gs: professional mail to a customer
@@ -417,6 +419,8 @@ function helpText_() {
   return ['📋 コマンド一覧',
     '【注文・相談】',
     '/orders — 未完了の注文と相談',
+    '🔘 /open — 未完了の注文を、操作ボタン付きで表示 / open orders with buttons',
+    '👥 /staff — このボットを使える人の一覧と削除 / who can use this bot',
     '/order 番号 — 詳細（例: /order KT-261102-1234）',
     '/status 番号 状態 — 状態を変更',
     '❌ /cancel 番号 — キャンセルして、お客様にメール（送信前に確認が出ます）/ cancel + mail',

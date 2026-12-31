@@ -79,7 +79,7 @@ function chatView_(c, rows) {
   else if (paid) flow = 'closed';
   else if (last && last.state === '提示中') { flow = 'offer'; done = c.way === 'rq' ? 2 : 3; }
   else if (c.order) done = ['到着済', '査定中', '査定済'].indexOf(c.status) >= 0 ? 2 : 1; else done = 1;
-  return { ok: true, id: c.id, way: c.now ? 'now' : c.way, items: c.items, flow: flow, done: done, fee: ({ shop: 'shop', customer: 'customer' })[prop_('CHAT_RETURN_FEE', 'shop')] || '', msgs: rows.slice(-120) };
+  return { ok: true, id: c.id, way: c.now ? 'now' : c.way, items: c.items, flow: flow, done: done, fee: ({ shop: 'shop', customer: 'customer' })[prop_('CHAT_RETURN_FEE', 'shop')] || '', can: c.order && custCan_(false, c.status, !!last), msgs: rows.slice(-120) };
 }
 
 /* ---------- website ---------- */
@@ -110,6 +110,10 @@ function handleChat_(b) {
   if (b.kind === 'chat_print') {   // sent by the site right after 承諾する, so the form does not wait for the one-minute timer
     if (limit_('cf:' + id, 6, 3600)) formJobs_(id);
     return { ok: true };
+  }
+  if (b.kind === 'chat_cancel') {
+    const out = custCancel_(id), c = chatOf_(id); if (!c) return { ok: false, error: 'link' };
+    return Object.assign(chatView_(c, chatRows_(id)), out);
   }
   if (b.kind === 'chat_answer') {
     if (!limit_('ca:' + id, 20, 3600)) return { ok: false, error: 'busy' };
@@ -381,4 +385,96 @@ function cancelMail_(o, title, lines) {
     arSend_(o.email, '【' + shop + '】' + title + '（' + o.id + '）', [arWho_(o.name), '', 'いつもありがとうございます。' + shop + 'です。', ''].concat(lines, ['', '受付番号: ' + o.id, '商品: ' + noLinks_(o.items.split('\n').join(' / ')).slice(0, 300)], arFoot_()).join('\n'), o.id, title, '');
     return '';
   } catch (err) { console.error('cancel mail', err); return 'メール送信エラー / mail error'; }
+}
+
+/* ---------- the customer cancels on the website (chat or マイページ) ----------
+   Only before anything has happened: no parcel received, no price given, no money transferred. Staff get a Telegram message, the customer a mail. */
+const CUST_CANCEL = { order: ['受付', '確認済', '来店待ち', '到着待ち'], sale: ['来店待ち', '入金待ち'] };
+function custCan_(sale, status, offered) { return !offered && CUST_CANCEL[sale ? 'sale' : 'order'].indexOf(status) >= 0; }
+function offeredIds_() {
+  const out = {}; if (!chatOn_()) return out;
+  chatTab_().getDataRange().getValues().forEach(function (r) { if (r[3] === 'offer' && r[6] !== '取下げ') out[r[1]] = 1; });
+  return out;
+}
+function custCancel_(id) {
+  if (!limit_('cc:' + id, 5, 3600) || !limit_('cc:all', 60, 3600)) return { ok: false, error: 'busy' };
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(15000)) return { ok: false, error: 'busy' };
+  let out;
+  try {
+    const o = cancelOf_(id);
+    if (!o || !custCan_(o.sale, o.status, !o.sale && !!chatLastOffer_(chatRows_(o.id)))) return { ok: false, error: 'late' };
+    out = cancelDo_(o.id, 'c'); if (out.charAt(0) !== '❌') return { ok: false, error: 'busy' };
+  } finally { lock.releaseLock(); }
+  try { tgSend_('🙋 お客様がサイトでキャンセルしました / Cancelled BY THE CUSTOMER on the website\n\n' + out); } catch (err) { console.error('customer cancel tg', err); }
+  return { ok: true };
+}
+
+/* ---------- open orders with buttons (/open) ---------- */
+function openSend_(from, chat) {
+  const list = [], add = function (v, sale, st) { if (v[0] && CLOSED.indexOf(v[st]) < 0) list.push({ id: String(v[0]), at: String(v[0]).replace(/^\D+/, ''), way: String(v[2]), status: String(v[st]), o: v, sale: sale }); };
+  ordersTab_().getDataRange().getValues().slice(1).forEach(function (v) { add(v, false, 13); });
+  salesTab_().getDataRange().getValues().slice(1).forEach(function (v) { add(v, true, 15); });
+  list.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+  if (!list.length) return tgSend_('未完了の注文はありません。/ No open orders.', chat);
+  const page = list.slice(from, from + 10), left = list.length - from - page.length;
+  page.forEach(function (x) {
+    const v = x.o, when = x.sale ? v[14] : v[7];
+    tgSend_((x.sale ? '🛍 ' : '🛒 ') + x.id + '　' + (x.sale ? v[4] : v[3]) + ' 様\n' + x.way + (when ? '　' + (when instanceof Date ? Utilities.formatDate(when, 'Asia/Tokyo', 'yyyy/MM/dd') : when) : '') +
+      '\n' + String(x.sale ? v[10] : v[9]).slice(0, 600) + '\n合計 / Total: ' + yen_(x.sale ? v[12] : v[11]) + '\n状態 / Status: ' + x.status, chat, orderKeyboard_(x.id, x.way, x.status));
+  });
+  tgSend_('未完了 / Open: ' + list.length + '件' + (left > 0 ? '（残り / left: ' + left + '）' : '（以上 / end）'), chat, left > 0 ? { inline_keyboard: [[{ text: '次の10件 / Next 10', callback_data: 'oo|' + (from + page.length) }]] } : undefined);
+}
+
+/* ---------- who can use the order bot ----------
+   Someone new opens the bot and presses Start: the managers get ✅ 許可 / ❌ 拒否. TG_STAFF (Script property) holds the chats added this way;
+   managers = registered chats that are not in TG_STAFF (added with /register). Only managers can allow or remove people. */
+function staffIds_() { return prop_('TG_STAFF').split(',').map(function (x) { return x.trim(); }).filter(String); }
+function managers_() { const s = staffIds_(); return chats_().filter(function (c) { return s.indexOf(c) < 0; }); }
+function tgName_(u) { return noLinks_([u && u.first_name, u && u.last_name].filter(String).join(' ').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ')).slice(0, 60) + (u && u.username ? ' (@' + String(u.username).slice(0, 40) + ')' : ''); }
+// → true when the message came from someone who is not registered and was answered here
+function accessAsk_(m, chat) {
+  if (chats_().indexOf(chat) >= 0 || /^\s*\/?register\b/i.test(String(m.text || '')) || !m.chat || m.chat.type !== 'private' || !managers_().length) return false;
+  const cache = CacheService.getScriptCache();
+  if (!limit_('ua:' + chat, 5, 3600)) return true;
+  if (cache.get('uaq:' + chat)) { tgSend_('⏳ 管理者の許可を待っています。/ Waiting for a manager to allow you.', chat); return true; }
+  if (!limit_('ua:all', 10, 3600)) return true;
+  cache.put('uaq:' + chat, '1', 21600);
+  const b = function (text, code) { return { text: text, callback_data: 'ua|' + chat + '|' + code }; };
+  managers_().forEach(function (c) {
+    tgSend_('👤 このボットの利用申請です / Someone asks to use this bot\n\n' + (tgName_(m.from) || '名前なし / no name') + '\nID: ' + chat + '\n\n⚠️ 許可すると、お客様のお名前・電話番号・住所を見られ、価格の送信や注文の変更ができます。知っている人だけ許可してください。\nIf allowed, this person sees customers\' names, phone numbers and addresses, and can send prices and change orders. Allow only people you know.', c,
+      { inline_keyboard: [[b('✅ 許可 / Allow', 'y'), b('❌ 拒否 / Refuse', 'n')]] });
+  });
+  tgSend_('📨 管理者に利用申請を送りました。許可されると、ここにお知らせします。/ Your request was sent to a manager. You will get a message here when you are allowed.', chat);
+  return true;
+}
+function staffSave_(all, staff) { props_().setProperty('TELEGRAM_CHAT_ID', all.join(',')); props_().setProperty('TG_STAFF', staff.join(',')); }
+function staffList_(chat) {
+  if (managers_().indexOf(chat) < 0) return tgSend_('管理者だけが使えます。/ Managers only.', chat);
+  const s = staffIds_(), rows = [];
+  const text = chats_().map(function (c) {
+    let n = ''; try { n = tgName_((JSON.parse(tg_('getChat', { chat_id: c }).getContentText()) || {}).result); } catch (err) { console.error('staff name', err); }
+    n = n || 'ID ' + c; if (s.indexOf(c) >= 0) rows.push([{ text: '🗑 ' + n + ' を削除 / Remove', callback_data: 'ua|' + c + '|r' }]);
+    return (s.indexOf(c) >= 0 ? '👤 ' : '⭐ ') + n;
+  }).join('\n');
+  tgSend_('👥 このボットを使える人 / People who can use this bot\n⭐ = 管理者 / manager\n\n' + text + '\n\n追加: 新しい人がこのボットを開いて Start を押すと、許可ボタンが届きます。/ To add someone: they open this bot and press Start.', chat, rows.length ? { inline_keyboard: rows } : undefined);
+}
+// → true when the button was one of ours
+function staffButton_(q, chat, answer) {
+  const o = String(q.data || '').match(/^oo\|(\d{1,4})$/); if (o) { answer('OK'); openSend_(Number(o[1]), chat); return true; }
+  const m = String(q.data || '').match(/^ua\|(\d{1,20})\|([ynr])$/); if (!m) return false;
+  if (managers_().indexOf(chat) < 0) { answer('管理者だけが使えます / Managers only'); return true; }
+  const id = m[1], all = chats_(), s = staffIds_(), cache = CacheService.getScriptCache(), first = String((q.message && q.message.text) || '').split('\n')[2] || '';
+  let out;
+  if (m[2] === 'r') {
+    if (s.indexOf(id) < 0) out = 'すでに一覧にありません。/ Already removed.';
+    else { staffSave_(all.filter(function (x) { return x !== id; }), s.filter(function (x) { return x !== id; })); out = '🗑 削除しました。このボットは使えなくなりました。/ Removed: this person can no longer use the bot. ID: ' + id; }
+    answer(out); tgSend_(out, chat); return true;
+  }
+  if (all.indexOf(id) >= 0) out = 'すでに許可されています。/ Already allowed: ' + first;
+  else if (!cache.get('uaq:' + id)) out = 'この申請は期限切れか、拒否済みです。もう一度 Start を押してもらってください。/ This request has expired or was refused. Ask them to press Start again.';
+  else if (m[2] === 'y') { cache.remove('uaq:' + id); staffSave_(all.concat(id), s.concat(id)); out = '✅ 許可しました / Allowed: ' + first + '\n取り消す / To undo: /staff';
+    tgSend_('✅ 登録されました。新しい注文がここに届きます。/ You are registered. New orders will arrive here.\n\n🔘 /open — 未完了の注文 / open orders\n/help — コマンド一覧 / all commands', id); }
+  else { cache.remove('uaq:' + id); out = '❌ 拒否しました / Refused: ' + first; tgSend_('登録されませんでした。/ Your request was not accepted.', id); }
+  answer(out); tg_('editMessageText', { chat_id: chat, message_id: String(q.message.message_id), text: out.slice(0, 4000) });
+  return true;
 }
