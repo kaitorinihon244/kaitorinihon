@@ -101,6 +101,8 @@ function closedLines_() {
   if (Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd') > CLOSED_UNTIL) return [];
   return ['', '【休業のお知らせ】', '1月1日・2日は、全店舗・オフィスともに休業いたします。', '休業中にいただいたご連絡・お申し込みには、1月3日以降に順次対応いたします。'];
 }
+// '' when open, otherwise the first open day (change it together with closedLines_)
+function closedNext_() { return closedLines_().length ? '1月3日以降の' : ''; }
 function arFoot_() {
   const shop = prop_('SHOP_NAME', '買取日本');
   return closedLines_().concat(['', 'ご不明な点がございましたら、このメールにご返信ください。', '何卒よろしくお願いいたします。', '', shop, '株式会社ROYAL JAPAN', '営業時間 毎日10:00〜17:00', 'https://kaitorinihon.jp/']);

@@ -310,7 +310,7 @@ function chatStatus_(id, status) {
 
 /* ---------- cancel an order / customer did not come (Telegram) ----------
    Buttons 🚫 and ❌ under the order message, or /noshow and /cancel. Both show a confirmation first; the customer is mailed only after ✅.
-   A no-show keeps the order open (the customer can choose another day); a cancel sets キャンセル, which also cancels pending points. */
+   A no-show keeps the order open (the mail says: come any time without a new reservation, or do nothing); a cancel sets キャンセル, which also cancels pending points. */
 const CANCEL_CLOSED = ['支払済', '完了', 'キャンセル', '入金確認', '発送済', '受取済'];
 function cancelRow_(id, way, current) {
   if (CANCEL_CLOSED.indexOf(current) >= 0) return [];
@@ -360,10 +360,11 @@ function cancelDo_(id, mode) {
     if (!limit_('noshow:' + o.id, 1, 3600)) return o.id + ' には1時間以内に送信済みです。/ Already sent within the last hour.';
     const err = cancelMail_(o, 'ご来店の確認', ['ご予約の日時にご来店を確認できませんでしたので、ご連絡いたしました。', ''].concat(
       o.when ? [(o.sale ? 'お受け取り期限: ' : 'ご予約: ') + noLinks_(o.when)] : [], o.shop ? ['店舗: ' + noLinks_(o.shop)] : [], ['',
-      '引き続きご希望の場合は、ご都合のよい日時をこのメールにご返信ください。', 'ご不要になった場合は、お手数ですが、キャンセルの旨をご返信ください。'],
-      o.sale ? [] : ['※買取金額は、ご来店当日の相場により変わる場合がございます。'], ['※すでにご来店・ご連絡をいただいている場合は、行き違いをご容赦ください。']));
+      '■ 日を改めてのご来店をご希望の場合', 'あらためてのご予約は不要です。' + closedNext_() + '営業時間内（毎日10:00〜17:00）で、ご都合のよいときにそのままご来店ください。', '',
+      '■ ご希望でない場合', 'ご返信やお手続きは必要ありません。', ''],
+      o.sale ? ['※お受け取り期限を過ぎた商品は、売り切れている場合がございます。'] : ['※買取金額は、ご来店当日の相場により変わる場合がございます。'], ['※すでにご来店・ご連絡をいただいている場合は、行き違いをご容赦ください。']));
     if (err) return '⚠️ ' + o.id + ' のメールを送れませんでした。/ The mail was not sent: ' + err;
-    if (!o.sale && chatOn_()) chatAdd_(o.id, '当店', 'quick', 'ご予約の日時にご来店を確認できませんでした。引き続きご希望の場合は、ご都合のよい日時をご連絡ください。');
+    if (!o.sale && chatOn_()) chatAdd_(o.id, '当店', 'quick', 'ご予約の日時にご来店を確認できませんでした。日を改めてご来店いただける場合、ご予約は不要です。営業時間内にそのままお越しください。ご希望でない場合、ご返信は必要ありません。');
     return '🚫 ' + o.id + ' ' + o.name + ' 様に、ご来店がなかった旨のメールを送りました。注文はそのままです。/ No-show mail sent. The order stays open; press ❌ if it should be cancelled.';
   }
   const st = setStatus_(o.id + ' キャンセル'); if (st.charAt(0) !== '✅') return st;
