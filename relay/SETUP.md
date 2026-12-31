@@ -314,3 +314,11 @@ Mail-in orders print at the main office (first row), store orders at the chosen 
 
 ## Telegram without the one-minute wait
 After the site is live, run `setupTelegramHook()` once in the editor. `removeTelegramHook()` goes back to the one-minute check; if deliveries keep failing the relay goes back by itself and says so in Telegram.
+
+
+## Website customers report for the stock app (Report.gs)
+1. In Apps Script add a file `Report.gs` (copy relay/Report.gs) and replace `Code.gs` and `Member.gs` with the repository versions. Save.
+2. Choose `createReportKey` in the function list → Run. Open Executions (or the log) and copy the key it prints.
+3. Netlify → the stock app → Site configuration → Environment variables → Add `RELAY_REPORT_KEY` = that key → redeploy the stock app.
+4. Deploy → Manage deployments → pencil → Version: New version → Deploy (same web-app URL).
+5. In the stock app: Admin → Website customers. Sign-ins are counted from this day on; the tab 会員ログ is made at the first sign-in.
